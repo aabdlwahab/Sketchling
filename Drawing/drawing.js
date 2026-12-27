@@ -8,8 +8,8 @@ const SketchlingDrawing = (() => {
   const ops = ['tween','reveal','set','trace','inspect','resolve'];
   const boardOps = ['show','draw','remove','send','set','mark','note','focus','underline'];
   const compositions = ['square-copies@1','session-lookup@1','hiding-places@1','source-answer@1','board@1'];
-  const exprOps = new Set(['add','sub','mul','div','pow','neg','sqrt','abs','exp','ln','log10','sin','cos','tan','floor','ceil','round','min','max']);
-  const exprArity = {add:2,sub:2,mul:2,div:2,pow:2,min:2,max:2,neg:1,sqrt:1,abs:1,exp:1,ln:1,log10:1,sin:1,cos:1,tan:1,floor:1,ceil:1,round:1};
+  const exprOps = new Set(['add','sub','mul','div','pow','neg','sqrt','abs','exp','ln','log10','sin','cos','tan','floor','ceil','round','min','max','mod']);
+  const exprArity = {add:2,sub:2,mul:2,div:2,pow:2,min:2,max:2,mod:2,neg:1,sqrt:1,abs:1,exp:1,ln:1,log10:1,sin:1,cos:1,tan:1,floor:1,ceil:1,round:1};
   const clamp = (x,a,b) => Math.max(a,Math.min(x,b));
   const ensure = (ok,message) => { if (!ok) throw Error(message); };
   const own = (obj,id) => Object.prototype.hasOwnProperty.call(obj,id);
@@ -61,6 +61,7 @@ const SketchlingDrawing = (() => {
       case 'round': return Math.floor(a+0.5);
       case 'min': return Math.min(a,b);
       case 'max': return Math.max(a,b);
+      case 'mod': return a-b*Math.floor(a/b);
       default: return NaN;
     }
   }

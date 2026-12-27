@@ -11,7 +11,7 @@ pub enum Expr {
     Call(&'static str, Vec<Expr>),
 }
 
-const FUNCTIONS: [(&str, usize); 13] = [
+const FUNCTIONS: [(&str, usize); 14] = [
     ("sqrt", 1),
     ("abs", 1),
     ("exp", 1),
@@ -25,6 +25,7 @@ const FUNCTIONS: [(&str, usize); 13] = [
     ("round", 1),
     ("min", 2),
     ("max", 2),
+    ("mod", 2),
 ];
 
 struct Parser {
@@ -95,16 +96,33 @@ impl Parser {
     }
     fn product(&mut self) -> Result<Expr> {
         let mut left = self.signed()?;
-        while let Some(sign) = self.take(&['*', '×', '·', '/', '÷']) {
-            let right = self.signed()?;
-            let name = if matches!(sign, '/' | '÷') {
-                "div"
-            } else {
-                "mul"
+        loop {
+            let name = match self.take(&['*', '×', '·', '/', '÷']) {
+                Some('/' | '÷') => "div",
+                Some(_) => "mul",
+                None if self.remainder() => "mod",
+                None => return Ok(left),
             };
+            let right = self.signed()?;
             left = call(name, vec![left, right]);
         }
-        Ok(left)
+    }
+    /// 15 % 7 and 15 mod 7. A % that nothing follows, as in 22%, is a percentage.
+    fn remainder(&mut self) -> bool {
+        self.space();
+        let rest: String = self.text[self.at..].iter().collect();
+        let Some((sign, value)) = ["%", "mod "].iter().find_map(|s| Some((s, rest.strip_prefix(s)?))) else { return false };
+        let follows = value.trim_start().starts_with(|c: char| c.is_ascii_alphanumeric() || matches!(c, '(' | '.'));
+        if follows {
+            self.at += sign.len();
+        }
+        follows
+    }
+    fn percent(&mut self) -> bool {
+        let at = self.at;
+        let remainder = self.remainder();
+        self.at = at;
+        !remainder && self.take(&['%']).is_some()
     }
     fn signed(&mut self) -> Result<Expr> {
         if self.take(&['-', '−', '–']).is_some() {
@@ -150,7 +168,7 @@ impl Parser {
             }
             let digits: String = self.text[from..self.at].iter().collect();
             return match digits.parse::<f64>() {
-                Ok(n) if n.is_finite() && self.take(&['%']).is_some() => {
+                Ok(n) if n.is_finite() && self.percent() => {
                     Ok(call("div", vec![Expr::Number(n), Expr::Number(100.)]))
                 }
                 Ok(n) if n.is_finite() => Ok(Expr::Number(n)),
@@ -259,6 +277,7 @@ impl Expr {
                     "round" => (a + 0.5).floor(),
                     "min" => a.min(b),
                     "max" => a.max(b),
+                    "mod" => a - b * (a / b).floor(),
                     _ => f64::NAN,
                 }
             }
@@ -303,6 +322,11 @@ mod tests {
         assert_eq!(at("n²"), 9.);
         assert_eq!(at("max(n, sqrt(16)) ** 2"), 16.);
         assert_eq!(at("12 / 4 / 3"), 1.);
+    }
+    #[test]
+    fn a_remainder_is_not_a_percentage() {
+        assert_eq!((at("15 % 7"), at("15 mod 7"), at("mod(22, 7)"), at("r % n + 1"), at("(a + 2) % 7 * 2")), (1., 1., 1., 3., 2.));
+        assert_eq!((at("50%"), at("50% * r"), at("r * 50% + 1")), (0.5, 10., 11.));
     }
     #[test]
     fn refuses_anything_else() {

@@ -164,6 +164,7 @@ const SketchlingViews = (drawing => {
       case 'sub': return bin('−',1,2);
       case 'mul': return bin('×',2);
       case 'div': return bin('÷',2,3);
+      case 'mod': return bin('mod',2,3);
       case 'pow': {
         const base=exprText(a,nodes,4);
         if(b===2)return base+'²';
