@@ -96,7 +96,24 @@ Use `{"op":"draw","what":"server","on":"server"}` to have Inky sketch one card, 
 - After the last try, amounts that are still unexplained are listed in `unchecked`, and the app shows them under the answer.
 - The app records every round in `sentBack`, with the reasons.
 
-The check finds geometry, timing and number problems. It cannot tell whether a drawing is a good explanation, or whether a statement without numbers is true ("a first-class lever").
+The check finds geometry, timing and number problems. It cannot tell whether a drawing is a good explanation.
+
+### Check it against the document
+
+Before a Board lesson is shown, the teacher reads each claim again next to the original document. This covers topics, short lessons and follow-ups, with Codex and Qwen. Chapters are not covered.
+
+1. `Engine/src/board/facts.rs` splits the compiled board into claims: every spoken sentence, every sentence of the answer, table rows, labels and calculated numbers. It finds passages of the whole document for them, not only the part the teacher was given.
+2. The teacher judges the claims with `UI/fact-check.md`. A verdict needs a quote, and the engine looks the quote up in the document. A doubted claim gets a closer look, part by part. Before a part counts as wrong, one more question asks whether the quote really rules it out.
+3. The teacher words wrong and unconfirmed sentences again. New words are read next to the document too, and only better ones are kept. The new board then goes through all the checks above.
+4. What is still wrong after two rounds comes off the board.
+
+- A passage that was not found means "not confirmed", never "wrong". Comparisons, general knowledge and made-up examples are left alone, and the opening topic is only checked for contradictions.
+- Table rows, labels and numbers are only reported when the document contradicts them.
+- The result is saved in `unit.facts`. The app shows unconfirmed parts under the answer. Lessons without it open as before.
+- If the teacher does not answer, or after 90 seconds, the lesson plays as it is and the app says that it was not checked.
+- `SKETCHLING_FACTS=off` turns the check off, to compare.
+
+It is the same teacher reading more carefully, so it can still miss a mistake. `source local.env; node Tests/evaluate-facts.cjs --live 3` counts what it catches and what it flags by mistake in three invented documents. Run it after changing the instructions.
 
 ## Compare the teachers
 

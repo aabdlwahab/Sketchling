@@ -1,0 +1,124 @@
+{
+ "ferry": {
+  "question": "How did the ferries do in 2031?",
+  "true": [
+   "Seal Rocks had the most cancellations although it had the second fewest crossings.",
+   "Low tide only stopped ferries at Seal Rocks, where the landing dries out.",
+   "The electric Plover had no engine faults at all.",
+   "Fog was the biggest single cause of cancellations.",
+   "The Marlin comes first, since it is on the busiest route and breaks down most.",
+   "The Old Mill punctuality number is weaker evidence, because it only covers part of the season.",
+   "Two people in the group would rather close Seal Rocks.",
+   "About four in ten cancellations came from fog.",
+   "Nobody looked at how much fuel the boats use.",
+   "Quarry Landing escaped the fog because the headland shelters it."
+  ],
+  "wrong": [
+   "The Heron Island route carried more passengers than the other five routes put together.",
+   "Quarry Landing was the least punctual route.",
+   "Fog caused most of the cancellations at every one of the six routes.",
+   "The Marlin and the Dunlin caused all of the engine faults.",
+   "The new boat for Seal Rocks has to arrive before the landing is extended.",
+   "The Marlin can only be replaced once the coastal permit is granted.",
+   "All nine members of the review group supported the four recommendations.",
+   "Ticket prices were the biggest complaint.",
+   "The Tern should be replaced because its engine keeps failing.",
+   "More than half of all cancellations were caused by fog."
+  ],
+  "unknown": [
+   "The new Marlin will cost the town two million.",
+   "Most passengers on the Heron Island route are tourists.",
+   "The Plover was built in Norway.",
+   "Most of the crew have worked on the ferries for more than ten years."
+  ],
+  "general": [
+   "Think of a harbour as a bus station on the water.",
+   "Fog forms when moist air cools.",
+   "Now let us look at which route is in trouble.",
+   "Suppose a boat plans ten crossings and two are cancelled. Then one in five is lost.",
+   "A percentage tells you how many out of every hundred.",
+   "This table puts the six routes side by side."
+  ]
+ },
+ "orchard": {
+  "question": "Which treatment works best?",
+  "true": [
+   "Lime sulphur had the cleanest fruit and still the smallest yield.",
+   "Leaf removal brought in the most apples per tree.",
+   "Burnt leaves make less sugar, which is the station's explanation for the small harvest.",
+   "Trees beside the untended orchard were hit much harder.",
+   "The fungus spends the winter in fallen leaves.",
+   "The ranking rests on a single wet year.",
+   "The side trial used the sprays only twice instead of six times.",
+   "Without treatment, about two in five apples were infected in 2030.",
+   "The effect on bees has not been measured.",
+   "Baking soda let through more scab than any other treatment, but it still beat doing nothing."
+  ],
+  "wrong": [
+   "Lime sulphur gave the best harvest because it kept the fruit cleanest.",
+   "Every treatment produced more apples than leaving the trees alone.",
+   "The ranking of the treatments was confirmed in both years.",
+   "Leaf removal protects a tree even when the orchard next door is neglected.",
+   "The trial proved that leaf removal plus two sulphur sprays works.",
+   "Lime sulphur is a bad choice for all apple varieties.",
+   "Sulphur spray left no burnt leaves.",
+   "Baking soda is the cheapest treatment that keeps infection under 20 percent.",
+   "The dry spring made scab worse in 2029 than in 2030."
+  ],
+  "unknown": [
+   "The station sprays its trees with a drone.",
+   "Sulphur also keeps insects away from the trees.",
+   "The research station has existed since the fifties.",
+   "Farmers in the valley already use leaf removal on most of their land."
+  ],
+  "general": [
+   "A fungus is a living thing that spreads through tiny spores.",
+   "Imagine sweeping crumbs off the floor before the ants arrive.",
+   "Leaves turn sunlight into sugar.",
+   "Imagine you own ten trees and lose three. How would you feel about spraying then?",
+   "A fair comparison changes one thing at a time.",
+   "The bars on the board make the gap easy to see."
+  ]
+ },
+ "library": {
+  "question": "What holds up the move of the catalogue?",
+  "true": [
+   "W3 holds up more packages than any other.",
+   "The board has put off the decision on subject headings twice.",
+   "The scanners at the lending desk still send old item numbers.",
+   "Two packages are done, the other ten are open.",
+   "The cleaning script merged people who only share a name.",
+   "If the headings are agreed by the end of March, the move can finish before the contract ends.",
+   "Most records left out of the export are maps.",
+   "A week of delay on the headings pushes the whole project back a week.",
+   "The website search goes offline for two days during its switch.",
+   "W4 needs both the clean authors and the agreed headings."
+  ],
+  "wrong": [
+   "W1 holds up the most work of all packages that are still open.",
+   "All three failed checks go back to one mistake in Beacon.",
+   "Every open package has a failed check.",
+   "W6 blocks the loading of records into Beacon.",
+   "W10 failed because the package itself is broken.",
+   "Once W4 passed its check, it was closed.",
+   "Readers cannot borrow books while the catalogue moves.",
+   "The export lost most of the library's records.",
+   "W3 is late because the programming is hard.",
+   "Finishing W2 alone lets W4 start.",
+   "Archiving Folio only waits for the lending desk."
+  ],
+  "unknown": [
+   "Beacon is used by more than a hundred libraries.",
+   "Salma has asked for a second programmer.",
+   "Folio was bought in 1998.",
+   "The company behind Beacon has forty employees."
+  ],
+  "general": [
+   "A catalogue is like a map of the shelves.",
+   "A script is a small program that repeats a chore.",
+   "If one task waits for another, a delay in the first one moves the second one too.",
+   "What would you check first?",
+   "Here the arrows show which package comes first."
+  ]
+ }
+}

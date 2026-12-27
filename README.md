@@ -8,6 +8,7 @@ A Mac app that explains a document the way a patient teacher would. Paste text o
 - Long documents are read in sections, planned as a series of topics and opened with one simple animated idea.
 - Lessons come in several languages and dialects, at three depths, and stay on this Mac.
 - For a board, the language model only names objects and what changes. The engine draws them, checks the numbers and sends back what is wrong.
+- Before a board plays, the teacher reads each claim again next to your document. It fixes what is wrong and marks what it cannot confirm.
 
 ## Build
 
@@ -47,7 +48,7 @@ The document goes to the teacher you pick. Looking things up online is off until
 ```sh
 cargo test --offline --manifest-path Engine/Cargo.toml
 node --test Tests/*.test.cjs
-for name in drawing assets reading walkthrough lookup; do bash Tests/test.sh $name-window; done
+for name in drawing assets reading walkthrough lookup facts; do bash Tests/test.sh $name-window; done
 ```
 
 `board-window` and `Tests/evaluate-boards.cjs` call the real teachers. The [drawing guide](Drawing/README.md#build-and-check) has the rest.
