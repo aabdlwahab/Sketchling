@@ -106,7 +106,7 @@ function outlineFor(course){
 // cross-topic ids, and one failed section never invalidates earlier ones.
 async function buildCourse(session,question,existing=null){
  if(loading)return
- if(!model||(model!==QWEN&&!account.signedIn))return profile()
+ if(!ready())return profile()
  const course=existing||{id:crypto.randomUUID(),question,depth,language:lang,mode:teachingMode,cursor:0}
  if(model===QWEN&&!english(course.language))return notice('Choose a model that supports the original lesson language.')
  const base={model,mode:course.mode,depth:levels[course.depth],language:languages[course.language][1],

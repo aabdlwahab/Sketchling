@@ -46,8 +46,11 @@ macOS ties these permissions to the app's signature. Run `./make-certificate.sh`
 | | What it uses |
 | --- | --- |
 | Codex | The ChatGPT Mac app or the Codex CLI, signed in with your own account |
+| Claude | [Claude Code](https://code.claude.com/docs/en/setup) on this Mac, signed in with your own account. Lessons count toward your Claude plan's limits |
 | Qwen 4 | Your own server, at the address in `local.env` |
 | Voice | Codex voice, ElevenLabs with your own key (kept in the Keychain), or a local voice program in `~/.local/share/phonon` |
+
+Sketchling runs your Claude Code as it is, without tools, in an empty folder, and never sees your sign-in. It never switches to Claude by itself.
 
 The document goes to the teacher you pick. Looking things up online is off until you turn it on, and a picture is searched for only after you say yes.
 
@@ -76,6 +79,8 @@ for name in drawing assets reading walkthrough lookup snip; do bash Tests/test.s
 `bash Tests/snip-words.sh` checks the snipping sheet and how words are found again, without any permission. `bash Tests/snip.sh` checks what is read around a snip, and `bash Tests/snip-drag.sh` does the whole way with a real picture of the screen. Those two need the permissions and an unlocked screen.
 
 `bash Tests/picture.sh` checks picture search against a stand-in for Google that fails when anything but the small picture is sent. It needs no key and no network.
+
+`bash Tests/claude.sh` checks the Claude teacher with a stand-in for Claude Code. It uses none of your plan.
 
 `board-window`, `panel-window`, `snip-drag` and `Tests/evaluate-boards.cjs` call the real teachers. The [drawing guide](Drawing/README.md#build-and-check) has the rest.
 

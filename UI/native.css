@@ -118,6 +118,6 @@ html,body,main,#app{width:100%;height:100%;max-width:none;margin:0}
 .askPicture{margin:12px 0 4px}.askPicture button{margin-inline-end:7px}
 .foundOn{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;font-size:13px;color:#646989;margin-top:8px}
 .foundOn .source{margin:0}
-.pictureSettings{border-top:1px solid #e0e3ef;margin-top:16px;padding-top:14px}
-.pictureSettings .sub{margin:6px 0 10px}
-.pictureSettings button{font-size:13px;padding:9px 13px}.pictureSettings #googleRemove{border:1px solid #d8dae8;margin-inline-start:7px}
+.keySettings{border-top:1px solid #e0e3ef;margin-top:16px;padding-top:14px}
+.keySettings .sub{margin:6px 0 10px}
+.keySettings button{font-size:13px;padding:9px 13px}.keySettings .remove{border:1px solid #d8dae8}.keySettings button+.remove{margin-inline-start:7px}

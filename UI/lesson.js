@@ -16,6 +16,11 @@ let pointing=false,selected=''
 const err=e=>e?.message||String(e)
 // Qwen 4, ElevenLabs and cloned voices are English only for now.
 const QWEN='Qwen 4',english=i=>languages[i][2].startsWith('en')
+// Claude teaches through the Claude Code on this Mac, see Sources/Claude.swift.
+const CLAUDE=['Claude Opus 5.6','Claude Sonnet 5.6','Claude Haiku 5.5'],isClaude=name=>CLAUDE.includes(name)
+const claudeUnavailable='Claude Code is unavailable. Check your sign-in or choose another model in Sketchling.'
+let claude={installed:false,ready:false}
+const ready=()=>!!model&&(model===QWEN||(isClaude(model)?claude.ready:!!account.signedIn))
 // Who reads aloud: 0 Codex, 1 ElevenLabs, 2 a voice cloned on this Mac.
 let narrator=0,eleven={ready:false,voice:''},cloned={voices:[],chosen:''}
 function reader(language){
@@ -24,7 +29,18 @@ function reader(language){
  if(narrator===2&&cloned.voices.includes(cloned.chosen))return {command:'localSpeak',with:{voice:cloned.chosen},tag:'clone '+cloned.chosen,name:cloned.chosen}
  return null
 }
-const codexModel=()=>models.includes('gpt-6-luna')?'gpt-6-luna':models.find(m=>m!==QWEN&&m===account.defaultModel)||models.find(m=>m!==QWEN)||''
+// The app never sends a document to another company by itself, so Claude has to be picked.
+const codexModel=()=>{const own=account.models||[];return own.includes('gpt-6-luna')?'gpt-6-luna':own.find(m=>m===account.defaultModel)||own[0]||''}
+function listModels(){
+ models=[...(account.models||[]),...(claude.ready?CLAUDE:[]),QWEN]
+ // A snip uses the saved model immediately. Keep Claude selected if its sign-in lapses.
+ if(!isClaude(model)&&!models.includes(model))model=codexModel()
+}
+const checkClaude=()=>native('claudeStatus').then(status=>{claude=status;if(models.length)listModels();menus()}).catch(()=>{})
+function useClaude(){
+ if(!claude.ready)return profile()
+ model=CLAUDE[0];remember();menus()
+}
 function pauseLesson(){
  activeDrawing?.pause()
  stopDrawingSpeech()
@@ -45,36 +61,39 @@ function menus(){
  homeNote()
  $('question').dir=direction()
  $('question').placeholder=tr('اسأل إنكي…','اسأل إنكي…','Ask Inky…')
- $('account').textContent=account.signedIn?(account.email||'Me').slice(0,2).toUpperCase():'…'
+ $('account').textContent=account.signedIn?(account.email||'Me').slice(0,2).toUpperCase():claude.ready?'C':'…'
  $('start').disabled=loading
 }
 function homeNote(){
- if(loading||!$('connect')||$('connect').querySelector('button'))return
- if(!account.signedIn&&model!==QWEN)return
- $('connect').textContent='Explain sends your document to '+(model===QWEN?'your Qwen 4 server':'Codex')+(narrator===1&&reader(lang)?' and the narration to ElevenLabs':'')+(narrator===2&&reader(lang)?'. The voice is made, and lessons are saved, on this Mac.':'. Lessons are saved on this Mac.')
+ if(loading||!$('connect'))return
+ if(!ready()){
+  if(isClaude(model))$('connect').textContent=claudeUnavailable
+  return
+ }
+ $('connect').textContent='Explain sends your document to '+(model===QWEN?'your Qwen 4 server':isClaude(model)?'Claude':'Codex')+(narrator===1&&reader(lang)?' and the narration to ElevenLabs':'')+(narrator===2&&reader(lang)?'. The voice is made, and lessons are saved, on this Mac.':'. Lessons are saved on this Mac.')
 }
 async function connect(login=false){
- loading=true;menus();$('connect').textContent=login?'Finish signing in through your browser…':'Checking your Codex account…'
+ loading=true;menus();$('connect').textContent=login?'Finish signing in through your browser…':'Checking your accounts…'
  await settings
  try{
-  account=await native(login?'login':'account')
-  models=[...(account.models||[]),QWEN];model=models.includes(model)?model:codexModel()
-  $('connect').textContent=account.signedIn?'Explain sends your document to Codex. Lessons are saved on this Mac.':'Connect your ChatGPT account to start.'
- }catch(e){account={};models=[QWEN];model=model===QWEN?QWEN:'';$('connect').textContent=err(e)}
- finally{loading=false;menus()}
- if(!account.signedIn){
-  const b=document.createElement('button');b.textContent='Sign in with ChatGPT';b.onclick=()=>connect(true);$('connect').append(b)
+  ;[account]=await Promise.all([native(login?'login':'account'),claudeKnown])
+  $('connect').textContent='Connect ChatGPT or Claude to start.'
+ }catch(e){account={};$('connect').textContent=err(e)}
+ finally{listModels();loading=false;menus()}
+ if(!ready()&&!isClaude(model))for(const [label,go] of [['Sign in with ChatGPT',()=>connect(true)],['Use Claude',useClaude]]){
+  const b=document.createElement('button');b.textContent=label;b.onclick=go;$('connect').append(b)
  }
 }
 function profile(){
- panel('Codex account','<p>'+safe(account.signedIn?(account.email||'Connected')+' · '+account.plan:'Sign in with your ChatGPT account to use Codex.')+'</p><p class="sub">Sketchling uses the local Codex sign-in. Content is sent to Codex for each explanation. Your sources and lesson history are saved in Application Support on this Mac.</p><button class="primary" id="login">'+(account.signedIn?'Reconnect':'Sign in with ChatGPT')+'</button>')
+ panel('Your accounts','<strong>ChatGPT</strong><p>'+safe(account.signedIn?(account.email||'Connected')+' · '+account.plan:'Sign in with your ChatGPT account to use Codex.')+'</p><p class="sub">Sketchling uses the local Codex sign-in. Your document is sent to the teacher you pick. Your sources and lesson history are saved in Application Support on this Mac.</p><button class="primary" id="login">'+(account.signedIn?'Reconnect':'Sign in with ChatGPT')+'</button>')
  $('login').onclick=()=>{closePanel();connect(!account.signedIn)}
+ $('panel').append(claudeSettings())
 }
 $('account').onclick=profile
-$('model').onclick=()=>models.length?popup('model','Available models',models.map(m=>m===QWEN?QWEN+' · English':m),models.indexOf(model),i=>{model=models[i];if(model===QWEN)toEnglish('Qwen 4');remember()}):profile()
+$('model').onclick=()=>models.length?popup('model','Available models',[...models.map(m=>m===QWEN?QWEN+' · English':m),...(claude.ready?[]:['Add Claude…'])],models.indexOf(model),i=>{if(!models[i])return profile();model=models[i];if(model===QWEN)toEnglish('Qwen 4');remember()}):profile()
 $('dialect').onclick=()=>popup('dialect','Language & dialect',languages.map(l=>l[0]),lang,i=>{
  const was=model
- if(!english(i)&&model===QWEN){if(!codexModel())return notice('Qwen 4 is English only for now. Sign in with ChatGPT to use '+languages[i][1]+'.',5200);model=codexModel()}
+ if(!english(i)&&model===QWEN){if(!codexModel())return notice('Qwen 4 is English only for now. Pick a ChatGPT or Claude model to use '+languages[i][1]+'.',5200);model=codexModel()}
  lang=i;endCall();remember()
  if(was!==model)notice('Qwen 4 is English only for now, so the model is now '+model+'.',5200)
  else if(doc)notice('New answers will use '+languages[i][1]+'.')})
@@ -174,7 +193,7 @@ async function library(){
     const session=await native('load',{id:item.id})
     endCall();closePanel();doc=session;lang=doc.lang;
     if(doc.turns[0]?.exampleId)exampleDocs.set(doc.turns[0].exampleId,doc)
-    depth=doc.depth;if(models.includes(doc.model))model=doc.model
+    depth=doc.depth;if(models.includes(doc.model)||isClaude(doc.model))model=doc.model
     if(model===QWEN&&!english(lang))model=codexModel()
     $('question').value='';show()
    }catch(e){errorPanel(err(e))}}
@@ -417,7 +436,7 @@ function highlightOf(session){
 async function submit(question,session=doc,{visual=false,picture=null}={}){
  if(live?.course&&courseParts(live.course).length)live.abort()
  if(loading)return
- if(!model||(model!==QWEN&&!account.signedIn))return profile()
+ if(!ready())return profile()
  if(!session)return
  const full=!(session.highlight&&!session.turns.length)&&wholeDocument(question)
  if(full&&!pictureOnly(session)&&needsPlan(session.pages))return buildCourse(session,question)
@@ -544,11 +563,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&loading&&$('cancel'
 $('veil').addEventListener('pointerdown',e=>{if(e.target===$('veil')&&$('cancel'))$('cancel').click()})
 // The language, model and depth stay as they were last chosen.
 function remember(){native('settings',{lang,model,depth}).catch(()=>{})}
-const settings=native('settings').then(saved=>{
+const claudeKnown=checkClaude()
+const settings=native('settings').then(async saved=>{
  if(languages[saved.lang])lang=saved.lang
  if(levels[saved.depth])depth=saved.depth
  if(saved.model&&!model&&(saved.model!==QWEN||english(lang)))model=saved.model
  menus()
+ // Nobody else has to wait until Claude Code has answered.
+ if(isClaude(model))await claudeKnown
 }).catch(()=>{})
 menus();prepare()
 if(folded)foldUp();else connect()

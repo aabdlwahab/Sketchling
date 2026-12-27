@@ -192,16 +192,16 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         case "account","login","teach","explain","voice":
             let key=command=="login" ? "account":command=="explain" ? "teach":command
             jobs[key]?.cancel("Cancelled.")
-            if key=="teach",body["model"] as? String==Qwen.name {
-                let qwen=Qwen(),token=body["token"] as? String ?? "",boardMode=body["mode"] as? String=="board" || body["plan"] as? Bool == true
-                jobs[key]=qwen
+            if key=="teach",let teacher:Teacher=body["model"] as? String==Qwen.name ? Qwen():Claude.handles(body) ? Claude():nil {
+                let token=body["token"] as? String ?? "",boardMode=body["mode"] as? String=="board" || body["plan"] as? Bool == true
+                jobs[key]=teacher
                 DispatchQueue.global(qos:.userInitiated).async {
-                    defer {qwen.finish()}
-                    let result=Result {command=="explain" ? try qwen.explain(body) : boardMode ? try qwen.teachBoard(body) : try qwen.teach(body){lesson in
-                        DispatchQueue.main.async {if self.jobs[key] === qwen {self.emit(["lesson":lesson,"token":token])}}
+                    defer {teacher.finish()}
+                    let result=Result {command=="explain" ? try teacher.explain(body) : boardMode ? try teacher.teachBoard(body) : try teacher.teach(body){lesson in
+                        DispatchQueue.main.async {if self.jobs[key] === teacher {self.emit(["lesson":lesson,"token":token])}}
                     }}
                     DispatchQueue.main.async {
-                        guard self.jobs[key] === qwen else {replyHandler(nil,"Cancelled.");return}
+                        guard self.jobs[key] === teacher else {replyHandler(nil,"Cancelled.");return}
                         self.jobs[key]=nil
                         switch result {
                         case .success(let output):replyHandler(output,nil)
@@ -293,6 +293,11 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
                 replyHandler(UserDefaults.standard.string(forKey:"teachingMode") ?? "board",nil)
             }
         case "elevenRemove":ElevenLabs.remove();replyHandler(true,nil)
+        case "claudeStatus":
+            DispatchQueue.global(qos:.userInitiated).async {
+                let status=Claude.status()
+                DispatchQueue.main.async {replyHandler(status,nil)}
+            }
         case "localStatus":replyHandler(LocalVoice.status(testing:testing),nil)
         case "localWarm":
             DispatchQueue.global(qos:.utility).async {try? LocalVoice.warm()}

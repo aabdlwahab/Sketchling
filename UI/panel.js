@@ -68,11 +68,12 @@ async function explainHighlight(found){
  await settings
  if(chosenDepth===null)chosenDepth=depth
  depth=0
- // Qwen needs no account, so its first words are not held up by the check.
- if(model!==QWEN)await connect()
+ // Only Codex needs the account check. It must not hold up the other teachers.
+ if(isClaude(model)&&!ready())return foldedProblem(claudeUnavailable)
+ if(!ready())await connect()
  if(!folded)return
- if(!model||model!==QWEN&&!account.signedIn)return foldedProblem('Choose a teacher in Sketchling first.')
- $('tabSent').textContent='Sent to '+(model===QWEN?'Qwen 4 on your server':'Codex')
+ if(!ready())return foldedProblem('Choose a teacher in Sketchling first.')
+ $('tabSent').textContent='Sent to '+(model===QWEN?'Qwen 4 on your server':isClaude(model)?'Claude':'Codex')
  if(found.image){$('tabSnip').hidden=false;$('tabSnip').src=found.image}
  if(found.highlight.snip){
   const {question=plainSnip,...snip}=found

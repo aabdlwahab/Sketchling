@@ -65,9 +65,9 @@ function addFound(el,found){
 }
 // The key and this month's count, in the panel for online references.
 function pictureSettings(){
- const box=document.createElement('section');box.className='pictureSettings'
+ const box=document.createElement('section');box.className='keySettings'
  const draw=()=>{
-  box.innerHTML='<strong>Picture search</strong><p class="sub">'+(pictures.ready?'Uses your Google Cloud Vision key, which is kept in this Mac’s Keychain. '+pictures.used.toLocaleString()+' of '+pictures.free.toLocaleString()+' free searches used this month on this Mac.':'Finds web pages that show the same picture. Paste a Google Cloud Vision API key. It is kept in this Mac’s Keychain. The first '+pictures.free.toLocaleString()+' searches a month are free.')+' Inky asks before every search.</p><input class="field" id="googleKey" type="password" autocomplete="off" spellcheck="false" aria-label="Google API key" placeholder="'+(pictures.ready?'Key saved · paste a new one to replace it':'API key')+'"><p class="warn" id="googleError" hidden></p><button class="primary" id="googleSave">Save key</button>'+(pictures.ready?' <button id="googleRemove">Remove key</button>':'')
+  box.innerHTML='<strong>Picture search</strong><p class="sub">'+(pictures.ready?'Uses your Google Cloud Vision key, which is kept in this Mac’s Keychain. '+pictures.used.toLocaleString()+' of '+pictures.free.toLocaleString()+' free searches used this month on this Mac.':'Finds web pages that show the same picture. Paste a Google Cloud Vision API key. It is kept in this Mac’s Keychain. The first '+pictures.free.toLocaleString()+' searches a month are free.')+' Inky asks before every search.</p><input class="field" id="googleKey" type="password" autocomplete="off" spellcheck="false" aria-label="Google API key" placeholder="'+(pictures.ready?'Key saved · paste a new one to replace it':'API key')+'"><p class="warn" id="googleError" hidden></p><button class="primary" id="googleSave">Save key</button>'+(pictures.ready?' <button id="googleRemove" class="remove">Remove key</button>':'')
   const get=id=>box.querySelector('#'+id)
   get('googleSave').onclick=async()=>{
    const button=get('googleSave');button.disabled=true;button.textContent='Checking…';get('googleError').hidden=true
