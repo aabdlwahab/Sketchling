@@ -33,7 +33,7 @@ check(place?.page==211&&words(long,place)==ask,"300 pages in \(Int(Date().timeIn
 
 // What the teacher says the picture is.
 func note(_ line:String) -> (String,Bool?) {let r=Highlight.reply("It is old.\n\n"+line);return (r["answer"] as! String,r["unsure"] as? Bool)}
-for (line,unsure) in [("[kind: object; name: unknown]",true),("[kind: Photo; name: Unknown]",true),("[kind: object; name: Antikythera mechanism]",false),("[kind: chart; name: unknown]",false),("[kind: artwork; name: ]",true),("[kind: place; name: \"unknown\"",true),("[kind: photo; name: Unknown Pleasures]",false)] {
+for (line,unsure) in [("[kind: object; name: unknown]",true),("[kind: Photo; name: Unknown]",true),("[kind: object; name: Antikythera mechanism]",false),("[kind: chart; name: unknown]",false),("[kind: artwork; name: ]",true),("[kind: place; name: \"unknown\"",true),("[kind: photo; name: Unknown Pleasures]",false),("[kind: photo; answered: no]",true),("[kind: Photo; answered: Yes]",false),("[kind: chart; answered: no]",false),("[kind: place; name: unknown; answered: yes]",false)] {
     check(note(line)==("It is old.",unsure),line)
 }
 check(Highlight.reply("Plain words [see page 3].")["answer"] as? String=="Plain words [see page 3].","other brackets stay")
@@ -47,20 +47,62 @@ let top=NSScreen.screens[0].frame.height
 func event(_ kind:NSEvent.EventType,_ x:Double,_ y:Double,_ board:SnipOverlay.Board) -> NSEvent {
     NSEvent.mouseEvent(with:kind,location:NSPoint(x:x,y:y),modifierFlags:[],timestamp:0,windowNumber:board.window!.windowNumber,context:nil,eventNumber:0,clickCount:1,pressure:1)!
 }
-func draw(_ steps:(SnipOverlay.Board)->Void) -> CGRect?? {
-    var answer:CGRect??=nil
-    let sheet=SnipOverlay {answer = .some($0)}
+/// Every box that was drawn, and how it ended: a question, "" for only Enter, nil for Esc.
+func draw(part:@escaping(CGRect)->CGRect?={$0},_ steps:(SnipOverlay.Board)->Void) -> (boxes:[CGRect],end:String??) {
+    var boxes:[CGRect]=[],end:String??=nil
+    let sheet=SnipOverlay(pick:{boxes.append($0);return part($0)},done:{end = .some($0)})
     sheet.show(alpha:0)
     check(sheet.numbers.count==NSScreen.screens.count,"one sheet on every screen")
     steps(sheet.boards[0])
-    return answer
+    sheet.finish(nil)
+    return (boxes,end)
 }
-var picked=draw {b in b.mouseDown(with:event(.leftMouseDown,400,500,b));b.mouseDragged(with:event(.leftMouseDragged,300,650,b));b.mouseUp(with:event(.leftMouseUp,300,650,b))}
-check(picked==CGRect(x:300,y:top-650,width:100,height:150),"dragged up and left: \(String(describing:picked))")
-picked=draw {b in b.mouseDown(with:event(.leftMouseDown,200,300,b));b.mouseDragged(with:event(.leftMouseDragged,202,301,b));b.mouseUp(with:event(.leftMouseUp,202,301,b))}
-check(picked==CGRect(x:200,y:top-300,width:0,height:0),"a click has no size: \(String(describing:picked))")
-picked=draw {b in b.keyDown(with:NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:[],timestamp:0,windowNumber:0,context:nil,characters:"\u{1b}",charactersIgnoringModifiers:"\u{1b}",isARepeat:false,keyCode:53)!)}
-check(picked == .some(.none),"Esc stops")
-picked=draw {b in b.mouseDown(with:event(.leftMouseDown,100,100,b));b.mouseDragged(with:event(.leftMouseDragged,99999,-50,b));b.mouseUp(with:event(.leftMouseUp,99999,-50,b))}
-check(picked??.maxX==NSScreen.screens[0].frame.width&&picked??.maxY==top,"stays on the screen: \(String(describing:picked))")
+func drag(_ b:SnipOverlay.Board,_ x:Double,_ y:Double,_ toX:Double,_ toY:Double) {
+    b.mouseDown(with:event(.leftMouseDown,x,y,b));b.mouseDragged(with:event(.leftMouseDragged,toX,toY,b));b.mouseUp(with:event(.leftMouseUp,toX,toY,b))
+}
+/// Types into the field the way keys do, through its editor.
+func type(_ text:String,_ b:SnipOverlay.Board) {(b.question.field.currentEditor() as? NSTextView)?.insertText(text,replacementRange:NSRange(location:NSNotFound,length:0))}
+func press(_ command:Selector,_ b:SnipOverlay.Board) {(b.question.field.currentEditor() as? NSTextView)?.doCommand(by:command)}
+let enter=#selector(NSResponder.insertNewline(_:)),escape=#selector(NSResponder.cancelOperation(_:))
+
+var drawn=draw {b in
+    check(b.question.superview==nil,"no field before the box")
+    drag(b,400,500,300,650)
+    check(b.question.superview===b&&b.question.field.currentEditor() != nil,"the field is ready to type in")
+    press(enter,b)
+}
+check(drawn.boxes==[CGRect(x:300,y:top-650,width:100,height:150)],"dragged up and left: \(drawn.boxes)")
+check(drawn.end == .some(""),"only Enter: no question")
+drawn=draw {b in drag(b,300,500,400,650);type("  How fast? ",b);press(enter,b)}
+check(drawn.end == .some("How fast?"),"a question: \(String(describing:drawn.end))")
+drawn=draw {b in drag(b,300,500,400,650);type("How",b);drag(b,500,500,600,650);type("ever",b);press(enter,b)}
+check(drawn.boxes.count==2&&drawn.boxes[1].minX==500&&drawn.end == .some("However"),"a new box keeps the question: \(drawn)")
+drawn=draw {b in drag(b,300,500,400,650);type("How",b);press(escape,b)}
+check(drawn.end == .some(nil),"Esc in the field stops")
+drawn=draw(part:{_ in CGRect(x:100,y:top-700,width:500,height:400)}) {b in
+    drag(b,200,300,202,301)
+    check(b.question.frame.midX==350&&b.question.frame.maxY==288,"a clicked window has the field under it: \(b.question.frame)")
+    press(enter,b)
+}
+check(drawn.boxes==[CGRect(x:200,y:top-300,width:0,height:0)]&&drawn.end == .some(""),"a click has no size: \(drawn.boxes)")
+drawn=draw(part:{_ in nil}) {b in drag(b,200,300,200,300)}
+check(drawn.end == .some(nil),"a click on nothing stops")
+drawn=draw {b in b.keyDown(with:NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:[],timestamp:0,windowNumber:0,context:nil,characters:"\u{1b}",charactersIgnoringModifiers:"\u{1b}",isARepeat:false,keyCode:53)!)}
+check(drawn.end == .some(nil)&&drawn.boxes.isEmpty,"Esc before a box stops")
+drawn=draw {b in drag(b,100,100,99999,-50)}
+check(drawn.boxes[0].maxX==NSScreen.screens[0].frame.width&&drawn.boxes[0].maxY==top,"stays on the screen: \(drawn.boxes)")
+let room=NSRect(x:12,y:12,width:976,height:748),size=NSSize(width:440,height:50)
+for (box,want,what) in [(NSRect(x:300,y:300,width:200,height:200),NSPoint(x:180,y:238),"under the box"),(NSRect(x:900,y:20,width:80,height:200),NSPoint(x:548,y:232),"over a box at the bottom right"),(NSRect(x:0,y:0,width:1000,height:800),NSPoint(x:280,y:24),"inside a box as big as the screen")] {
+    check(SnipOverlay.Board.place(size,by:box,in:room).origin==want,"the field is \(what)")
+}
+// A picture of the sheet, for looking at it: SNIP_SHEET=<file.png>
+if let file=ProcessInfo.processInfo.environment["SNIP_SHEET"] {
+    _=draw {b in
+        b.setFrameSize(NSSize(width:900,height:560))
+        drag(b,250,250,650,480);type(ProcessInfo.processInfo.environment["SNIP_TEXT"] ?? "",b)
+        guard let map=b.bitmapImageRepForCachingDisplay(in:b.bounds) else {return}
+        b.cacheDisplay(in:b.bounds,to:map)
+        try? map.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:file))
+    }
+}
 exit(bad==0 ? 0:1)

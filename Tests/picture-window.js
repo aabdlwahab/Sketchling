@@ -75,6 +75,10 @@ const kept=await send({action:'load',data:{id:doc.id}});check(kept.turns[1].pict
 asked.length=0;submit('Explain this part',snip());await until(()=>card())
 card().querySelectorAll('button')[1].click();await until(()=>doc.turns.length===2&&!live)
 check(searches.length===1&&asked.map(a=>a[0]).join()==='explain,teach'&&activeDrawing,'Just draw it: '+asked.map(a=>a[0]))
+// A question of the reader's own is the one that is answered after a search.
+asked.length=0;submit('Who made this?',snip());await until(()=>card())
+card().querySelector('button').click();await until(()=>doc.turns.length===2&&!live)
+check(asked[1][1].asked==='Who made this?'&&asked[1][1].question.startsWith('Who made this? Use what')&&searches.length===2,'The search forgot the question')
 // Sure: drawn at once, and the reader can still ask for a search.
 unsure=false;submit('Explain this part',snip());await until(()=>doc.turns.length===1&&!live)
 check(!card()&&canFindPicture(),'Asked although it was sure')

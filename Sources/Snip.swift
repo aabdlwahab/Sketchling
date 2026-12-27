@@ -1,21 +1,32 @@
 import AppKit
 import ScreenCaptureKit
 
-/// A sheet over every screen on which the reader draws a box.
-/// Drag for a part of the screen, click for a whole window, Esc to stop.
+/// A sheet over every screen on which the reader draws a box and can write a
+/// question about it. Drag for a part of the screen, click for a whole window,
+/// Enter to go on, Esc to stop.
 final class SnipOverlay {
-    /// Positions count from the top left of the main display, like windows do.
-    typealias Done=(CGRect?)->Void
+    /// The box that was drawn, counted from the top left of the main display like
+    /// windows are. Answers with the part it stands for, or nothing to stop.
+    private let pick:(CGRect)->CGRect?
+    /// The question, empty when there is none, or nothing after Esc.
+    private var done:((String?)->Void)?
     private var sheets:[Sheet]=[]
-    private var done:Done?
-    /// So a sheet that is still fading is never in the picture.
+    /// The sheets are never in the picture.
     private(set) var numbers:Set<CGWindowID>=[]
-    init(_ done:@escaping Done) {self.done=done}
+    init(pick:@escaping (CGRect)->CGRect?,done:@escaping (String?)->Void) {self.pick=pick;self.done=done}
 
     func show(alpha:Double=1) {
         sheets=NSScreen.screens.map {screen in
             let sheet=Sheet(screen)
-            sheet.board.finish={[weak self] box in self?.finish(box)}
+            sheet.board.began={[weak self,weak sheet] in
+                for other in self?.sheets ?? [] where other !== sheet {other.board.clear()}
+            }
+            sheet.board.drawn={[weak self,weak sheet] box in
+                guard let self,let sheet else {return}
+                guard let part=self.pick(Self.flipped(box.offsetBy(dx:sheet.frame.minX,dy:sheet.frame.minY))) else {return self.finish(nil)}
+                sheet.board.ask(about:Self.flipped(part).offsetBy(dx:-sheet.frame.minX,dy:-sheet.frame.minY))
+            }
+            sheet.board.finish={[weak self] question in self?.finish(question)}
             sheet.alphaValue=alpha
             sheet.orderFrontRegardless()
             return sheet
@@ -26,13 +37,16 @@ final class SnipOverlay {
         if alpha>0 {(sheets.first {$0.frame.contains(mouse)} ?? sheets.first)?.makeKey()}
         NSCursor.crosshair.set()
     }
-    func finish(_ box:NSRect?) {
+    /// Between counting from the top, like windows, and from the bottom, like views.
+    private static func flipped(_ box:CGRect) -> CGRect {
+        CGRect(x:box.minX,y:(NSScreen.screens.first?.frame.height ?? 0)-box.maxY,width:box.width,height:box.height)
+    }
+    func finish(_ question:String?) {
         guard let done else {return}
         self.done=nil
         for sheet in sheets {sheet.orderOut(nil)}
         NSCursor.arrow.set()
-        let top=NSScreen.screens.first?.frame.height ?? 0
-        done(box.map {CGRect(x:$0.minX,y:top-$0.maxY,width:$0.width,height:$0.height)})
+        done(question)
     }
     var boards:[Board] {sheets.map(\.board)}
 
@@ -55,13 +69,41 @@ final class SnipOverlay {
     }
 
     final class Board:NSView {
-        var finish:((NSRect?)->Void)?
+        var began:(()->Void)?,drawn:((NSRect)->Void)?,finish:((String?)->Void)?
+        let question=Question()
         private var start:NSPoint?,box=NSRect.zero
         override var acceptsFirstResponder:Bool {true}
         override func acceptsFirstMouse(for event:NSEvent?)->Bool {true}
         override func resetCursorRects() {addCursorRect(bounds,cursor:.crosshair)}
         override func mouseEntered(with event:NSEvent) {window?.makeKey()}
-        override func mouseDown(with event:NSEvent) {start=convert(event.locationInWindow,from:nil);box = .zero}
+        override func mouseDown(with event:NSEvent) {
+            began?()
+            clear()
+            start=convert(event.locationInWindow,from:nil)
+        }
+        /// Takes the box away. A question that was started stays for the next one.
+        func clear() {
+            start=nil;box = .zero
+            question.removeFromSuperview()
+            needsDisplay=true
+        }
+        func ask(about part:NSRect) {
+            box=part
+            question.frame=Self.place(Question.size,by:part.intersection(bounds),in:NSRect(x:12,y:12,width:bounds.width-24,height:bounds.height-52))
+            question.send={[weak self] in self?.finish?($0)}
+            addSubview(question)
+            needsDisplay=true
+            window?.makeFirstResponder(question.field)
+            // Taking up a question again selects all of it. Go on at its end instead.
+            question.field.currentEditor()?.selectedRange=NSRange(location:question.field.stringValue.utf16.count,length:0)
+        }
+        /// Under the box, or over it, or inside when the box fills the screen.
+        static func place(_ size:NSSize,by box:NSRect,in room:NSRect) -> NSRect {
+            var y=box.minY-12-size.height
+            if y<room.minY {y=box.maxY+12}
+            if y+size.height>room.maxY {y=max(box.minY,room.minY)+12}
+            return NSRect(x:min(max(box.midX-size.width/2,room.minX),room.maxX-size.width),y:y,width:size.width,height:size.height)
+        }
         override func mouseDragged(with event:NSEvent) {
             guard let start else {return}
             let end=convert(event.locationInWindow,from:nil)
@@ -69,12 +111,11 @@ final class SnipOverlay {
             needsDisplay=true
         }
         override func mouseUp(with event:NSEvent) {
-            guard let start,let window else {return}
+            guard let start else {return}
             self.start=nil
             // A click has no size. The window under it is found afterwards.
             let small=box.isNull || box.width<8 || box.height<8
-            let picked=small ? NSRect(origin:start,size:.zero):box
-            finish?(picked.offsetBy(dx:window.frame.minX,dy:window.frame.minY))
+            drawn?(small ? NSRect(origin:start,size:.zero):box)
         }
         override func rightMouseDown(with event:NSEvent) {finish?(nil)}
         override func keyDown(with event:NSEvent) {if event.keyCode==53 {finish?(nil)}}
@@ -99,6 +140,64 @@ final class SnipOverlay {
             hint.draw(at:NSPoint(x:pill.minX+18,y:pill.midY-size.height/2))
         }
     }
+}
+
+/// Where the reader can write a question about the box. Enter without one asks
+/// for an explanation.
+final class Question:NSView,NSTextFieldDelegate {
+    static let size=NSSize(width:440,height:50)
+    /// The question, or nothing after Esc.
+    var send:((String?)->Void)?
+    let field=NSTextField()
+    private let button=NSButton()
+    init() {
+        super.init(frame:NSRect(origin:.zero,size:Self.size))
+        wantsLayer=true
+        layer?.backgroundColor=NSColor(red:1,green:0.996,blue:0.973,alpha:1).cgColor
+        layer?.cornerRadius=14
+        layer?.cornerCurve = .continuous
+        shadow=NSShadow()
+        layer?.shadowOpacity=0.3;layer?.shadowRadius=14;layer?.shadowOffset=CGSize(width:0,height:-4)
+        // The sheet is light in the dark mode too, like the panel.
+        appearance=NSAppearance(named:.aqua)
+        field.placeholderString="Ask a question, or press Enter to explain"
+        field.setAccessibilityLabel("Question about this part of the screen")
+        field.font=NSFont.systemFont(ofSize:15)
+        field.textColor=NSColor(red:0.098,green:0.106,blue:0.251,alpha:1)
+        field.isBordered=false
+        field.drawsBackground=false
+        field.focusRingType = .none
+        field.usesSingleLineMode=true
+        field.cell?.isScrollable=true
+        field.delegate=self
+        field.frame=NSRect(x:16,y:14,width:Self.size.width-126,height:22)
+        button.isBordered=false
+        button.wantsLayer=true
+        button.layer?.backgroundColor=NSColor(red:0.286,green:0.365,blue:0.953,alpha:1).cgColor
+        button.layer?.cornerRadius=9
+        button.frame=NSRect(x:Self.size.width-100,y:9,width:91,height:32)
+        button.target=self;button.action=#selector(submit)
+        addSubview(field);addSubview(button)
+        name()
+    }
+    required init?(coder:NSCoder) {nil}
+    private var text:String {String(field.stringValue.trimmingCharacters(in:.whitespacesAndNewlines).prefix(4000))}
+    private func name() {
+        button.attributedTitle=NSAttributedString(string:(text.isEmpty ? "Explain":"Ask")+"  ⏎",attributes:[.font:NSFont.systemFont(ofSize:13,weight:.semibold),.foregroundColor:NSColor.white])
+    }
+    @objc func submit() {send?(text)}
+    func controlTextDidChange(_ note:Notification) {name()}
+    func control(_ control:NSControl,textView:NSTextView,doCommandBy command:Selector) -> Bool {
+        switch command {
+        case #selector(NSResponder.insertNewline(_:)):submit()
+        case #selector(NSResponder.cancelOperation(_:)):send?(nil)
+        default:return false
+        }
+        return true
+    }
+    // The edge around the field belongs to it, and does not start a new box.
+    override func mouseDown(with event:NSEvent) {window?.makeFirstResponder(field)}
+    override func resetCursorRects() {addCursorRect(bounds,cursor:.arrow)}
 }
 
 /// What is on the screen: the picked part, and the window it belongs to.

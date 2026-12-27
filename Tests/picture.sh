@@ -8,8 +8,8 @@ until [ -s "$work/port" ]; do sleep 0.05; done
 echo "a-good-key-12345678901" > "$work/key"
 export SKETCHLING_TEST_GOOGLE="http://127.0.0.1:$(cat "$work/port")" SKETCHLING_TEST_GOOGLE_KEY="$work/key" SKETCHLING_TEST_SECONDS=${SKETCHLING_TEST_SECONDS:-50}
 Tests/test.sh picture-window || exit 1
-# Two checks of a key without a picture, then one search.
-[ "$(grep -c '"problems": \[\]' "$work/log")" = 3 ] && [ "$(grep -c '"pictures": 1' "$work/log")" = 1 ] && [ "$(wc -l < "$work/log")" -eq 3 ] || { echo "Google got something else:"; cat "$work/log"; exit 1; }
+# Two checks of a key without a picture, then two searches.
+[ "$(grep -c '"problems": \[\]' "$work/log")" = 4 ] && [ "$(grep -c '"pictures": 1' "$work/log")" = 2 ] && [ "$(wc -l < "$work/log")" -eq 4 ] || { echo "Google got something else:"; cat "$work/log"; exit 1; }
 # At the limit the app refuses by itself, whatever the page says.
 cat > "$work/limit.js" <<'J'
 const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=480

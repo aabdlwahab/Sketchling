@@ -10,6 +10,8 @@ function hold(action,data){
  return null
 }
 const tellPanel=(name,data={})=>native('panel',{...data,do:name}).catch(()=>{})
+// What is asked about a snip when the reader only pressed Enter.
+const plainSnip='Explain this part'
 const untouched=()=>!doc&&!draft&&!live&&!$('paste').value.trim()
 
 function foldUp(){
@@ -72,7 +74,10 @@ async function explainHighlight(found){
  if(!model||model!==QWEN&&!account.signedIn)return foldedProblem('Choose a teacher in Sketchling first.')
  $('tabSent').textContent='Sent to '+(model===QWEN?'Qwen 4 on your server':'Codex')
  if(found.image){$('tabSnip').hidden=false;$('tabSnip').src=found.image}
- if(found.highlight.snip)return submit('Explain this part',{id:crypto.randomUUID(),turns:[],...found,label:'Explain this part'})
+ if(found.highlight.snip){
+  const {question=plainSnip,...snip}=found
+  return submit(question,{id:crypto.randomUUID(),turns:[],...snip,label:question})
+ }
  const words=found.highlight.text.replace(/\s+/g,' ')
  const label='Explain: “'+(words.length>140?words.slice(0,139).trimEnd()+'…':words)+'”'
  submit(label,{id:crypto.randomUUID(),turns:[],...found,label})

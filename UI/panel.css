@@ -23,7 +23,8 @@ html:has(.folded),body:has(.folded),main:has(.folded){height:auto;background:#ff
 .folded .chat{display:contents}
 .folded .paper{order:2}.folded .respond{order:3;flex:none}
 .folded #history{order:1;flex:0 1 auto;min-height:74px;max-height:252px;padding:2px 16px 8px;cursor:auto;user-select:text;-webkit-user-select:text}
-.folded #history .bubble:first-child{display:none}
+.folded #history .bubble:first-child:not(.asked){display:none}
+.folded .bubble.asked .snip{display:none}
 .folded #history .bubble{margin:12px 0 10px auto;font-size:13.5px;padding:8px 12px}
 .folded #history>div:not(.bubble)+div:not(.bubble),.folded .drawing-now{margin-top:0}
 .folded .msg,.folded [dir=rtl] .msg{font-size:14.5px;line-height:1.55}

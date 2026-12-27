@@ -28,7 +28,7 @@ function askPicture(){
   yes.textContent=paid?'Search anyway':'Search'
   no.textContent=unsure?'Just draw it':'Not now'
   yes.onclick=()=>submit('Look for this picture on the web',doc,{picture:{paid}})
-  no.onclick=()=>{if(!unsure)return close();pictureAsk=null;submit('Draw what you see',doc,{visual:true})}
+  no.onclick=()=>{if(!unsure)return close();pictureAsk=null;submit(doc.turns[0].question===plainSnip?'Draw what you see':'Draw your answer',doc,{visual:true})}
  }
  hist.append(box)
 }

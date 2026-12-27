@@ -14,12 +14,14 @@ enum Highlight {
     """
 
     /// The words for the reader, without the teacher's last line about what the
-    /// picture is. `unsure` when it is a thing of which the name would help.
+    /// picture is. `unsure` when it is a thing of which the name would help, or
+    /// when the reader's own question about it stayed open.
     static func reply(_ text:String) -> Object {
         guard let line=text.range(of:"\\[\\s*kind:[^\\]]*\\]?\\s*$",options:[.regularExpression,.caseInsensitive]) else {return ["answer":text]}
         let note=text[line].lowercased(),named=note.range(of:"name:\\s*[\"']?(unknown|none|n/a|)[\"']?\\s*\\]?\\s*$",options:.regularExpression)==nil
         let thing=note.range(of:"kind:\\s*(artwork|photo|object|place|person|logo)",options:.regularExpression) != nil
-        return ["answer":text[..<line.lowerBound].trimmingCharacters(in:.whitespacesAndNewlines),"unsure":thing && !named]
+        let open=note.contains("answered:") ? note.range(of:"answered:\\s*[\"']?no\\b",options:.regularExpression) != nil:!named
+        return ["answer":text[..<line.lowerBound].trimmingCharacters(in:.whitespacesAndNewlines),"unsure":thing && open]
     }
 
     /// Added after the document for the first explanation and for follow-ups.
@@ -65,6 +67,12 @@ enum Highlight {
         input["small"]=nil // About the drawing, which comes later.
         var earlier=""
         if input["picture"] != nil,let said=(input["history"] as? [Object])?.last?["answer"] as? String,!said.isEmpty {earlier="Before the search you told the reader: \(said)\n"}
+        if let asked=input["asked"] as? String,!asked.isEmpty {
+            return Codex.documentPrompt(input,language:language)+earlier+"""
+            The reader asks about the part in the picture: \(asked)
+            Answer this question now, in 1 to 4 sentences of plain running text. Start with the answer itself, and leave out what was not asked. When neither the picture nor the document answers it, say so. This time the last line has exactly this form instead: [kind: K; answered: A]. A is no when your sentences leave open what was asked, for example because you do not know which place, person or work this is, and otherwise yes.
+            """
+        }
         return Codex.documentPrompt(input,language:language)+earlier+"Explain \(isSnip(input) ? "the part in the picture":"the highlighted passage") to the reader now, in 2 to 4 sentences of plain running text."
     }
 }

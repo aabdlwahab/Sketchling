@@ -310,15 +310,20 @@ function lessonDigest(){
  const steps=(l.scenes||[]).map(s=>s.summary+': '+s.steps.map(t=>t.say).join(' ')).join('\n')
  return (l.summary+'\nChapters: '+chapters+'\n'+steps).slice(0,6000)
 }
+// What the reader asked. The first question about a snip shows the picture.
+function questionBubble(question,first){
+ const q=document.createElement('div');q.className='bubble';q.dir='auto';q.textContent=question
+ if(!first||!doc.highlight?.snip)return q
+ if(question!==plainSnip)q.classList.add('asked')
+ if(doc.image){const seen=document.createElement('img');seen.className='snip';seen.alt='The part you snipped';seen.src=doc.image;q.prepend(seen)}
+ return q
+}
 function talk(){
  const current=doc.turns[shown]
  topicControls(current)
  hist.replaceChildren()
  doc.turns.forEach((turn,i)=>{
-  if(turn.question){
-   const q=document.createElement('div');q.className='bubble';q.dir='auto';q.textContent=turn.question;hist.append(q)
-   if(i===0&&doc.image&&doc.highlight?.snip){const seen=document.createElement('img');seen.className='snip';seen.alt='The part you snipped';seen.src=doc.image;q.prepend(seen)}
-  }
+  if(turn.question)hist.append(questionBubble(turn.question,i===0))
   if(turn.courseId){
    if(turn.course)hist.append(outlineFor(turn.course))
    if(turn!==current)return
@@ -364,6 +369,7 @@ function talk(){
  })
  if(live){
   if(live.course?.topics&&!courseParts(live.course).length)hist.append(outlineFor(live.course))
+  if(live.question&&!live.course)hist.append(questionBubble(live.question,!doc.turns.length))
   const el=document.createElement('div');el.className='drawing-now'
   el.innerHTML='<div class="sender"><span class="face">'+art('badge')+'</span>Inky</div>'+(live.told?'<p class="msg told" dir="auto">'+safe(live.told)+'</p>':'')+'<p class="msg status">'+safe(live.status)+'</p><button id="cancel">Stop</button>'
   hist.append(el);$('cancel').onclick=live.abort
@@ -426,7 +432,9 @@ async function submit(question,session=doc,{visual=false,picture=null}={}){
  if(session.image)input.image=session.image
  if(session.highlight)input.highlight=highlightOf(session)
  if(session.turns.some(t=>t.picture))input.picture=foundPicture(session)
- if(picture)input.question='What is this picture? Use what the web search found.'
+ const first=session.turns[0]?.question??question
+ if(session.highlight?.snip&&first!==plainSnip)input.asked=first
+ if(picture)input.question=(input.asked||'What is this picture?')+' Use what the web search found.'
  if(folded)input.small=true
  const source=documentReading.index(session.pages)
  if(source){

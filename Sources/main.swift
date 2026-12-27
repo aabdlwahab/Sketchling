@@ -534,6 +534,9 @@ final class App: NSObject,NSApplicationDelegate,NSWindowDelegate {
                     guard let event=NSEvent.mouseEvent(with:kind,location:NSPoint(x:x,y:top-y),modifierFlags:[],timestamp:0,windowNumber:sheet.windowNumber,context:nil,eventNumber:0,clickCount:1,pressure:1) else {exit(1)}
                     switch kind {case .leftMouseDown:board.mouseDown(with:event);case .leftMouseDragged:board.mouseDragged(with:event);default:board.mouseUp(with:event)}
                 }
+                // Then the reader writes a question, or only presses Enter.
+                board.question.field.stringValue=environment["SKETCHLING_TEST_QUESTION"] ?? ""
+                DispatchQueue.main.asyncAfter(deadline:.now()+1) {board.question.submit()}
             }
             DispatchQueue.main.asyncAfter(deadline:.now()+seconds){print("Snip test timed out.");exit(1)}
             return
@@ -542,8 +545,8 @@ final class App: NSObject,NSApplicationDelegate,NSWindowDelegate {
             // The whole way: read that app's highlight, or a snip of its window, and explain it in a real panel.
             if let part=environment["SKETCHLING_TEST_SNIP"] {
                 guard let (window,box)=try? testSnip(app.processIdentifier,part) else {print("No such window.");exit(1)}
-                Task {
-                    do {anywhere.explain(box,in:window,taken:try await testPictures(window,box))}
+                Task {@MainActor in
+                    do {anywhere.explain(box,in:window,taken:try await testPictures(window,box),question:environment["SKETCHLING_TEST_QUESTION"] ?? "")}
                     catch {print(error.localizedDescription);exit(1)}
                 }
             } else {anywhere.explain(app)}

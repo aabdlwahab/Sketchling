@@ -11,6 +11,8 @@ const told=live?.told||doc.turns[0].answer,seconds=(Date.now()-began)/1000
 const seen=JSON.stringify({name:$('tabName').textContent,state:$('tabState').textContent,mark:doc.highlight,told,seconds})
 check($('tabName').textContent==='Reef report'&&$('tabState').textContent==='✓ Read the whole page','The page was not read: '+seen)
 check(doc.highlight.text.includes('34 percent')&&doc.highlight.own===1&&doc.pages[0].includes('THE END'),'The snip was not read: '+seen)
-check(/34/.test(told),'The chart was not explained: '+seen)
+const question=(live?.turn||doc.turns[0]).question
+check((question===plainSnip?/34/:/2021/).test(told),'The chart was not explained: '+question+' '+seen)
+check(question===plainSnip||$('history').querySelector('.bubble.asked')?.offsetHeight>0,'The question does not show')
 await new Promise(r=>setTimeout(r,400))
 return seen

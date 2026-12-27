@@ -3,6 +3,7 @@
 # the panel. A small test window shows in the bottom left corner for some
 # seconds, and only that window is snipped. Needs an unlocked screen and a shell
 # with the Accessibility and Screen Recording permissions. Calls the real Qwen 4.
+# SKETCHLING_TEST_QUESTION="Which year had 19 percent?" also writes a question on the sheet.
 cd "$(dirname "$0")/.."
 work=$(mktemp -d); trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$work"' EXIT
 xcrun swiftc -o "$work/app" Tests/highlight-app.swift || exit 1

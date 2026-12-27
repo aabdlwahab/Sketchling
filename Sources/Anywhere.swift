@@ -169,7 +169,7 @@ final class Anywhere: NSObject, NSMenuDelegate {
         }
         guard AXIsProcessTrusted() else {return ask(for:"reading")}
         let reader=PageReader(target)
-        open(target.localizedName ?? "",near:{reader.bounds}) {try reader.read()}
+        open(target.localizedName ?? "",near:{reader.bounds}) {try await Self.aside {try reader.read()}}
     }
 
     @objc func snipScreen() {
@@ -178,37 +178,66 @@ final class Anywhere: NSObject, NSMenuDelegate {
         guard CGPreflightScreenCaptureAccess() else {return ask(for:"seeing")}
         // An open panel would be in the way, and comes back after Esc.
         side?.panel.orderOut(nil)
-        let sheet=SnipOverlay {[weak self] box in
-            guard let self,let sheet=self.overlay else {return}
+        var snip:Snip?
+        let sheet=SnipOverlay(pick:{[weak self] box in
+            guard let own=self?.overlay?.numbers else {return nil}
+            snip?.found.cancel()
+            snip=nil
+            let window=Screenshot.window(at:box,not:own)
+            if box.isEmpty,window==nil {return nil}
+            let part=box.isEmpty ? window!.frame:Self.readable(box)
+            snip=Self.take(part,in:window,own:own)
+            return part
+        },done:{[weak self] question in
+            guard let self else {return}
             self.overlay=nil
-            guard let box else {self.side?.panel.orderFrontRegardless();return}
-            let window=Screenshot.window(at:box,not:sheet.numbers)
-            if box.isEmpty,window==nil {self.side?.panel.orderFrontRegardless();return}
-            self.explain(box.isEmpty ? window!.frame:Self.readable(box),in:window,own:sheet.numbers)
-        }
+            guard let question,let snip else {
+                snip?.found.cancel()
+                self.side?.panel.orderFrontRegardless()
+                return
+            }
+            self.explain(snip,question)
+        })
         overlay=sheet
         sheet.show(alpha:testing ? 0:1)
     }
     /// A very thin box still has to be a picture a teacher can look at.
     private static func readable(_ box:CGRect) -> CGRect {box.insetBy(dx:min(0,(box.width-48)/2),dy:min(0,(box.height-24)/2))}
-    /// Explains a part of the screen. Tests bring the pictures along.
-    func explain(_ box:CGRect,in window:Screenshot.Window?,own:Set<CGWindowID>=[],taken:(part:CGImage,all:CGImage)?=nil) {
-        close()
-        Task {@MainActor in
+    /// A part of the screen. It is taken and read as soon as the box is drawn,
+    /// while the reader may still write a question. Nothing leaves the Mac before Enter.
+    private struct Snip {let box:CGRect,name:String,found:Task<Object,Error>}
+    private static func take(_ box:CGRect,in window:Screenshot.Window?,own:Set<CGWindowID>,taken:(part:CGImage,all:CGImage)?=nil) -> Snip {
+        let name=NSRunningApplication(processIdentifier:window?.pid ?? 0)?.localizedName ?? ""
+        return Snip(box:box,name:name,found:Task {@MainActor in
+            let whole=window.map {$0.frame==box} ?? false
+            var picture=taken?.part,all=taken?.all
             do {
-                let whole=window.map {$0.frame==box} ?? false
-                var picture=taken?.part,all=taken?.all
                 if taken==nil {
                     if let window {all=try? await Screenshot.window(window.id)}
                     picture=whole ? all:try await Screenshot.part(box,not:own)
                 }
-                guard let picture else {throw Problem("Try drawing the box again.")}
-                let reader=SnipReader(box:box,window:window,picture:picture,surroundings:all)
-                self.open(NSRunningApplication(processIdentifier:window?.pid ?? 0)?.localizedName ?? "",near:{box},delay:0) {try reader.read()}
-            } catch {
-                let text=error.localizedDescription
-                self.open(near:{box}) {throw Problem("Inky could not take that picture. "+text)}
-            }
+                guard picture != nil else {throw Problem("Try drawing the box again.")}
+            } catch {throw Problem("Inky could not take that picture. "+error.localizedDescription)}
+            try Task.checkCancellation()
+            let reader=SnipReader(box:box,window:window,picture:picture!,surroundings:all)
+            return try await aside {try reader.read()}
+        })
+    }
+    private func explain(_ snip:Snip,_ question:String) {
+        open(snip.name,near:{snip.box},delay:0) {
+            var found=try await snip.found.value
+            if !question.isEmpty {found["question"]=question}
+            return found
+        }
+    }
+    /// For tests, which bring the pictures along.
+    @MainActor func explain(_ box:CGRect,in window:Screenshot.Window,taken:(part:CGImage,all:CGImage),question:String) {
+        explain(Self.take(box,in:window,own:[],taken:taken),question)
+    }
+    /// Reading another app can wait for it, so that happens away from the windows.
+    private static func aside(_ read:@escaping() throws->Object) async throws -> Object {
+        try await withCheckedThrowingContinuation {done in
+            DispatchQueue.global(qos:.userInitiated).async {done.resume(with:Result {try read()})}
         }
     }
 
@@ -229,7 +258,7 @@ final class Anywhere: NSObject, NSMenuDelegate {
     /// The panel with what `read` finds. Reading usually takes a moment too
     /// short to notice. A browser that has to wake up first takes about two
     /// seconds, so after `delay` the panel says what is going on.
-    private func open(_ name:String="",near mark:@escaping()->CGRect?={nil},delay:Double=0.35,read:@escaping() throws->Object) {
+    private func open(_ name:String="",near mark:@escaping()->CGRect?={nil},delay:Double=0.35,read:@escaping() async throws->Object) {
         close()
         let surface=Surface(panel:true,testing:testing)
         waiting=surface
@@ -263,13 +292,10 @@ final class Anywhere: NSObject, NSMenuDelegate {
             panel.orderFrontRegardless()
             deliver()
         }
-        DispatchQueue.global(qos:.userInitiated).async {
-            let result=Result {try read()}
-            DispatchQueue.main.async {
-                found=result
-                show()
-                deliver()
-            }
+        Task {@MainActor in
+            do {found = .success(try await read())} catch {found = .failure(error)}
+            show()
+            deliver()
         }
         DispatchQueue.main.asyncAfter(deadline:.now()+delay,execute:show)
     }

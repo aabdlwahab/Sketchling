@@ -45,6 +45,7 @@ link.click();check($('panel').textContent.includes('Your snip')&&$('photo').src=
 showSource(0);check($('panel').textContent.includes('Page 1 of 1'),'The snip is not a page of the document');closePanel()
 check($('suggestions').textContent.includes('Explain the entire document'),'The whole document can still be explained')
 $('question').value='By how much?';$('composer').requestSubmit()
+check($('history').textContent.includes('By how much?')&&live,'A question must show while Inky thinks')
 await until(()=>doc.turns.length===2&&!live)
 check(asked.at(-1).followUp&&asked.at(-1).image===image,'A follow-up lost the picture')
 check(!needsPlan(['x'])&&pictureOnly({image})&&!pictureOnly(session),'A picture file has no document around it')
@@ -52,5 +53,11 @@ const mark=(extra,pages)=>readState({pages,highlight:{snip:true,...extra}})
 check(mark({from:'file',own:12},Array(13).fill('a'))==='✓ Read all 12 pages'&&mark({from:'file',unread:6},Array(300).fill('a'))==='✓ Read 294 of 300 pages'&&mark({from:'selection'},[''])==='Sees only your snip','What was read')
 const kept=await send({action:'load',data:{id:session.id}})
 check(kept.image===image&&kept.highlight.own===1&&kept.turns.length===2,'Saved lesson lost the snip')
+// A question written on the sheet takes the place of the usual one, and is shown.
+check(!first.asked&&!bubble.classList.contains('asked'),'Asked something although the reader only pressed Enter')
+asked.length=0;submit('Which year was best?',{...session,id:crypto.randomUUID(),turns:[]})
+await until(()=>doc.turns.length===1&&!live)
+check(asked[0].asked==='Which year was best?'&&asked[1].question==='Which year was best?'&&asked[1].told==='Coral came back.','The question was lost')
+check($('history').querySelector('.bubble').classList.contains('asked')&&$('history').querySelector('.bubble').textContent==='Which year was best?','The question must show')
 showTurn(0);await new Promise(r=>setTimeout(r,500))
-return 'snip ok: picture sent with every question, its words quoted, place found, shown again in the app'
+return 'snip ok: picture sent with every question, its words quoted, place found, shown again in the app, own question asked'
