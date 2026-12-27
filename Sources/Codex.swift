@@ -307,7 +307,7 @@ final class Codex: @unchecked Sendable {
             if method == "turn/completed", let done = params["turn"] as? Object {
                 guard done["status"] as? String == "completed" else {throw Problem((done["error"] as? Object)?["message"] as? String ?? "The explanation was interrupted.")}
                 guard !answer.isEmpty else {throw Problem("Inky returned nothing. Try again.")}
-                return ["answer":answer]
+                return Highlight.reply(answer)
             }
         }
     }
@@ -332,6 +332,7 @@ final class Codex: @unchecked Sendable {
             }
         }
         if let digest = input["lessonDigest"] as? String, !digest.isEmpty { seenParts.append(digest) }
+        seenParts.append(PictureSearch.words(input))
         return ["pages":pages,"question":question,"seen":seenParts.joined(separator:"\n"),"pictures":true,"depth":level]
     }
 
@@ -346,6 +347,7 @@ final class Codex: @unchecked Sendable {
         for (index, page) in pages.enumerated() where !page.isEmpty { text += "[Page \(index + 1)]\n\(page)\n" }
         text += "DOCUMENT>>>\n\n" + Highlight.context(input)
         text += OnlineLookup.context(input)
+        text += PictureSearch.context(input)
         return text
     }
 

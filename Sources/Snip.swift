@@ -148,8 +148,10 @@ enum Screenshot {
         return try await SCScreenshotManager.captureImage(contentFilter:filter,configuration:config)
     }
     /// As teachers and the library take pictures: JPEG, at most 1600 pixels a side.
-    static func jpeg(_ image:CGImage) throws -> String {
-        let shrink=min(1,1600/Double(max(image.width,image.height)))
+    /// With `least`, the short side keeps that many pixels, however long the other is.
+    static func jpeg(_ image:CGImage, most:Double=1600, least:Double=0) throws -> String {
+        let long=Double(max(image.width,image.height)),short=Double(min(image.width,image.height))
+        let shrink=min(1,max(most/long,least/short))
         let width=max(1,Int(Double(image.width)*shrink)),height=max(1,Int(Double(image.height)*shrink))
         guard let canvas=CGContext(data:nil,width:width,height:height,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:CGImageAlphaInfo.noneSkipLast.rawValue) else {throw Problem("Could not keep that picture.")}
         canvas.setFillColor(.white)

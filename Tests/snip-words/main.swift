@@ -31,6 +31,15 @@ let ask=long[211].split(separator:" ")[100..<140].joined(separator:" ")
 place=big.find(ask)
 check(place?.page==211&&words(long,place)==ask,"300 pages in \(Int(Date().timeIntervalSince(began)*1000)) ms")
 
+// What the teacher says the picture is.
+func note(_ line:String) -> (String,Bool?) {let r=Highlight.reply("It is old.\n\n"+line);return (r["answer"] as! String,r["unsure"] as? Bool)}
+for (line,unsure) in [("[kind: object; name: unknown]",true),("[kind: Photo; name: Unknown]",true),("[kind: object; name: Antikythera mechanism]",false),("[kind: chart; name: unknown]",false),("[kind: artwork; name: ]",true),("[kind: place; name: \"unknown\"",true),("[kind: photo; name: Unknown Pleasures]",false)] {
+    check(note(line)==("It is old.",unsure),line)
+}
+check(Highlight.reply("Plain words [see page 3].")["answer"] as? String=="Plain words [see page 3].","other brackets stay")
+let iso=ISO8601DateFormatter()
+check(PictureSearch.month(iso.date(from:"2027-01-01T05:00:00Z")!)=="2026-12","months end when Google's do")
+
 // The sheet, invisible and without touching the mouse.
 let app=NSApplication.shared
 app.setActivationPolicy(.accessory)

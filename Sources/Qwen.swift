@@ -178,7 +178,7 @@ final class Qwen: Job, @unchecked Sendable {
         guard let language = input["language"] as? String, language.contains("English") else {throw Problem("Qwen 4 teaches in English for now. Choose English or a Codex model.")}
         let words = Self.plain(try ask([["role":"system","content":Highlight.instructions(input)],Self.message(Highlight.prompt(input,language:language),input)],tokens:400,temperature:0.3))
         guard !words.isEmpty else {throw Problem("Qwen 4 returned nothing. Try again.")}
-        return ["answer":words]
+        return Highlight.reply(words)
     }
     /// One board@1 lesson turn on Qwen 4 using strict JSON Schema from the Rust
     /// engine (raw string to preserve key order).

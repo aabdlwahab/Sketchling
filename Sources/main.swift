@@ -151,8 +151,27 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
                 replyHandler(result,nil)
             }
         case "openReference":
-            guard let url=OnlineLookup.link(body) else {replyHandler(nil,"Invalid source.");return}
+            guard let url=body["provider"] as? String=="Web" ? PictureSearch.link(body["url"] as? String ?? ""):OnlineLookup.link(body) else {replyHandler(nil,"Invalid source.");return}
             replyHandler(testing || NSWorkspace.shared.open(url),nil)
+        case "pictureStatus":replyHandler(PictureSearch.status(),nil)
+        case "pictureRemove":PictureSearch.remove();replyHandler(PictureSearch.status(),nil)
+        case "pictureSearch","pictureSave":
+            let job=PictureSearch()
+            jobs["picture"]?.cancel("Cancelled.")
+            jobs["picture"]=job
+            // Reading the key can make macOS ask, which must not hold the window up.
+            DispatchQueue.global(qos:.userInitiated).async {
+                defer {job.finish()}
+                let result=Result {command=="pictureSave" ? try job.save(body["key"] as? String ?? ""):try job.search(body["image"] as? String ?? "",paid:body["paid"] as? Bool==true)}
+                DispatchQueue.main.async {
+                    guard self.jobs["picture"] === job else {replyHandler(nil,"Cancelled.");return}
+                    self.jobs["picture"]=nil
+                    switch result {
+                    case .success(let output):replyHandler(output,nil)
+                    case .failure(let error):replyHandler(nil,error.localizedDescription)
+                    }
+                }
+            }
         case "panel":
             panel?(body["do"] as? String ?? "",body)
             replyHandler(true,nil)
