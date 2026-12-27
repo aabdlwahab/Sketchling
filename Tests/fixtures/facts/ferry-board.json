@@ -1,0 +1,31 @@
+{
+    "goal": "Show why ferries were cancelled.",
+    "title": "Cancelled ferries",
+    "numbers": [
+        {"id":"fog","label":"Fog","unit":"","is":"document","value":121},
+        {"id":"all","label":"All cancellations","unit":"","is":"document","value":294},
+        {"id":"share","label":"Fog share","unit":"%","is":"calculated","formula":"fog / all * 100"},
+        {"id":"trips","label":"Your trips","unit":"","is":"example","value":10},
+        {"id":"lost","label":"Trips you lose","unit":"","is":"calculated","formula":"trips * share / 100"}
+    ],
+    "layout": "row",
+    "things": [
+        {"id":"boat","label":"Ferry","icon":"box","note":"Five boats","side":""},
+        {"id":"bank","label":"Fog bank","icon":"cloud","note":"Never at Seal Rocks","side":""}
+    ],
+    "links": [{"id":"hides","from":"bank","to":"boat","label":""}],
+    "views": [
+        {"kind":"formula","id":"part","number":"share"},
+        {"kind":"bars","id":"yours","numbers":["trips","lost"]},
+        {"kind":"table","id":"causes","head":["Cause","Count"],"rows":[["Fog","121"],["Engine faults","90"],["Low tide","52"]]}
+    ],
+    "steps": [
+        {"say":"Ferries are cancelled for several reasons.","do":[{"on":"Ferries","op":"focus","what":"boat"}]},
+        {"say":"Fog stopped 121 crossings of 294.","do":[{"on":"Fog","op":"mark","what":"causes.1","as":"good"}]},
+        {"say":"Engine faults come second.","do":[{"on":"Engine","op":"mark","what":"causes.2","as":"bad"},{"on":"second","op":"focus","what":"share"}]},
+        {"say":"Low tide comes third.","do":[{"on":"tide","op":"mark","what":"causes.3","as":"bad"}]}
+    ],
+    "answer": "Fog stopped the most crossings. It caused 121 of 294 cancellations.",
+    "source": {"page": 1, "quote": "There were 294 cancellations."},
+    "next": []
+}

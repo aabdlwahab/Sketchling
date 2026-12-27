@@ -8,6 +8,10 @@
 //! `board` reads what the lesson is about on the first line ({"pages":…}), then
 //! one {"board":…,"lenient":false} per line, and answers {"ok":true,"unit":…} or
 //! {"ok":false,"problems":[…]}.
+//! `facts` reads the original document on the first line ({"pages":…}), then
+//! {"unit":…,"board":…} to check a board, {"changes":…} to try new wording or
+//! {"drop":true} to take what is wrong off it. While it answers {"questions":[…]},
+//! the teacher's replies go back as {"answers":[…]}. It ends with a {"result":…}.
 //! `drawing` compiles a JSON request per line independently of chapter sessions.
 mod lesson;
 #[allow(dead_code)] // The player half (frame) is drawn in JavaScript here.
@@ -46,6 +50,7 @@ fn main() -> Result<()> {
             Ok(())
         }
         Some("board") => board_session(),
+        Some("facts") => facts_session(),
         Some("board-form") => {
             let depth = args.get(1).map(String::as_str).unwrap_or("detailed");
             let pictures = args.get(2).is_some_and(|a| a == "pictures");
@@ -72,7 +77,7 @@ fn main() -> Result<()> {
         }
         Some("session") => session(args.get(1).map(String::as_str).unwrap_or("detailed")),
         _ => bail!(
-            "usage: sketchling-engine drawing | board | board-form <depth> [pictures] | board-depth <depth> | tools | depth <depth> | session <quick|detailed|deep|follow-up>"
+            "usage: sketchling-engine drawing | board | facts | board-form <depth> [pictures] | board-depth <depth> | tools | depth <depth> | session <quick|detailed|deep|follow-up>"
         ),
     }
 }
@@ -137,6 +142,40 @@ fn board_session() -> Result<()> {
         let reply = match checked {
             Ok(unit) => json!({"ok":true,"unit":unit}),
             Err(problems) => json!({"ok":false,"problems":problems}),
+        };
+        writeln!(out, "{reply}")?;
+        out.flush()?;
+    }
+    Ok(())
+}
+
+/// What a board claims, next to the passages of its document.
+fn facts_session() -> Result<()> {
+    use sketchling_engine::board::facts;
+    let mut lines = std::io::stdin().lock().split(b'\n');
+    let mut out = std::io::stdout().lock();
+    let Some(first) = lines.next() else {
+        return Ok(());
+    };
+    let mut facts = facts::Facts::new(serde_json::from_slice(&first?)?);
+    for line in lines {
+        let mut request: Value = serde_json::from_slice(&line?)?;
+        let questions = if let Some(replies) = request["answers"].as_array() {
+            facts.answer(replies)
+        } else if request["changes"].is_object() {
+            facts.retry(&request["changes"])
+        } else if request["unit"].is_object() {
+            let board = request["board"].take();
+            facts.start(&request["unit"], board)
+        } else {
+            vec![]
+        };
+        let reply = if request["drop"] == true {
+            json!({"ok":true,"result":facts.without_wrong()})
+        } else if questions.is_empty() {
+            json!({"ok":true,"result":facts.result()})
+        } else {
+            json!({"ok":true,"questions":questions})
         };
         writeln!(out, "{reply}")?;
         out.flush()?;

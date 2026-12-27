@@ -7,6 +7,7 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
+pub mod facts;
 mod tidy;
 
 /// How much text fits. A form stops a model at the limit even in the middle of a
