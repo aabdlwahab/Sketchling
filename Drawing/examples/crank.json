@@ -1,0 +1,301 @@
+{
+  "label": "3D Crank",
+  "title": "How does a spinning crank move a piston?",
+  "sourceText": "Start with the piston at the top. Its pin connects to the rod. Pull the parts apart to see where the rod meets the crank. Bring them together again. Half a turn pulls the piston down. The second half of the turn pushes it back up. The rod stays the same length.",
+  "request": {
+    "composition": "board@1",
+    "title": "How does a spinning crank move a piston?",
+    "answer": "The crank pin follows a circle. A rod connects it to a piston constrained to move straight up and down. One full turn produces one downstroke and one upstroke.",
+    "numbers": [
+      {
+        "id": "move",
+        "is": "example",
+        "label": "Rotation",
+        "unit": "°",
+        "value": 0
+      }
+    ],
+    "views": [
+      {
+        "kind": "spatial",
+        "id": "scene",
+        "model": "crank_piston",
+        "drive": "move",
+        "labels": [
+          "Crank",
+          "Connecting rod",
+          "Piston"
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "say": "Start with the piston at the top. Its pin connects to the rod.",
+        "do": [
+          {
+            "op": "show",
+            "what": "scene",
+            "on": "Start"
+          }
+        ]
+      },
+      {
+        "say": "Pull the parts apart to see where the rod meets the crank.",
+        "do": [
+          {
+            "op": "pose",
+            "what": "scene",
+            "on": "Pull the parts apart",
+            "pose": "inside"
+          }
+        ]
+      },
+      {
+        "say": "Bring them together again. Half a turn pulls the piston down.",
+        "do": [
+          {
+            "op": "pose",
+            "what": "scene",
+            "on": "Bring them together again",
+            "pose": "front"
+          },
+          {
+            "op": "set",
+            "what": "move",
+            "on": "Half a turn pulls the piston down",
+            "to": 180
+          }
+        ]
+      },
+      {
+        "say": "The second half of the turn pushes it back up. The rod stays the same length.",
+        "do": [
+          {
+            "op": "set",
+            "what": "move",
+            "on": "second half of the turn pushes it back up",
+            "to": 360
+          }
+        ]
+      }
+    ],
+    "next": [
+      "Why does it slow down at the top?",
+      "Show a quarter turn.",
+      "What changes with a longer rod?"
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "Start"
+      ],
+      [
+        399,
+        "with"
+      ],
+      [
+        569,
+        "the"
+      ],
+      [
+        659,
+        "piston"
+      ],
+      [
+        1068,
+        "at"
+      ],
+      [
+        1197,
+        "the"
+      ],
+      [
+        1287,
+        "top."
+      ],
+      [
+        1931,
+        "Its"
+      ],
+      [
+        2140,
+        "pin"
+      ],
+      [
+        2380,
+        "connects"
+      ],
+      [
+        2789,
+        "to"
+      ],
+      [
+        2908,
+        "the"
+      ],
+      [
+        3048,
+        "rod."
+      ],
+      [
+        3928,
+        "Pull"
+      ],
+      [
+        4158,
+        "the"
+      ],
+      [
+        4267,
+        "parts"
+      ],
+      [
+        4636,
+        "apart"
+      ],
+      [
+        4966,
+        "to"
+      ],
+      [
+        5075,
+        "see"
+      ],
+      [
+        5305,
+        "where"
+      ],
+      [
+        5524,
+        "the"
+      ],
+      [
+        5654,
+        "rod"
+      ],
+      [
+        5914,
+        "meets"
+      ],
+      [
+        6193,
+        "the"
+      ],
+      [
+        6293,
+        "crank."
+      ],
+      [
+        7341,
+        "Bring"
+      ],
+      [
+        7591,
+        "them"
+      ],
+      [
+        7750,
+        "together"
+      ],
+      [
+        8179,
+        "again."
+      ],
+      [
+        8828,
+        "Half"
+      ],
+      [
+        9127,
+        "a"
+      ],
+      [
+        9187,
+        "turn"
+      ],
+      [
+        9486,
+        "pulls"
+      ],
+      [
+        9796,
+        "the"
+      ],
+      [
+        9895,
+        "piston"
+      ],
+      [
+        10314,
+        "down."
+      ],
+      [
+        11225,
+        "The"
+      ],
+      [
+        11345,
+        "second"
+      ],
+      [
+        11754,
+        "half"
+      ],
+      [
+        12023,
+        "of"
+      ],
+      [
+        12143,
+        "the"
+      ],
+      [
+        12233,
+        "turn"
+      ],
+      [
+        12532,
+        "pushes"
+      ],
+      [
+        12961,
+        "it"
+      ],
+      [
+        13081,
+        "back"
+      ],
+      [
+        13350,
+        "up."
+      ],
+      [
+        13804,
+        "The"
+      ],
+      [
+        13944,
+        "rod"
+      ],
+      [
+        14193,
+        "stays"
+      ],
+      [
+        14573,
+        "the"
+      ],
+      [
+        14672,
+        "same"
+      ],
+      [
+        15002,
+        "length."
+      ]
+    ],
+    "ms": 16011
+  }
+}

@@ -1,0 +1,336 @@
+{
+  "label": "3D Shortest Path",
+  "title": "How does a map app find the shortest way?",
+  "sourceText": "Four places, and the distance on every road. Start at one, and write down how far its neighbors are. Go on from the nearest place. There is a shorter way to two, so its number changes. Do the same for every place that is left. Then walk back along the numbers. That is the shortest way.",
+  "request": {
+    "composition": "board@1",
+    "title": "How does a map app find the shortest way?",
+    "answer": "It always continues from the nearest place it has not finished. When it finds a shorter way to a place, it writes down the smaller distance.",
+    "views": [
+      {
+        "kind": "simulation",
+        "id": "walk",
+        "method": "shortest_path",
+        "values": [
+          [
+            1,
+            2,
+            4
+          ],
+          [
+            1,
+            3,
+            1
+          ],
+          [
+            3,
+            2,
+            2
+          ],
+          [
+            2,
+            4,
+            5
+          ],
+          [
+            3,
+            4,
+            8
+          ]
+        ],
+        "with": [
+          [
+            1,
+            4
+          ]
+        ],
+        "labels": []
+      }
+    ],
+    "steps": [
+      {
+        "say": "Four places, and the distance on every road.",
+        "do": [
+          {
+            "op": "show",
+            "what": "walk",
+            "on": "places"
+          }
+        ]
+      },
+      {
+        "say": "Start at one, and write down how far its neighbors are.",
+        "do": [
+          {
+            "op": "set",
+            "what": "walk",
+            "on": "neighbors",
+            "to": 1
+          }
+        ]
+      },
+      {
+        "say": "Go on from the nearest place. There is a shorter way to two, so its number changes.",
+        "do": [
+          {
+            "op": "set",
+            "what": "walk",
+            "on": "nearest place",
+            "to": 2
+          }
+        ]
+      },
+      {
+        "say": "Do the same for every place that is left.",
+        "do": [
+          {
+            "op": "set",
+            "what": "walk",
+            "on": "every place",
+            "to": 4
+          }
+        ]
+      },
+      {
+        "say": "Then walk back along the numbers. That is the shortest way.",
+        "do": [
+          {
+            "op": "set",
+            "what": "walk",
+            "on": "walk back",
+            "to": 5
+          }
+        ]
+      }
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "Four"
+      ],
+      [
+        289,
+        "places,"
+      ],
+      [
+        1132,
+        "and"
+      ],
+      [
+        1242,
+        "the"
+      ],
+      [
+        1332,
+        "distance"
+      ],
+      [
+        1781,
+        "on"
+      ],
+      [
+        1931,
+        "every"
+      ],
+      [
+        2220,
+        "road."
+      ],
+      [
+        3091,
+        "Start"
+      ],
+      [
+        3471,
+        "at"
+      ],
+      [
+        3590,
+        "one,"
+      ],
+      [
+        4194,
+        "and"
+      ],
+      [
+        4334,
+        "write"
+      ],
+      [
+        4573,
+        "down"
+      ],
+      [
+        4822,
+        "how"
+      ],
+      [
+        5022,
+        "far"
+      ],
+      [
+        5311,
+        "its"
+      ],
+      [
+        5481,
+        "neighbors"
+      ],
+      [
+        5895,
+        "are."
+      ],
+      [
+        6717,
+        "Go"
+      ],
+      [
+        6967,
+        "on"
+      ],
+      [
+        7136,
+        "from"
+      ],
+      [
+        7336,
+        "the"
+      ],
+      [
+        7406,
+        "nearest"
+      ],
+      [
+        7805,
+        "place."
+      ],
+      [
+        8523,
+        "There"
+      ],
+      [
+        8703,
+        "is"
+      ],
+      [
+        8843,
+        "a"
+      ],
+      [
+        8902,
+        "shorter"
+      ],
+      [
+        9282,
+        "way"
+      ],
+      [
+        9481,
+        "to"
+      ],
+      [
+        9621,
+        "two,"
+      ],
+      [
+        10219,
+        "so"
+      ],
+      [
+        10499,
+        "its"
+      ],
+      [
+        10698,
+        "number"
+      ],
+      [
+        11018,
+        "changes."
+      ],
+      [
+        12203,
+        "Do"
+      ],
+      [
+        12402,
+        "the"
+      ],
+      [
+        12512,
+        "same"
+      ],
+      [
+        12831,
+        "for"
+      ],
+      [
+        12991,
+        "every"
+      ],
+      [
+        13240,
+        "place"
+      ],
+      [
+        13599,
+        "that"
+      ],
+      [
+        13779,
+        "is"
+      ],
+      [
+        13909,
+        "left."
+      ],
+      [
+        14855,
+        "Then"
+      ],
+      [
+        15104,
+        "walk"
+      ],
+      [
+        15324,
+        "back"
+      ],
+      [
+        15583,
+        "along"
+      ],
+      [
+        15882,
+        "the"
+      ],
+      [
+        15952,
+        "numbers."
+      ],
+      [
+        16716,
+        "That"
+      ],
+      [
+        16905,
+        "is"
+      ],
+      [
+        17045,
+        "the"
+      ],
+      [
+        17145,
+        "shortest"
+      ],
+      [
+        17613,
+        "way."
+      ]
+    ],
+    "ms": 18185
+  }
+}

@@ -73,7 +73,7 @@ def checker():
 
 def build(engine):
     examples = {}
-    for name in ('area', 'session', 'hiding', 'answer', 'objects', 'pump', 'gears', 'pulley', 'lever', 'tank', 'cache'):
+    for name in ('area', 'fault', 'cube', 'crank', 'network', 'convolution', 'attention', 'route', 'session', 'hiding', 'answer', 'objects', 'pump', 'gears', 'pulley', 'lever', 'tank', 'cache'):
         path = HERE / 'examples' / (name + '.json')
         item = json.loads(path.read_text())
         request = item['request']

@@ -1,0 +1,272 @@
+{
+  "label": "3D Cube",
+  "title": "How can a cube hide a hexagon?",
+  "sourceText": "Cut a cube halfway up. The slice crosses four upright edges, so you get a square. Now tilt the cut through the center. It hits six edges at their midpoints. Count the dots. Look straight at the cut. Six equal sides and six equal angles make a regular hexagon.",
+  "request": {
+    "composition": "board@1",
+    "title": "How can a cube hide a hexagon?",
+    "answer": "At full tilt the cut goes through the center, perpendicular to a body diagonal. It joins six edge midpoints in a regular hexagon. Try reducing the tilt to see what changes.",
+    "numbers": [
+      {
+        "id": "move",
+        "is": "example",
+        "label": "Tilt",
+        "unit": "%",
+        "value": 0
+      }
+    ],
+    "views": [
+      {
+        "kind": "spatial",
+        "id": "scene",
+        "model": "cube_slice",
+        "drive": "move",
+        "labels": [
+          "Cube",
+          "Cross-section",
+          "Sides"
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "say": "Cut a cube halfway up. The slice crosses four upright edges, so you get a square.",
+        "do": [
+          {
+            "op": "draw",
+            "what": "scene",
+            "on": "Cut a cube halfway up"
+          }
+        ]
+      },
+      {
+        "say": "Now tilt the cut through the center. It hits six edges at their midpoints. Count the dots.",
+        "do": [
+          {
+            "op": "set",
+            "what": "move",
+            "on": "tilt the cut through the center",
+            "to": 100
+          }
+        ]
+      },
+      {
+        "say": "Look straight at the cut. Six equal sides and six equal angles make a regular hexagon.",
+        "do": [
+          {
+            "op": "pose",
+            "what": "scene",
+            "on": "Look straight at the cut",
+            "pose": "inside"
+          }
+        ]
+      }
+    ],
+    "next": [
+      "Are six-sided slices always regular?",
+      "What happens halfway through the tilt?",
+      "Why are the sides equal?"
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "Cut"
+      ],
+      [
+        200,
+        "a"
+      ],
+      [
+        259,
+        "cube"
+      ],
+      [
+        529,
+        "halfway"
+      ],
+      [
+        998,
+        "up."
+      ],
+      [
+        1457,
+        "The"
+      ],
+      [
+        1576,
+        "slice"
+      ],
+      [
+        1966,
+        "crosses"
+      ],
+      [
+        2484,
+        "four"
+      ],
+      [
+        2744,
+        "upright"
+      ],
+      [
+        3143,
+        "edges,"
+      ],
+      [
+        3796,
+        "so"
+      ],
+      [
+        4036,
+        "you"
+      ],
+      [
+        4195,
+        "get"
+      ],
+      [
+        4405,
+        "a"
+      ],
+      [
+        4465,
+        "square."
+      ],
+      [
+        5458,
+        "Now"
+      ],
+      [
+        5718,
+        "tilt"
+      ],
+      [
+        6027,
+        "the"
+      ],
+      [
+        6117,
+        "cut"
+      ],
+      [
+        6356,
+        "through"
+      ],
+      [
+        6536,
+        "the"
+      ],
+      [
+        6646,
+        "center."
+      ],
+      [
+        7369,
+        "It"
+      ],
+      [
+        7489,
+        "hits"
+      ],
+      [
+        7738,
+        "six"
+      ],
+      [
+        7998,
+        "edges"
+      ],
+      [
+        8337,
+        "at"
+      ],
+      [
+        8466,
+        "their"
+      ],
+      [
+        8626,
+        "midpoints."
+      ],
+      [
+        9554,
+        "Count"
+      ],
+      [
+        9863,
+        "the"
+      ],
+      [
+        9953,
+        "dots."
+      ],
+      [
+        10981,
+        "Look"
+      ],
+      [
+        11211,
+        "straight"
+      ],
+      [
+        11550,
+        "at"
+      ],
+      [
+        11670,
+        "the"
+      ],
+      [
+        11750,
+        "cut."
+      ],
+      [
+        12403,
+        "Six"
+      ],
+      [
+        12752,
+        "equal"
+      ],
+      [
+        13092,
+        "sides"
+      ],
+      [
+        13471,
+        "and"
+      ],
+      [
+        13600,
+        "six"
+      ],
+      [
+        13920,
+        "equal"
+      ],
+      [
+        14304,
+        "angles"
+      ],
+      [
+        14743,
+        "make"
+      ],
+      [
+        15002,
+        "a"
+      ],
+      [
+        15072,
+        "regular"
+      ],
+      [
+        15541,
+        "hexagon."
+      ]
+    ],
+    "ms": 16839
+  }
+}

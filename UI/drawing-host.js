@@ -302,3 +302,4 @@ function editDrawing(request){
  }
 }
 $('examples').onclick=()=>openDrawingExample('area')
+$('examples3D').onclick=()=>openDrawingExample('fault')

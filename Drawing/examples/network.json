@@ -1,0 +1,448 @@
+{
+  "label": "3D Network",
+  "title": "How does a network read a picture?",
+  "sourceText": "A picture goes in on the left, and an answer comes out on the right. The convolution layer slides small filters over the picture to find edges and corners. Pooling keeps only the strongest signals, so the maps get smaller. Flatten lays them out in one long row. The dense layer looks at the whole row and gives every possible answer a score. Softmax turns the scores into chances. The largest one is the answer.",
+  "request": {
+    "composition": "board@1",
+    "title": "How does a network read a picture?",
+    "answer": "Each layer does one small job. Convolution finds patterns, pooling keeps the strongest, flatten makes one row, the dense layer scores each answer and softmax turns scores into chances.",
+    "layout": "row",
+    "things": [
+      {
+        "id": "image",
+        "label": "Picture",
+        "icon": "image_input"
+      },
+      {
+        "id": "conv",
+        "label": "Convolution",
+        "icon": "conv_layer"
+      },
+      {
+        "id": "pool",
+        "label": "Pooling",
+        "icon": "pooling_layer"
+      },
+      {
+        "id": "flat",
+        "label": "Flatten",
+        "icon": "flatten_layer"
+      },
+      {
+        "id": "dense",
+        "label": "Dense layer",
+        "icon": "dense_layer"
+      },
+      {
+        "id": "soft",
+        "label": "Softmax",
+        "icon": "softmax"
+      }
+    ],
+    "links": [
+      {
+        "id": "l1",
+        "from": "image",
+        "to": "conv"
+      },
+      {
+        "id": "l2",
+        "from": "conv",
+        "to": "pool"
+      },
+      {
+        "id": "l3",
+        "from": "pool",
+        "to": "flat"
+      },
+      {
+        "id": "l4",
+        "from": "flat",
+        "to": "dense"
+      },
+      {
+        "id": "l5",
+        "from": "dense",
+        "to": "soft"
+      }
+    ],
+    "steps": [
+      {
+        "say": "A picture goes in on the left, and an answer comes out on the right.",
+        "do": [
+          {
+            "op": "show",
+            "what": "map",
+            "on": "picture"
+          }
+        ]
+      },
+      {
+        "say": "The convolution layer slides small filters over the picture to find edges and corners.",
+        "do": [
+          {
+            "op": "send",
+            "what": "l1",
+            "on": "slides",
+            "text": "pixels"
+          }
+        ]
+      },
+      {
+        "say": "Pooling keeps only the strongest signals, so the maps get smaller.",
+        "do": [
+          {
+            "op": "send",
+            "what": "l2",
+            "on": "strongest",
+            "text": "feature maps"
+          }
+        ]
+      },
+      {
+        "say": "Flatten lays them out in one long row.",
+        "do": [
+          {
+            "op": "send",
+            "what": "l3",
+            "on": "one long row",
+            "text": "smaller maps"
+          }
+        ]
+      },
+      {
+        "say": "The dense layer looks at the whole row and gives every possible answer a score.",
+        "do": [
+          {
+            "op": "send",
+            "what": "l4",
+            "on": "whole row",
+            "text": "one row"
+          }
+        ]
+      },
+      {
+        "say": "Softmax turns the scores into chances. The largest one is the answer.",
+        "do": [
+          {
+            "op": "send",
+            "what": "l5",
+            "on": "scores",
+            "text": "scores"
+          },
+          {
+            "op": "mark",
+            "what": "soft",
+            "on": "answer",
+            "as": "good"
+          }
+        ]
+      }
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "A"
+      ],
+      [
+        90,
+        "picture"
+      ],
+      [
+        509,
+        "goes"
+      ],
+      [
+        828,
+        "in"
+      ],
+      [
+        938,
+        "on"
+      ],
+      [
+        1098,
+        "the"
+      ],
+      [
+        1177,
+        "left,"
+      ],
+      [
+        1801,
+        "and"
+      ],
+      [
+        1941,
+        "an"
+      ],
+      [
+        2050,
+        "answer"
+      ],
+      [
+        2410,
+        "comes"
+      ],
+      [
+        2739,
+        "out"
+      ],
+      [
+        2908,
+        "on"
+      ],
+      [
+        3068,
+        "the"
+      ],
+      [
+        3168,
+        "right."
+      ],
+      [
+        4062,
+        "The"
+      ],
+      [
+        4182,
+        "convolution"
+      ],
+      [
+        4940,
+        "layer"
+      ],
+      [
+        5229,
+        "slides"
+      ],
+      [
+        5658,
+        "small"
+      ],
+      [
+        5973,
+        "filters"
+      ],
+      [
+        6481,
+        "over"
+      ],
+      [
+        6741,
+        "the"
+      ],
+      [
+        6851,
+        "picture"
+      ],
+      [
+        7270,
+        "to"
+      ],
+      [
+        7409,
+        "find"
+      ],
+      [
+        7748,
+        "edges"
+      ],
+      [
+        8083,
+        "and"
+      ],
+      [
+        8212,
+        "corners."
+      ],
+      [
+        9277,
+        "Pooling"
+      ],
+      [
+        9656,
+        "keeps"
+      ],
+      [
+        9985,
+        "only"
+      ],
+      [
+        10295,
+        "the"
+      ],
+      [
+        10404,
+        "strongest"
+      ],
+      [
+        10993,
+        "signals,"
+      ],
+      [
+        11761,
+        "so"
+      ],
+      [
+        12001,
+        "the"
+      ],
+      [
+        12110,
+        "maps"
+      ],
+      [
+        12460,
+        "get"
+      ],
+      [
+        12689,
+        "smaller."
+      ],
+      [
+        13722,
+        "Flatten"
+      ],
+      [
+        14191,
+        "lays"
+      ],
+      [
+        14441,
+        "them"
+      ],
+      [
+        14590,
+        "out"
+      ],
+      [
+        14770,
+        "in"
+      ],
+      [
+        14930,
+        "one"
+      ],
+      [
+        15149,
+        "long"
+      ],
+      [
+        15399,
+        "row."
+      ],
+      [
+        16314,
+        "The"
+      ],
+      [
+        16434,
+        "dense"
+      ],
+      [
+        16743,
+        "layer"
+      ],
+      [
+        17023,
+        "looks"
+      ],
+      [
+        17292,
+        "at"
+      ],
+      [
+        17422,
+        "the"
+      ],
+      [
+        17522,
+        "whole"
+      ],
+      [
+        17771,
+        "row"
+      ],
+      [
+        17931,
+        "and"
+      ],
+      [
+        18060,
+        "gives"
+      ],
+      [
+        18315,
+        "every"
+      ],
+      [
+        18574,
+        "possible"
+      ],
+      [
+        19143,
+        "answer"
+      ],
+      [
+        19532,
+        "a"
+      ],
+      [
+        19602,
+        "score."
+      ],
+      [
+        20554,
+        "Softmax"
+      ],
+      [
+        21203,
+        "turns"
+      ],
+      [
+        21552,
+        "the"
+      ],
+      [
+        21652,
+        "scores"
+      ],
+      [
+        22021,
+        "into"
+      ],
+      [
+        22230,
+        "chances."
+      ],
+      [
+        23128,
+        "The"
+      ],
+      [
+        23248,
+        "largest"
+      ],
+      [
+        23747,
+        "one"
+      ],
+      [
+        23966,
+        "is"
+      ],
+      [
+        24106,
+        "the"
+      ],
+      [
+        24256,
+        "answer."
+      ]
+    ],
+    "ms": 24922
+  }
+}

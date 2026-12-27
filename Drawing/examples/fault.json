@@ -1,0 +1,282 @@
+{
+  "label": "3D Fault",
+  "title": "Why don’t these rock layers line up?",
+  "sourceText": "Follow the red layer across the break. On the right, it sits six meters lower. I'm pulling the blocks apart to show the fault plane. In the ground, these faces touch. Lift the right block six meters. Now all the layers line up, just as they did before the slip.",
+  "request": {
+    "composition": "board@1",
+    "title": "Why don’t these rock layers line up?",
+    "answer": "The red bed once continued across the fault. In this example, the right block slipped down six meters. The gap is only a way to see the sliding surfaces.",
+    "numbers": [
+      {
+        "id": "move",
+        "is": "example",
+        "label": "Drop",
+        "unit": "m",
+        "value": 6
+      }
+    ],
+    "views": [
+      {
+        "kind": "spatial",
+        "id": "scene",
+        "model": "fault_right_side_down",
+        "drive": "move",
+        "labels": [
+          "Marker bed",
+          "Fault plane",
+          "Drop"
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "say": "Follow the red layer across the break. On the right, it sits six meters lower.",
+        "do": [
+          {
+            "op": "draw",
+            "what": "scene",
+            "on": "Follow the red layer across the break"
+          }
+        ]
+      },
+      {
+        "say": "I'm pulling the blocks apart to show the fault plane. In the ground, these faces touch.",
+        "do": [
+          {
+            "op": "pose",
+            "what": "scene",
+            "on": "pulling the blocks apart",
+            "pose": "inside"
+          }
+        ]
+      },
+      {
+        "say": "Lift the right block six meters. Now all the layers line up, just as they did before the slip.",
+        "do": [
+          {
+            "op": "set",
+            "what": "move",
+            "on": "Lift the right block six meters",
+            "to": 0
+          },
+          {
+            "op": "pose",
+            "what": "scene",
+            "on": "all the layers line up",
+            "pose": "front"
+          }
+        ]
+      }
+    ],
+    "next": [
+      "How can we tell it’s the same layer?",
+      "Show me the slip again.",
+      "What if it moved sideways?"
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "Follow"
+      ],
+      [
+        459,
+        "the"
+      ],
+      [
+        589,
+        "red"
+      ],
+      [
+        798,
+        "layer"
+      ],
+      [
+        1088,
+        "across"
+      ],
+      [
+        1527,
+        "the"
+      ],
+      [
+        1626,
+        "break."
+      ],
+      [
+        2280,
+        "On"
+      ],
+      [
+        2459,
+        "the"
+      ],
+      [
+        2569,
+        "right,"
+      ],
+      [
+        3138,
+        "it"
+      ],
+      [
+        3258,
+        "sits"
+      ],
+      [
+        3517,
+        "six"
+      ],
+      [
+        3786,
+        "meters"
+      ],
+      [
+        4166,
+        "lower."
+      ],
+      [
+        5042,
+        "I'm"
+      ],
+      [
+        5241,
+        "pulling"
+      ],
+      [
+        5581,
+        "the"
+      ],
+      [
+        5650,
+        "blocks"
+      ],
+      [
+        6040,
+        "apart"
+      ],
+      [
+        6379,
+        "to"
+      ],
+      [
+        6479,
+        "show"
+      ],
+      [
+        6728,
+        "the"
+      ],
+      [
+        6838,
+        "fault"
+      ],
+      [
+        7212,
+        "plane."
+      ],
+      [
+        7875,
+        "In"
+      ],
+      [
+        8015,
+        "the"
+      ],
+      [
+        8105,
+        "ground,"
+      ],
+      [
+        8808,
+        "these"
+      ],
+      [
+        9048,
+        "faces"
+      ],
+      [
+        9487,
+        "touch."
+      ],
+      [
+        10520,
+        "Lift"
+      ],
+      [
+        10799,
+        "the"
+      ],
+      [
+        10909,
+        "right"
+      ],
+      [
+        11168,
+        "block"
+      ],
+      [
+        11447,
+        "six"
+      ],
+      [
+        11737,
+        "meters."
+      ],
+      [
+        12450,
+        "Now"
+      ],
+      [
+        12710,
+        "all"
+      ],
+      [
+        12889,
+        "the"
+      ],
+      [
+        13009,
+        "layers"
+      ],
+      [
+        13388,
+        "line"
+      ],
+      [
+        13628,
+        "up,"
+      ],
+      [
+        14081,
+        "just"
+      ],
+      [
+        14401,
+        "as"
+      ],
+      [
+        14530,
+        "they"
+      ],
+      [
+        14680,
+        "did"
+      ],
+      [
+        14890,
+        "before"
+      ],
+      [
+        15259,
+        "the"
+      ],
+      [
+        15369,
+        "slip."
+      ]
+    ],
+    "ms": 16319
+  }
+}

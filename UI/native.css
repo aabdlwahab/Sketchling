@@ -11,6 +11,7 @@ html,body,main,#app{width:100%;height:100%;max-width:none;margin:0}
 .actions{display:flex;align-items:center;gap:12px}.actions #choose{padding:10px 11px;background:#f1f3ff;color:#3544bf}.fine,#count,#connect{font-size:12px;color:#72748d}
 .fine{margin:14px auto 4px}#connect button,.homeLinks button{color:#384bc9;padding:5px 9px}
 .homeLinks{display:flex;justify-content:center;gap:7px;margin-top:12px;font-size:13px}
+.homeLinks #examples3D{background:#edf0ff;border-radius:14px}
 #fileinfo{line-height:1.6;padding:18px 10px;overflow-wrap:anywhere;max-height:180px;overflow:auto}#fileinfo img{max-height:80px;border-radius:7px}
 .busy{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px 0}.busy svg:not(.ic){width:136px}
 .busy:after{content:'';display:block;width:75%;height:4px;background:linear-gradient(90deg,#edf0ff 10%,#5569fa 50%,#edf0ff 90%) 0 0/200% 100%;border-radius:8px;animation:working 1.6s linear infinite}

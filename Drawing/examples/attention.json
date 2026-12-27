@@ -1,0 +1,278 @@
+{
+  "label": "3D Attention",
+  "title": "Which words does a word look at?",
+  "sourceText": "Three words, and each one looks at all three. Start with the first word. Its scores become shares, and tall blocks are large shares. Now the second word. It looks mostly at itself. And the third word: chased looks mostly at dog, the one who did it.",
+  "request": {
+    "composition": "board@1",
+    "title": "Which words does a word look at?",
+    "answer": "Every word gives every other word a score. Softmax turns one row of scores into shares that add up to one. The tallest block is the word it looks at most.",
+    "views": [
+      {
+        "kind": "simulation",
+        "id": "look",
+        "method": "attention",
+        "values": [
+          [
+            2,
+            1,
+            0.5
+          ],
+          [
+            0.5,
+            2.5,
+            1
+          ],
+          [
+            0.3,
+            2.6,
+            1.2
+          ]
+        ],
+        "with": [],
+        "labels": [
+          "the",
+          "dog",
+          "chased"
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "say": "Three words, and each one looks at all three.",
+        "do": [
+          {
+            "op": "show",
+            "what": "look",
+            "on": "each one"
+          }
+        ]
+      },
+      {
+        "say": "Start with the first word. Its scores become shares, and tall blocks are large shares.",
+        "do": [
+          {
+            "op": "set",
+            "what": "look",
+            "on": "scores",
+            "to": 1
+          }
+        ]
+      },
+      {
+        "say": "Now the second word. It looks mostly at itself.",
+        "do": [
+          {
+            "op": "set",
+            "what": "look",
+            "on": "second word",
+            "to": 2
+          }
+        ]
+      },
+      {
+        "say": "And the third word: chased looks mostly at dog, the one who did it.",
+        "do": [
+          {
+            "op": "set",
+            "what": "look",
+            "on": "third word",
+            "to": 3
+          }
+        ]
+      }
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "Three"
+      ],
+      [
+        289,
+        "words,"
+      ],
+      [
+        958,
+        "and"
+      ],
+      [
+        1107,
+        "each"
+      ],
+      [
+        1317,
+        "one"
+      ],
+      [
+        1527,
+        "looks"
+      ],
+      [
+        1796,
+        "at"
+      ],
+      [
+        1936,
+        "all"
+      ],
+      [
+        2115,
+        "three."
+      ],
+      [
+        3068,
+        "Start"
+      ],
+      [
+        3467,
+        "with"
+      ],
+      [
+        3637,
+        "the"
+      ],
+      [
+        3727,
+        "first"
+      ],
+      [
+        4076,
+        "word."
+      ],
+      [
+        4640,
+        "Its"
+      ],
+      [
+        4849,
+        "scores"
+      ],
+      [
+        5188,
+        "become"
+      ],
+      [
+        5567,
+        "shares,"
+      ],
+      [
+        6286,
+        "and"
+      ],
+      [
+        6416,
+        "tall"
+      ],
+      [
+        6705,
+        "blocks"
+      ],
+      [
+        7094,
+        "are"
+      ],
+      [
+        7204,
+        "large"
+      ],
+      [
+        7533,
+        "shares."
+      ],
+      [
+        8587,
+        "Now"
+      ],
+      [
+        8847,
+        "the"
+      ],
+      [
+        8957,
+        "second"
+      ],
+      [
+        9386,
+        "word."
+      ],
+      [
+        9949,
+        "It"
+      ],
+      [
+        10089,
+        "looks"
+      ],
+      [
+        10358,
+        "mostly"
+      ],
+      [
+        10797,
+        "at"
+      ],
+      [
+        10947,
+        "itself."
+      ],
+      [
+        12067,
+        "And"
+      ],
+      [
+        12207,
+        "the"
+      ],
+      [
+        12287,
+        "third"
+      ],
+      [
+        12556,
+        "word:"
+      ],
+      [
+        13120,
+        "chased"
+      ],
+      [
+        13479,
+        "looks"
+      ],
+      [
+        13748,
+        "mostly"
+      ],
+      [
+        14187,
+        "at"
+      ],
+      [
+        14287,
+        "dog,"
+      ],
+      [
+        14851,
+        "the"
+      ],
+      [
+        14941,
+        "one"
+      ],
+      [
+        15210,
+        "who"
+      ],
+      [
+        15380,
+        "did"
+      ],
+      [
+        15549,
+        "it."
+      ]
+    ],
+    "ms": 15941
+  }
+}
