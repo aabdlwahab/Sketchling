@@ -1,0 +1,297 @@
+{
+  "label": "Gears",
+  "title": "Why does the smaller gear spin faster?",
+  "sourceText": "This blue gear has twenty four teeth. Now draw a smaller gear with just twelve teeth. Turn the blue gear halfway around. The small gear has already made one full turn in the opposite direction. Finish the turn, and the small gear completes its second revolution.",
+  "request": {
+    "composition": "board@1",
+    "title": "Why does the smaller gear spin faster?",
+    "answer": "The gears pass the same number of teeth at their contact point. A gear with half as many teeth turns twice as far, in the opposite direction.",
+    "numbers": [
+      {
+        "id": "travel",
+        "is": "example",
+        "label": "Driver rotation",
+        "unit": "°",
+        "value": 0
+      }
+    ],
+    "views": [
+      {
+        "id": "machine",
+        "kind": "assembly",
+        "drive": "travel",
+        "parts": [
+          {
+            "id": "driver",
+            "label": "24 teeth",
+            "shape": "gear",
+            "color": "blue",
+            "x": 0,
+            "y": 0,
+            "w": 24,
+            "h": 24,
+            "joint": "rotate",
+            "travel": 360,
+            "parent": ""
+          },
+          {
+            "id": "follower",
+            "label": "12 teeth",
+            "shape": "gear",
+            "color": "coral",
+            "x": 0,
+            "y": 0,
+            "w": 12,
+            "h": 12,
+            "joint": "mesh",
+            "travel": 0,
+            "parent": "driver"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "say": "This blue gear has twenty four teeth.",
+        "do": [
+          {
+            "op": "show",
+            "what": "driver",
+            "on": "blue gear"
+          }
+        ]
+      },
+      {
+        "say": "Now draw a smaller gear with just twelve teeth.",
+        "do": [
+          {
+            "op": "draw",
+            "what": "follower",
+            "on": "draw a smaller gear with just twelve teeth"
+          }
+        ]
+      },
+      {
+        "say": "Turn the blue gear halfway around.",
+        "do": [
+          {
+            "op": "set",
+            "what": "travel",
+            "on": "Turn the blue gear halfway around",
+            "to": 180
+          }
+        ]
+      },
+      {
+        "say": "The small gear has already made one full turn in the opposite direction.",
+        "do": [
+          {
+            "op": "focus",
+            "what": "follower",
+            "on": "one full turn"
+          }
+        ]
+      },
+      {
+        "say": "Finish the turn, and the small gear completes its second revolution.",
+        "do": [
+          {
+            "op": "set",
+            "what": "travel",
+            "on": "Finish the turn",
+            "to": 360
+          }
+        ]
+      }
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "This"
+      ],
+      [
+        229,
+        "blue"
+      ],
+      [
+        459,
+        "gear"
+      ],
+      [
+        698,
+        "has"
+      ],
+      [
+        898,
+        "twenty"
+      ],
+      [
+        1227,
+        "four"
+      ],
+      [
+        1477,
+        "teeth."
+      ],
+      [
+        2170,
+        "Now"
+      ],
+      [
+        2429,
+        "draw"
+      ],
+      [
+        2739,
+        "a"
+      ],
+      [
+        2799,
+        "smaller"
+      ],
+      [
+        3268,
+        "gear"
+      ],
+      [
+        3507,
+        "with"
+      ],
+      [
+        3697,
+        "just"
+      ],
+      [
+        3986,
+        "twelve"
+      ],
+      [
+        4300,
+        "teeth."
+      ],
+      [
+        4979,
+        "Turn"
+      ],
+      [
+        5248,
+        "the"
+      ],
+      [
+        5338,
+        "blue"
+      ],
+      [
+        5577,
+        "gear"
+      ],
+      [
+        5807,
+        "halfway"
+      ],
+      [
+        6286,
+        "around."
+      ],
+      [
+        6979,
+        "The"
+      ],
+      [
+        7099,
+        "small"
+      ],
+      [
+        7468,
+        "gear"
+      ],
+      [
+        7707,
+        "has"
+      ],
+      [
+        7907,
+        "already"
+      ],
+      [
+        8356,
+        "made"
+      ],
+      [
+        8615,
+        "one"
+      ],
+      [
+        8855,
+        "full"
+      ],
+      [
+        9109,
+        "turn"
+      ],
+      [
+        9389,
+        "in"
+      ],
+      [
+        9508,
+        "the"
+      ],
+      [
+        9638,
+        "opposite"
+      ],
+      [
+        10067,
+        "direction."
+      ],
+      [
+        0,
+        "Finish"
+      ],
+      [
+        419,
+        "the"
+      ],
+      [
+        519,
+        "turn,"
+      ],
+      [
+        1172,
+        "and"
+      ],
+      [
+        1282,
+        "the"
+      ],
+      [
+        1372,
+        "small"
+      ],
+      [
+        1741,
+        "gear"
+      ],
+      [
+        1980,
+        "completes"
+      ],
+      [
+        2519,
+        "its"
+      ],
+      [
+        2699,
+        "second"
+      ],
+      [
+        3068,
+        "revolution."
+      ]
+    ],
+    "ms": 14872
+  }
+}

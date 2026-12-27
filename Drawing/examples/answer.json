@@ -1,0 +1,88 @@
+{
+  "label": "Source answer",
+  "title": "When does the session expire?",
+  "sourceText": "When a user signs in, the server creates a session record holding the user id and an expiry of 30 minutes, and sends the browser a cookie containing only the session id. On every request the browser sends the cookie back and the server looks the id up. If the record is missing or expired the server answers 401 and the user must sign in again. Each successful request resets the 30 minutes. Signing out deletes the record on the server. The cookie may stay in the browser, but it no longer opens anything.",
+  "request": {
+    "composition": "source-answer@1",
+    "source": {
+      "page": 1,
+      "text": "When a user signs in, the server creates a session record holding the user id and an expiry of 30 minutes, and sends the browser a cookie containing only the session id. On every request the browser sends the cookie back and the server looks the id up. If the record is missing or expired the server answers 401 and the user must sign in again. Each successful request resets the 30 minutes. Signing out deletes the record on the server. The cookie may stay in the browser, but it no longer opens anything.",
+      "quote": "Each successful request resets the 30 minutes."
+    },
+    "answer": "The session expires after 30 minutes without a successful request. Each successful request starts the timer again."
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "The"
+      ],
+      [
+        120,
+        "session"
+      ],
+      [
+        539,
+        "expires"
+      ],
+      [
+        1147,
+        "after"
+      ],
+      [
+        1497,
+        "thirty"
+      ],
+      [
+        1826,
+        "minutes"
+      ],
+      [
+        2200,
+        "without"
+      ],
+      [
+        2499,
+        "a"
+      ],
+      [
+        2569,
+        "successful"
+      ],
+      [
+        3248,
+        "request."
+      ],
+      [
+        4116,
+        "Each"
+      ],
+      [
+        4345,
+        "successful"
+      ],
+      [
+        4984,
+        "request"
+      ],
+      [
+        5463,
+        "starts"
+      ],
+      [
+        5882,
+        "the"
+      ],
+      [
+        5981,
+        "timer"
+      ],
+      [
+        6405,
+        "again."
+      ]
+    ],
+    "ms": 7013,
+    "bindings": {}
+  }
+}

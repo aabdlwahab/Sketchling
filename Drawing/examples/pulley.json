@@ -1,0 +1,311 @@
+{
+  "label": "Pulley",
+  "title": "How does pulling down lift a load?",
+  "sourceText": "A single rope runs over this fixed wheel. Pull the green end down five centimeters. The red load rises by exactly the same distance. Pull another five centimeters and watch the two ends trade places. Let the rope slide back. The total length stays the same.",
+  "request": {
+    "composition": "board@1",
+    "title": "How does pulling down lift a load?",
+    "answer": "The rope passes over a fixed wheel. Pulling one end down shortens the other side by the same distance, so the load rises.",
+    "numbers": [
+      {
+        "id": "travel",
+        "is": "example",
+        "label": "Pull distance",
+        "unit": "cm",
+        "value": 0
+      }
+    ],
+    "views": [
+      {
+        "id": "machine",
+        "kind": "assembly",
+        "drive": "travel",
+        "parts": [
+          {
+            "id": "spool",
+            "label": "Fixed wheel",
+            "shape": "pulley",
+            "color": "blue",
+            "x": 0,
+            "y": 0,
+            "w": 102,
+            "h": 102,
+            "joint": "rotate",
+            "travel": 100,
+            "parent": ""
+          },
+          {
+            "id": "load",
+            "label": "Load",
+            "shape": "weight",
+            "color": "coral",
+            "x": 0,
+            "y": 186,
+            "w": 70,
+            "h": 58,
+            "joint": "left",
+            "travel": 0,
+            "parent": "spool"
+          },
+          {
+            "id": "pull",
+            "label": "Pull here",
+            "shape": "weight",
+            "color": "mint",
+            "x": 0,
+            "y": 78,
+            "w": 54,
+            "h": 40,
+            "joint": "right",
+            "travel": 0,
+            "parent": "spool"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "say": "A single rope runs over this fixed wheel.",
+        "do": [
+          {
+            "op": "focus",
+            "what": "spool",
+            "on": "fixed wheel"
+          }
+        ]
+      },
+      {
+        "say": "Pull the green end down five centimeters.",
+        "do": [
+          {
+            "op": "set",
+            "what": "travel",
+            "on": "Pull the green end down five centimeters",
+            "to": 5
+          }
+        ]
+      },
+      {
+        "say": "The red load rises by exactly the same distance.",
+        "do": [
+          {
+            "op": "focus",
+            "what": "load",
+            "on": "red load"
+          }
+        ]
+      },
+      {
+        "say": "Pull another five centimeters and watch the two ends trade places.",
+        "do": [
+          {
+            "op": "set",
+            "what": "travel",
+            "on": "Pull another five centimeters",
+            "to": 10
+          }
+        ]
+      },
+      {
+        "say": "Let the rope slide back. The total length stays the same.",
+        "do": [
+          {
+            "op": "set",
+            "what": "travel",
+            "on": "Let the rope slide back",
+            "to": 0
+          }
+        ]
+      }
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "A"
+      ],
+      [
+        90,
+        "single"
+      ],
+      [
+        499,
+        "rope"
+      ],
+      [
+        758,
+        "runs"
+      ],
+      [
+        1038,
+        "over"
+      ],
+      [
+        1287,
+        "this"
+      ],
+      [
+        1507,
+        "fixed"
+      ],
+      [
+        1836,
+        "wheel."
+      ],
+      [
+        2410,
+        "Pull"
+      ],
+      [
+        2639,
+        "the"
+      ],
+      [
+        2749,
+        "green"
+      ],
+      [
+        3038,
+        "end"
+      ],
+      [
+        3218,
+        "down"
+      ],
+      [
+        3477,
+        "five"
+      ],
+      [
+        3796,
+        "centimeters."
+      ],
+      [
+        4854,
+        "The"
+      ],
+      [
+        4994,
+        "red"
+      ],
+      [
+        5193,
+        "load"
+      ],
+      [
+        5453,
+        "rises"
+      ],
+      [
+        5882,
+        "by"
+      ],
+      [
+        6081,
+        "exactly"
+      ],
+      [
+        6660,
+        "the"
+      ],
+      [
+        6770,
+        "same"
+      ],
+      [
+        7089,
+        "distance."
+      ],
+      [
+        7922,
+        "Pull"
+      ],
+      [
+        8171,
+        "another"
+      ],
+      [
+        8491,
+        "five"
+      ],
+      [
+        8800,
+        "centimeters"
+      ],
+      [
+        9528,
+        "and"
+      ],
+      [
+        9668,
+        "watch"
+      ],
+      [
+        9947,
+        "the"
+      ],
+      [
+        10037,
+        "two"
+      ],
+      [
+        10307,
+        "ends"
+      ],
+      [
+        10526,
+        "trade"
+      ],
+      [
+        10865,
+        "places."
+      ],
+      [
+        11683,
+        "Let"
+      ],
+      [
+        11923,
+        "the"
+      ],
+      [
+        12033,
+        "rope"
+      ],
+      [
+        12262,
+        "slide"
+      ],
+      [
+        12591,
+        "back."
+      ],
+      [
+        0,
+        "The"
+      ],
+      [
+        120,
+        "total"
+      ],
+      [
+        519,
+        "length"
+      ],
+      [
+        788,
+        "stays"
+      ],
+      [
+        1177,
+        "the"
+      ],
+      [
+        1277,
+        "same."
+      ]
+    ],
+    "ms": 15137
+  }
+}

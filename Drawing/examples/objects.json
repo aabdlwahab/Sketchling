@@ -1,0 +1,280 @@
+{
+  "label": "Room",
+  "title": "What’s on the table, and what’s underneath?",
+  "sourceText": "The plant stands on the table. The cat sleeps underneath it. A stack of books rests on the sofa.",
+  "request": {
+    "composition": "board@1",
+    "title": "Above or below the table?",
+    "answer": "The tabletop supports the plant. Beneath it, the cat fits between the legs. Both positions are defined relative to the same table.",
+    "views": [
+      {
+        "kind": "picture",
+        "id": "room",
+        "idea": "A houseplant on a table, a sleeping cat underneath and books on a sofa.",
+        "items": [
+          {
+            "id": "couch",
+            "asset": "sofa",
+            "at": "floor",
+            "label": "Sofa"
+          },
+          {
+            "id": "reading",
+            "asset": "books",
+            "at": "couch.seat",
+            "label": "Books on the seat"
+          },
+          {
+            "id": "desk",
+            "asset": "table",
+            "at": "floor",
+            "label": "Table"
+          },
+          {
+            "id": "fern",
+            "asset": "plant",
+            "at": "desk.top",
+            "label": "Plant on the tabletop"
+          },
+          {
+            "id": "pet",
+            "asset": "cat.curled",
+            "at": "desk.under",
+            "label": "Cat beneath the table"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "say": "Look at the sofa and the table beside it.",
+        "do": [
+          {
+            "op": "show",
+            "on": "sofa",
+            "what": "couch"
+          },
+          {
+            "op": "show",
+            "on": "table",
+            "what": "desk"
+          }
+        ]
+      },
+      {
+        "say": "The books rest on the seat of the sofa.",
+        "do": [
+          {
+            "op": "show",
+            "on": "books",
+            "what": "reading"
+          },
+          {
+            "op": "focus",
+            "on": "seat",
+            "what": "reading"
+          }
+        ]
+      },
+      {
+        "say": "The plant sits on top of the table, in the sunlight.",
+        "do": [
+          {
+            "op": "show",
+            "on": "plant",
+            "what": "fern"
+          },
+          {
+            "op": "focus",
+            "on": "top",
+            "what": "fern"
+          }
+        ]
+      },
+      {
+        "say": "And underneath that same table, a cat is sleeping between the legs.",
+        "do": [
+          {
+            "op": "show",
+            "on": "underneath",
+            "what": "pet"
+          },
+          {
+            "op": "focus",
+            "on": "cat",
+            "what": "pet"
+          }
+        ]
+      }
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "Look"
+      ],
+      [
+        239,
+        "at"
+      ],
+      [
+        359,
+        "the"
+      ],
+      [
+        439,
+        "sofa"
+      ],
+      [
+        828,
+        "and"
+      ],
+      [
+        968,
+        "the"
+      ],
+      [
+        1048,
+        "table"
+      ],
+      [
+        1437,
+        "beside"
+      ],
+      [
+        1846,
+        "it."
+      ],
+      [
+        2255,
+        "The"
+      ],
+      [
+        2375,
+        "books"
+      ],
+      [
+        2664,
+        "rest"
+      ],
+      [
+        2963,
+        "on"
+      ],
+      [
+        3123,
+        "the"
+      ],
+      [
+        3193,
+        "seat"
+      ],
+      [
+        3472,
+        "of"
+      ],
+      [
+        3592,
+        "the"
+      ],
+      [
+        3682,
+        "sofa."
+      ],
+      [
+        4395,
+        "The"
+      ],
+      [
+        4515,
+        "plant"
+      ],
+      [
+        4864,
+        "sits"
+      ],
+      [
+        5123,
+        "on"
+      ],
+      [
+        5303,
+        "top"
+      ],
+      [
+        5592,
+        "of"
+      ],
+      [
+        5702,
+        "the"
+      ],
+      [
+        5802,
+        "table,"
+      ],
+      [
+        6500,
+        "in"
+      ],
+      [
+        6620,
+        "the"
+      ],
+      [
+        6700,
+        "sunlight."
+      ],
+      [
+        7548,
+        "And"
+      ],
+      [
+        7707,
+        "underneath"
+      ],
+      [
+        8146,
+        "that"
+      ],
+      [
+        8336,
+        "same"
+      ],
+      [
+        8625,
+        "table,"
+      ],
+      [
+        9299,
+        "a"
+      ],
+      [
+        9369,
+        "cat"
+      ],
+      [
+        9638,
+        "is"
+      ],
+      [
+        9768,
+        "sleeping"
+      ],
+      [
+        10187,
+        "between"
+      ],
+      [
+        10586,
+        "the"
+      ],
+      [
+        10666,
+        "legs."
+      ]
+    ],
+    "ms": 11347
+  }
+}

@@ -1,0 +1,323 @@
+{
+  "label": "Pump",
+  "title": "What moves inside a bicycle pump?",
+  "sourceText": "A pump handle and its piston are fixed to the same rod. The piston moves inside a stationary barrel. Travel is measured from 0 to 100 percent.",
+  "request": {
+    "composition": "board@1",
+    "title": "What moves inside a bicycle pump?",
+    "answer": "The handle, rod and piston move together. The barrel stays still. Moving the piston down leaves less room for the air below it.",
+    "numbers": [
+      {
+        "id": "travel",
+        "is": "document",
+        "label": "Downward travel",
+        "unit": "%",
+        "value": 0
+      }
+    ],
+    "views": [
+      {
+        "id": "machine",
+        "kind": "assembly",
+        "drive": "travel",
+        "parts": [
+          {
+            "id": "barrel",
+            "label": "Barrel",
+            "shape": "tank",
+            "color": "blue",
+            "x": 0,
+            "y": 0,
+            "w": 74,
+            "h": 144,
+            "joint": "fixed",
+            "travel": 0,
+            "parent": ""
+          },
+          {
+            "id": "base",
+            "label": "Base",
+            "shape": "bar",
+            "color": "ink",
+            "x": 0,
+            "y": 74,
+            "w": 120,
+            "h": 16,
+            "joint": "fixed",
+            "travel": 0,
+            "parent": "barrel"
+          },
+          {
+            "id": "rod",
+            "label": "Rod",
+            "shape": "bar",
+            "color": "steel",
+            "x": 0,
+            "y": -84,
+            "w": 11,
+            "h": 112,
+            "joint": "slideY",
+            "travel": 54,
+            "parent": "barrel"
+          },
+          {
+            "id": "handle",
+            "label": "Handle",
+            "shape": "bar",
+            "color": "coral",
+            "x": 0,
+            "y": -56,
+            "w": 124,
+            "h": 20,
+            "joint": "fixed",
+            "travel": 0,
+            "parent": "rod"
+          },
+          {
+            "id": "piston",
+            "label": "Piston",
+            "shape": "block",
+            "color": "ink",
+            "x": 0,
+            "y": 56,
+            "w": 68,
+            "h": 16,
+            "joint": "fixed",
+            "travel": 0,
+            "parent": "rod"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "say": "Watch the dark piston inside the blue barrel.",
+        "do": [
+          {
+            "op": "show",
+            "what": "machine",
+            "on": "piston"
+          },
+          {
+            "op": "focus",
+            "what": "piston",
+            "on": "piston"
+          }
+        ]
+      },
+      {
+        "say": "Press the handle down, and the rod pushes the piston with it.",
+        "do": [
+          {
+            "op": "set",
+            "what": "travel",
+            "on": "Press the handle down",
+            "to": 100
+          }
+        ]
+      },
+      {
+        "say": "There is less room for air below the piston now.",
+        "do": [
+          {
+            "op": "focus",
+            "what": "barrel",
+            "on": "less room"
+          }
+        ]
+      },
+      {
+        "say": "Pull the handle back up, and the piston rises while the barrel stays still.",
+        "do": [
+          {
+            "op": "set",
+            "what": "travel",
+            "on": "Pull the handle back up",
+            "to": 0
+          }
+        ]
+      }
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "Watch"
+      ],
+      [
+        329,
+        "the"
+      ],
+      [
+        429,
+        "dark"
+      ],
+      [
+        718,
+        "piston"
+      ],
+      [
+        1098,
+        "inside"
+      ],
+      [
+        1537,
+        "the"
+      ],
+      [
+        1616,
+        "blue"
+      ],
+      [
+        1856,
+        "barrel."
+      ],
+      [
+        2504,
+        "Press"
+      ],
+      [
+        2804,
+        "the"
+      ],
+      [
+        2913,
+        "handle"
+      ],
+      [
+        3302,
+        "down,"
+      ],
+      [
+        3916,
+        "and"
+      ],
+      [
+        4026,
+        "the"
+      ],
+      [
+        4136,
+        "rod"
+      ],
+      [
+        4395,
+        "pushes"
+      ],
+      [
+        4824,
+        "the"
+      ],
+      [
+        4924,
+        "piston"
+      ],
+      [
+        5373,
+        "with"
+      ],
+      [
+        5542,
+        "it."
+      ],
+      [
+        5951,
+        "There"
+      ],
+      [
+        6131,
+        "is"
+      ],
+      [
+        6271,
+        "less"
+      ],
+      [
+        6500,
+        "room"
+      ],
+      [
+        6770,
+        "for"
+      ],
+      [
+        6919,
+        "air"
+      ],
+      [
+        7069,
+        "below"
+      ],
+      [
+        7368,
+        "the"
+      ],
+      [
+        7478,
+        "piston"
+      ],
+      [
+        7902,
+        "now."
+      ],
+      [
+        8481,
+        "Pull"
+      ],
+      [
+        8710,
+        "the"
+      ],
+      [
+        8830,
+        "handle"
+      ],
+      [
+        9219,
+        "back"
+      ],
+      [
+        9508,
+        "up,"
+      ],
+      [
+        9962,
+        "and"
+      ],
+      [
+        10072,
+        "the"
+      ],
+      [
+        10162,
+        "piston"
+      ],
+      [
+        10591,
+        "rises"
+      ],
+      [
+        11000,
+        "while"
+      ],
+      [
+        11210,
+        "the"
+      ],
+      [
+        11319,
+        "barrel"
+      ],
+      [
+        11693,
+        "stays"
+      ],
+      [
+        12073,
+        "still."
+      ]
+    ],
+    "ms": 12611
+  }
+}

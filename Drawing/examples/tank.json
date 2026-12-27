@@ -1,0 +1,331 @@
+{
+  "label": "Tank",
+  "title": "How does a tank know when to stop filling?",
+  "sourceText": "This tank fills through a single pipe. Draw a float that rides on the water. Water flows in, and the float rises with it. The rising float pushes this gate into the pipe. When the tank is full, the pipe is shut, and the water stops by itself.",
+  "request": {
+    "composition": "board@1",
+    "title": "How does a tank know when to stop filling?",
+    "answer": "The float rides on the water. As the level rises, the float pushes a gate into the pipe, so a full tank shuts off its own supply.",
+    "numbers": [
+      {
+        "id": "level",
+        "label": "Water level",
+        "unit": "%",
+        "is": "example",
+        "value": 0
+      }
+    ],
+    "views": [
+      {
+        "id": "machine",
+        "kind": "assembly",
+        "drive": "level",
+        "parts": [
+          {
+            "id": "tank",
+            "label": "Tank",
+            "shape": "tank",
+            "color": "blue",
+            "joint": "fill",
+            "parent": "",
+            "x": 0,
+            "y": 0,
+            "w": 210,
+            "h": 150,
+            "travel": 0
+          },
+          {
+            "id": "pipe",
+            "label": "Supply pipe",
+            "shape": "pipe",
+            "color": "steel",
+            "joint": "flow",
+            "parent": "tank",
+            "x": -160,
+            "y": -48,
+            "w": 150,
+            "h": 26,
+            "travel": 120
+          },
+          {
+            "id": "float",
+            "label": "Float",
+            "shape": "disc",
+            "color": "coral",
+            "joint": "slideY",
+            "parent": "tank",
+            "x": 30,
+            "y": 56,
+            "w": 36,
+            "h": 36,
+            "travel": -130
+          },
+          {
+            "id": "gate",
+            "label": "Gate",
+            "shape": "block",
+            "color": "gold",
+            "joint": "slideY",
+            "parent": "pipe",
+            "x": -24,
+            "y": -40,
+            "w": 16,
+            "h": 46,
+            "travel": 40
+          }
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "say": "This tank fills through a single pipe.",
+        "do": [
+          {
+            "on": "a single pipe",
+            "op": "focus",
+            "what": "pipe"
+          }
+        ]
+      },
+      {
+        "say": "Draw a float that rides on the water.",
+        "do": [
+          {
+            "on": "Draw a float that rides",
+            "op": "draw",
+            "what": "float"
+          }
+        ]
+      },
+      {
+        "say": "Water flows in, and the float rises with it.",
+        "do": [
+          {
+            "on": "Water flows in, and the float rises",
+            "op": "set",
+            "what": "level",
+            "to": 60
+          }
+        ]
+      },
+      {
+        "say": "The rising float pushes this gate into the pipe.",
+        "do": [
+          {
+            "on": "this gate",
+            "op": "focus",
+            "what": "gate"
+          }
+        ]
+      },
+      {
+        "say": "When the tank is full, the pipe is shut, and the water stops by itself.",
+        "do": [
+          {
+            "on": "the tank is full",
+            "op": "set",
+            "what": "level",
+            "to": 100
+          }
+        ]
+      }
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "This"
+      ],
+      [
+        229,
+        "tank"
+      ],
+      [
+        569,
+        "fills"
+      ],
+      [
+        878,
+        "through"
+      ],
+      [
+        1058,
+        "a"
+      ],
+      [
+        1117,
+        "single"
+      ],
+      [
+        1507,
+        "pipe."
+      ],
+      [
+        2120,
+        "Draw"
+      ],
+      [
+        2449,
+        "a"
+      ],
+      [
+        2509,
+        "float"
+      ],
+      [
+        2859,
+        "that"
+      ],
+      [
+        3028,
+        "rides"
+      ],
+      [
+        3347,
+        "on"
+      ],
+      [
+        3507,
+        "the"
+      ],
+      [
+        3577,
+        "water."
+      ],
+      [
+        4180,
+        "Water"
+      ],
+      [
+        4500,
+        "flows"
+      ],
+      [
+        4859,
+        "in,"
+      ],
+      [
+        5373,
+        "and"
+      ],
+      [
+        5483,
+        "the"
+      ],
+      [
+        5572,
+        "float"
+      ],
+      [
+        5912,
+        "rises"
+      ],
+      [
+        6341,
+        "with"
+      ],
+      [
+        6510,
+        "it."
+      ],
+      [
+        6919,
+        "The"
+      ],
+      [
+        7059,
+        "rising"
+      ],
+      [
+        7448,
+        "float"
+      ],
+      [
+        7797,
+        "pushes"
+      ],
+      [
+        8216,
+        "this"
+      ],
+      [
+        8426,
+        "gate"
+      ],
+      [
+        8675,
+        "into"
+      ],
+      [
+        8900,
+        "the"
+      ],
+      [
+        9010,
+        "pipe."
+      ],
+      [
+        9623,
+        "When"
+      ],
+      [
+        9833,
+        "the"
+      ],
+      [
+        9922,
+        "tank"
+      ],
+      [
+        10282,
+        "is"
+      ],
+      [
+        10421,
+        "full,"
+      ],
+      [
+        10975,
+        "the"
+      ],
+      [
+        11065,
+        "pipe"
+      ],
+      [
+        11414,
+        "is"
+      ],
+      [
+        11504,
+        "shut,"
+      ],
+      [
+        12152,
+        "and"
+      ],
+      [
+        12262,
+        "the"
+      ],
+      [
+        12352,
+        "water"
+      ],
+      [
+        12651,
+        "stops"
+      ],
+      [
+        13090,
+        "by"
+      ],
+      [
+        13290,
+        "itself."
+      ]
+    ],
+    "ms": 14058
+  }
+}

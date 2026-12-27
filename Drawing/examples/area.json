@@ -1,0 +1,225 @@
+{
+  "label": "Square area",
+  "title": "Why does doubling a side give four times the area?",
+  "sourceText": "A square has sides of two meters. Double the length of each side and compare the areas.",
+  "request": {
+    "composition": "square-copies@1",
+    "side": {
+      "value": 2,
+      "unit": "m"
+    },
+    "scale": 2,
+    "show": [
+      "square",
+      "equation",
+      "plot",
+      "table"
+    ],
+    "cues": [
+      "grow",
+      "tiles"
+    ],
+    "effects": [
+      {
+        "event": "grow",
+        "when": "during",
+        "sound": "pencil",
+        "gain": 0.75
+      },
+      {
+        "event": "tiles",
+        "sound": "tap"
+      }
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "A"
+      ],
+      [
+        90,
+        "square"
+      ],
+      [
+        429,
+        "with"
+      ],
+      [
+        589,
+        "sides"
+      ],
+      [
+        978,
+        "of"
+      ],
+      [
+        1088,
+        "two"
+      ],
+      [
+        1297,
+        "meters"
+      ],
+      [
+        1676,
+        "covers"
+      ],
+      [
+        2075,
+        "four"
+      ],
+      [
+        2285,
+        "square"
+      ],
+      [
+        2624,
+        "meters."
+      ],
+      [
+        3352,
+        "Its"
+      ],
+      [
+        3572,
+        "area"
+      ],
+      [
+        3921,
+        "is"
+      ],
+      [
+        4101,
+        "the"
+      ],
+      [
+        4200,
+        "side"
+      ],
+      [
+        4520,
+        "length,"
+      ],
+      [
+        5218,
+        "squared."
+      ],
+      [
+        5986,
+        "Double"
+      ],
+      [
+        6296,
+        "the"
+      ],
+      [
+        6405,
+        "side"
+      ],
+      [
+        6715,
+        "to"
+      ],
+      [
+        6824,
+        "four"
+      ],
+      [
+        7074,
+        "meters."
+      ],
+      [
+        7802,
+        "Four"
+      ],
+      [
+        8082,
+        "copies"
+      ],
+      [
+        8571,
+        "of"
+      ],
+      [
+        8670,
+        "the"
+      ],
+      [
+        8820,
+        "original"
+      ],
+      [
+        9289,
+        "square"
+      ],
+      [
+        9618,
+        "now"
+      ],
+      [
+        9873,
+        "fit"
+      ],
+      [
+        10132,
+        "inside."
+      ],
+      [
+        10905,
+        "The"
+      ],
+      [
+        11025,
+        "graph"
+      ],
+      [
+        11324,
+        "shows"
+      ],
+      [
+        11673,
+        "the"
+      ],
+      [
+        11843,
+        "area"
+      ],
+      [
+        12172,
+        "has"
+      ],
+      [
+        12372,
+        "quadrupled,"
+      ],
+      [
+        13310,
+        "to"
+      ],
+      [
+        13429,
+        "sixteen"
+      ],
+      [
+        13988,
+        "square"
+      ],
+      [
+        14327,
+        "meters."
+      ]
+    ],
+    "ms": 15032,
+    "bindings": {
+      "grow": [
+        "Double",
+        "four.2"
+      ],
+      "tiles": [
+        "Four"
+      ]
+    }
+  }
+}

@@ -1,0 +1,344 @@
+{
+  "label": "Cache",
+  "title": "What happens when a cache misses?",
+  "sourceText": "Draw the app, and next to it a small, fast cache. The slow database holds everything. The app looks in the cache first, but the cache is empty. So it reads the database and keeps a copy in the cache. Next time, the request stops at the cache. That is a hit.",
+  "request": {
+    "composition": "board@1",
+    "title": "What happens when a cache misses?",
+    "answer": "The app reads the slow database once and leaves a copy in the cache. The next request finds that copy and never reaches the database.",
+    "layout": "row",
+    "things": [
+      {
+        "id": "app",
+        "label": "App",
+        "icon": "phone",
+        "note": "",
+        "side": ""
+      },
+      {
+        "id": "cache",
+        "label": "Cache",
+        "icon": "box",
+        "note": "Small and fast",
+        "side": ""
+      },
+      {
+        "id": "db",
+        "label": "Database",
+        "icon": "database",
+        "note": "Slow, has everything",
+        "side": ""
+      }
+    ],
+    "links": [
+      {
+        "id": "ask",
+        "from": "app",
+        "to": "cache",
+        "label": "looks up"
+      },
+      {
+        "id": "read",
+        "from": "app",
+        "to": "db",
+        "label": "reads the original"
+      }
+    ],
+    "steps": [
+      {
+        "say": "Draw the app, and next to it a small, fast cache.",
+        "do": [
+          {
+            "on": "Draw the app",
+            "op": "draw",
+            "what": "app"
+          },
+          {
+            "on": "a small, fast cache",
+            "op": "draw",
+            "what": "cache"
+          }
+        ]
+      },
+      {
+        "say": "The slow database holds everything.",
+        "do": [
+          {
+            "on": "The slow database holds everything",
+            "op": "draw",
+            "what": "db"
+          }
+        ]
+      },
+      {
+        "say": "The app looks in the cache first, but the cache is empty.",
+        "do": [
+          {
+            "on": "looks in the cache first",
+            "op": "draw",
+            "what": "ask"
+          },
+          {
+            "on": "empty",
+            "op": "mark",
+            "what": "cache",
+            "as": "bad"
+          }
+        ]
+      },
+      {
+        "say": "So it reads the database and keeps a copy in the cache.",
+        "do": [
+          {
+            "on": "reads the database",
+            "op": "draw",
+            "what": "read"
+          },
+          {
+            "on": "keeps a copy",
+            "op": "note",
+            "what": "cache",
+            "text": "Now holds a copy"
+          },
+          {
+            "on": "keeps a copy",
+            "op": "mark",
+            "what": "cache",
+            "as": "new"
+          }
+        ]
+      },
+      {
+        "say": "Next time, the request stops at the cache. That is a hit.",
+        "do": [
+          {
+            "on": "the request stops at the cache",
+            "op": "send",
+            "what": "ask",
+            "text": "same request",
+            "back": false
+          },
+          {
+            "on": "hit",
+            "op": "mark",
+            "what": "cache",
+            "as": "good"
+          }
+        ]
+      }
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "Draw"
+      ],
+      [
+        329,
+        "the"
+      ],
+      [
+        489,
+        "app,"
+      ],
+      [
+        1013,
+        "and"
+      ],
+      [
+        1142,
+        "next"
+      ],
+      [
+        1452,
+        "to"
+      ],
+      [
+        1601,
+        "it"
+      ],
+      [
+        1691,
+        "a"
+      ],
+      [
+        1761,
+        "small,"
+      ],
+      [
+        2429,
+        "fast"
+      ],
+      [
+        2789,
+        "cache."
+      ],
+      [
+        3482,
+        "The"
+      ],
+      [
+        3602,
+        "slow"
+      ],
+      [
+        3901,
+        "database"
+      ],
+      [
+        4480,
+        "holds"
+      ],
+      [
+        4799,
+        "everything."
+      ],
+      [
+        5602,
+        "The"
+      ],
+      [
+        5762,
+        "app"
+      ],
+      [
+        5991,
+        "looks"
+      ],
+      [
+        6261,
+        "in"
+      ],
+      [
+        6371,
+        "the"
+      ],
+      [
+        6450,
+        "cache"
+      ],
+      [
+        6780,
+        "first,"
+      ],
+      [
+        7448,
+        "but"
+      ],
+      [
+        7608,
+        "the"
+      ],
+      [
+        7688,
+        "cache"
+      ],
+      [
+        8027,
+        "is"
+      ],
+      [
+        8166,
+        "empty."
+      ],
+      [
+        8850,
+        "So"
+      ],
+      [
+        9159,
+        "it"
+      ],
+      [
+        9279,
+        "reads"
+      ],
+      [
+        9558,
+        "the"
+      ],
+      [
+        9658,
+        "database"
+      ],
+      [
+        10237,
+        "and"
+      ],
+      [
+        10366,
+        "keeps"
+      ],
+      [
+        10696,
+        "a"
+      ],
+      [
+        10766,
+        "copy"
+      ],
+      [
+        11195,
+        "in"
+      ],
+      [
+        11314,
+        "the"
+      ],
+      [
+        11384,
+        "cache."
+      ],
+      [
+        12117,
+        "Next"
+      ],
+      [
+        12467,
+        "time,"
+      ],
+      [
+        13135,
+        "the"
+      ],
+      [
+        13245,
+        "request"
+      ],
+      [
+        13724,
+        "stops"
+      ],
+      [
+        14163,
+        "at"
+      ],
+      [
+        14293,
+        "the"
+      ],
+      [
+        14382,
+        "cache."
+      ],
+      [
+        0,
+        "That"
+      ],
+      [
+        190,
+        "is"
+      ],
+      [
+        319,
+        "a"
+      ],
+      [
+        389,
+        "hit."
+      ]
+    ],
+    "ms": 15908
+  }
+}

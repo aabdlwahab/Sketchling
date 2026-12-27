@@ -1,0 +1,190 @@
+{
+  "label": "Probability",
+  "title": "Where is the cat?",
+  "sourceText": "One cat has two possible hiding places. The sofa has a 25% chance, and the table has a 75% chance. One observation found her under the table.",
+  "request": {
+    "composition": "hiding-places@1",
+    "sofaPercent": 25,
+    "observed": "table",
+    "effects": [
+      {
+        "event": "sofaOdds",
+        "sound": "tap",
+        "gain": 0.72
+      },
+      {
+        "event": "tableOdds",
+        "sound": "tap",
+        "gain": 0.72
+      },
+      {
+        "event": "look",
+        "sound": "sweep"
+      },
+      {
+        "event": "find",
+        "sound": "tap"
+      }
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "One"
+      ],
+      [
+        289,
+        "cat."
+      ],
+      [
+        913,
+        "Two"
+      ],
+      [
+        1122,
+        "possible"
+      ],
+      [
+        1651,
+        "hiding"
+      ],
+      [
+        2050,
+        "places."
+      ],
+      [
+        2873,
+        "There's"
+      ],
+      [
+        3153,
+        "a"
+      ],
+      [
+        3223,
+        "twenty-five"
+      ],
+      [
+        3861,
+        "percent"
+      ],
+      [
+        4320,
+        "chance"
+      ],
+      [
+        4659,
+        "she's"
+      ],
+      [
+        4909,
+        "on"
+      ],
+      [
+        5068,
+        "the"
+      ],
+      [
+        5148,
+        "sofa,"
+      ],
+      [
+        5857,
+        "and"
+      ],
+      [
+        5996,
+        "a"
+      ],
+      [
+        6056,
+        "seventy-five"
+      ],
+      [
+        6854,
+        "percent"
+      ],
+      [
+        7323,
+        "chance"
+      ],
+      [
+        7658,
+        "she's"
+      ],
+      [
+        7907,
+        "under"
+      ],
+      [
+        8156,
+        "the"
+      ],
+      [
+        8266,
+        "table."
+      ],
+      [
+        8970,
+        "We"
+      ],
+      [
+        9109,
+        "look"
+      ],
+      [
+        9329,
+        "once."
+      ],
+      [
+        10022,
+        "This"
+      ],
+      [
+        10252,
+        "time,"
+      ],
+      [
+        10925,
+        "we"
+      ],
+      [
+        11045,
+        "find"
+      ],
+      [
+        11374,
+        "her"
+      ],
+      [
+        11544,
+        "under"
+      ],
+      [
+        11793,
+        "the"
+      ],
+      [
+        11903,
+        "table."
+      ]
+    ],
+    "ms": 12576,
+    "bindings": {
+      "sofaOdds": [
+        "twenty-five"
+      ],
+      "tableOdds": [
+        "seventy-five"
+      ],
+      "look": [
+        "look",
+        "find"
+      ],
+      "find": [
+        "find"
+      ]
+    }
+  }
+}

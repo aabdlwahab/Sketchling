@@ -1,0 +1,318 @@
+{
+  "label": "Lever",
+  "title": "Which end of a lever moves farther?",
+  "sourceText": "This beam can turn around a single pivot. The red dot is twice as far from the pivot as the yellow dot. Tilt the beam and watch how far each dot travels. As the beam comes back, the red dot sweeps twice the distance.",
+  "request": {
+    "composition": "board@1",
+    "title": "Which end of a lever moves farther?",
+    "answer": "Both ends turn through the same angle. The point twice as far from the pivot travels twice as far along its arc.",
+    "numbers": [
+      {
+        "id": "travel",
+        "is": "example",
+        "label": "Tilt",
+        "unit": "°",
+        "value": 0
+      }
+    ],
+    "views": [
+      {
+        "id": "machine",
+        "kind": "assembly",
+        "drive": "travel",
+        "parts": [
+          {
+            "id": "support",
+            "label": "Support",
+            "shape": "triangle",
+            "color": "steel",
+            "x": 0,
+            "y": 0,
+            "w": 56,
+            "h": 86,
+            "joint": "fixed",
+            "travel": 0,
+            "parent": ""
+          },
+          {
+            "id": "beam",
+            "label": "Beam",
+            "shape": "bar",
+            "color": "blue",
+            "x": 0,
+            "y": -42,
+            "w": 300,
+            "h": 15,
+            "joint": "rotate",
+            "travel": 26,
+            "parent": "support"
+          },
+          {
+            "id": "short",
+            "label": "Short arm",
+            "shape": "disc",
+            "color": "gold",
+            "x": -64,
+            "y": 0,
+            "w": 25,
+            "h": 25,
+            "joint": "fixed",
+            "travel": 0,
+            "parent": "beam"
+          },
+          {
+            "id": "long",
+            "label": "Long arm",
+            "shape": "disc",
+            "color": "coral",
+            "x": 128,
+            "y": 0,
+            "w": 25,
+            "h": 25,
+            "joint": "fixed",
+            "travel": 0,
+            "parent": "beam"
+          },
+          {
+            "id": "pin",
+            "label": "Pivot",
+            "shape": "disc",
+            "color": "ink",
+            "x": 0,
+            "y": -42,
+            "w": 22,
+            "h": 22,
+            "joint": "fixed",
+            "travel": 0,
+            "parent": "support"
+          }
+        ]
+      }
+    ],
+    "steps": [
+      {
+        "say": "This beam can turn around a single pivot.",
+        "do": [
+          {
+            "op": "focus",
+            "what": "pin",
+            "on": "single pivot"
+          }
+        ]
+      },
+      {
+        "say": "The red dot is twice as far from the pivot as the yellow dot.",
+        "do": [
+          {
+            "op": "focus",
+            "what": "long",
+            "on": "red dot"
+          }
+        ]
+      },
+      {
+        "say": "Tilt the beam and watch how far each dot travels.",
+        "do": [
+          {
+            "op": "set",
+            "what": "travel",
+            "on": "Tilt the beam and watch",
+            "to": 26
+          }
+        ]
+      },
+      {
+        "say": "As the beam comes back, the red dot sweeps twice the distance.",
+        "do": [
+          {
+            "op": "set",
+            "what": "travel",
+            "on": "the beam comes back",
+            "to": 0
+          }
+        ]
+      }
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "This"
+      ],
+      [
+        229,
+        "beam"
+      ],
+      [
+        469,
+        "can"
+      ],
+      [
+        678,
+        "turn"
+      ],
+      [
+        938,
+        "around"
+      ],
+      [
+        1257,
+        "a"
+      ],
+      [
+        1327,
+        "single"
+      ],
+      [
+        1706,
+        "pivot."
+      ],
+      [
+        2355,
+        "The"
+      ],
+      [
+        2494,
+        "red"
+      ],
+      [
+        2714,
+        "dot"
+      ],
+      [
+        2943,
+        "is"
+      ],
+      [
+        3073,
+        "twice"
+      ],
+      [
+        3432,
+        "as"
+      ],
+      [
+        3602,
+        "far"
+      ],
+      [
+        3821,
+        "from"
+      ],
+      [
+        4021,
+        "the"
+      ],
+      [
+        4091,
+        "pivot"
+      ],
+      [
+        4430,
+        "as"
+      ],
+      [
+        4570,
+        "the"
+      ],
+      [
+        4659,
+        "yellow"
+      ],
+      [
+        5019,
+        "dot."
+      ],
+      [
+        5607,
+        "Tilt"
+      ],
+      [
+        5917,
+        "the"
+      ],
+      [
+        5996,
+        "beam"
+      ],
+      [
+        6236,
+        "and"
+      ],
+      [
+        6385,
+        "watch"
+      ],
+      [
+        6665,
+        "how"
+      ],
+      [
+        6834,
+        "far"
+      ],
+      [
+        7134,
+        "each"
+      ],
+      [
+        7343,
+        "dot"
+      ],
+      [
+        7598,
+        "travels."
+      ],
+      [
+        8391,
+        "As"
+      ],
+      [
+        8580,
+        "the"
+      ],
+      [
+        8680,
+        "beam"
+      ],
+      [
+        8930,
+        "comes"
+      ],
+      [
+        9249,
+        "back,"
+      ],
+      [
+        9863,
+        "the"
+      ],
+      [
+        9972,
+        "red"
+      ],
+      [
+        10192,
+        "dot"
+      ],
+      [
+        10441,
+        "sweeps"
+      ],
+      [
+        10820,
+        "twice"
+      ],
+      [
+        11180,
+        "the"
+      ],
+      [
+        11279,
+        "distance."
+      ]
+    ],
+    "ms": 12096
+  }
+}

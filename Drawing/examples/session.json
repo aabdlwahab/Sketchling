@@ -1,0 +1,181 @@
+{
+  "label": "Sign-out",
+  "title": "Why does the cookie stop working?",
+  "sourceText": "When a user signs in, the server creates a session record holding the user id and an expiry of 30 minutes, and sends the browser a cookie containing only the session id. On every request the browser sends the cookie back and the server looks the id up. If the record is missing or expired the server answers 401 and the user must sign in again. Each successful request resets the 30 minutes. Signing out deletes the record on the server. The cookie may stay in the browser, but it no longer opens anything.",
+  "request": {
+    "composition": "session-lookup@1",
+    "sessionId": "S42",
+    "source": {
+      "page": 1,
+      "text": "When a user signs in, the server creates a session record holding the user id and an expiry of 30 minutes, and sends the browser a cookie containing only the session id. On every request the browser sends the cookie back and the server looks the id up. If the record is missing or expired the server answers 401 and the user must sign in again. Each successful request resets the 30 minutes. Signing out deletes the record on the server. The cookie may stay in the browser, but it no longer opens anything.",
+      "quote": "Signing out deletes the record on the server."
+    },
+    "effects": [
+      {
+        "event": "logout",
+        "sound": "tap"
+      },
+      {
+        "event": "request",
+        "sound": "sweep"
+      }
+    ]
+  },
+  "track": {
+    "words": [
+      [
+        0,
+        "The"
+      ],
+      [
+        120,
+        "browser"
+      ],
+      [
+        559,
+        "keeps"
+      ],
+      [
+        928,
+        "a"
+      ],
+      [
+        998,
+        "cookie."
+      ],
+      [
+        1681,
+        "Its"
+      ],
+      [
+        1901,
+        "ID"
+      ],
+      [
+        2220,
+        "matches"
+      ],
+      [
+        2689,
+        "a"
+      ],
+      [
+        2759,
+        "session"
+      ],
+      [
+        3178,
+        "on"
+      ],
+      [
+        3337,
+        "the"
+      ],
+      [
+        3407,
+        "server."
+      ],
+      [
+        4076,
+        "Signing"
+      ],
+      [
+        4525,
+        "out"
+      ],
+      [
+        4714,
+        "deletes"
+      ],
+      [
+        5133,
+        "that"
+      ],
+      [
+        5323,
+        "session."
+      ],
+      [
+        6051,
+        "The"
+      ],
+      [
+        6171,
+        "browser"
+      ],
+      [
+        6610,
+        "still"
+      ],
+      [
+        6899,
+        "sends"
+      ],
+      [
+        7239,
+        "the"
+      ],
+      [
+        7338,
+        "same"
+      ],
+      [
+        7668,
+        "cookie."
+      ],
+      [
+        8316,
+        "This"
+      ],
+      [
+        8546,
+        "time"
+      ],
+      [
+        8845,
+        "the"
+      ],
+      [
+        8915,
+        "server"
+      ],
+      [
+        9294,
+        "finds"
+      ],
+      [
+        9683,
+        "no"
+      ],
+      [
+        9873,
+        "match,"
+      ],
+      [
+        10541,
+        "so"
+      ],
+      [
+        10840,
+        "access"
+      ],
+      [
+        11289,
+        "is"
+      ],
+      [
+        11429,
+        "denied."
+      ]
+    ],
+    "ms": 12121,
+    "bindings": {
+      "logout": [
+        "deletes"
+      ],
+      "request": [
+        "sends"
+      ]
+    }
+  }
+}
