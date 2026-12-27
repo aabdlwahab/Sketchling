@@ -52,7 +52,8 @@ enum Board {
                         best = (["answer":unit["answer"] as? String ?? "","unit":unit,"boardRequest":saved,"repairs":attempt,"sentBack":sentBack,"drawingNotes":notes],notes,animated)
                     }
                     // One round for the picture is enough. Waiting longer costs more than it adds.
-                    if notes.isEmpty || again || attempt == 2 {break attempts}
+                    // In the small panel the reader is waiting next to the text, so take the first.
+                    if notes.isEmpty || again || attempt == 2 || input["small"] as? Bool == true {break attempts}
                     note("drawing",notes,reply)
                     fix = message("The facts are correct. Watching the lesson on screen showed these drawing problems:",notes)
                     continue

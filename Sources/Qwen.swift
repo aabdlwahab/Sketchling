@@ -69,6 +69,11 @@ final class Qwen: Job, @unchecked Sendable {
     private static func body(_ messages:[Object], tokens:Int, temperature:Double) -> Object {
         ["model":"Qwen4-35B-A3B-NVFP4","messages":messages,"max_tokens":tokens,"temperature":temperature,"chat_template_kwargs":["enable_thinking":false]]
     }
+    /// The words for the teacher, with the picture when there is one.
+    private static func message(_ text:String,_ input:Object) -> Object {
+        guard let image = input["image"] as? String, image.hasPrefix("data:image/jpeg;base64,") else {return ["role":"user","content":text]}
+        return ["role":"user","content":[["type":"image_url","image_url":["url":image]],["type":"text","text":text]] as [Object]]
+    }
     /// One reply. A dropped connection is retried once.
     private func ask(_ messages:[Object], form:String? = nil, schemaName:String = "show_steps", tokens:Int, temperature:Double = 0.4) throws -> String {
         var body = try json(Self.body(messages,tokens:tokens,temperature:temperature))
@@ -108,14 +113,13 @@ final class Qwen: Job, @unchecked Sendable {
         guard let language = input["language"] as? String, let depth = input["depth"] as? String else {throw Problem("Choose the teaching language first.")}
         guard language.contains("English") else {throw Problem("Qwen 4 teaches in English for now. Choose English or a Codex model.")}
         let pages = input["pages"] as? [String] ?? []
-        guard pages.contains(where:{!$0.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty}) else {throw Problem("Qwen 4 can't read pictures yet, and there is no text in this one. Pick a Codex model for it.")}
         let followUp = input["followUp"] as? Bool ?? false
         let level = input["section"] != nil ? "quick" : followUp ? "follow-up" : ["Quick":"quick","Detailed":"detailed","Deep dive":"deep"][depth] ?? "detailed"
         let chapters = ["quick":1...1,"detailed":1...6,"deep":2...10][level] ?? 1...1
         let engine = try Engine(level)
         defer {engine.close()}
         let instructions = try String(contentsOf:Bundle.main.resourceURL!.appendingPathComponent("qwen.md"),encoding:.utf8)
-        var messages:[Object] = [["role":"system","content":instructions],["role":"user","content":try Codex.prompt(input,language:language,level:level)]]
+        var messages:[Object] = [["role":"system","content":instructions],Self.message(try Codex.prompt(input,language:language,level:level),input)]
 
         // A typed follow-up may only need words; a first lesson or a quick action is always drawn.
         if followUp && !(input["visual"] as? Bool ?? false) {
@@ -169,24 +173,29 @@ final class Qwen: Job, @unchecked Sendable {
         if let lesson {output["lesson"] = lesson}
         return output
     }
+    /// A few sentences about the highlighted words. The drawing comes after.
+    func explain(_ input:Object) throws -> Object {
+        guard let language = input["language"] as? String, language.contains("English") else {throw Problem("Qwen 4 teaches in English for now. Choose English or a Codex model.")}
+        let words = Self.plain(try ask([["role":"system","content":Highlight.instructions(input)],Self.message(Highlight.prompt(input,language:language),input)],tokens:400,temperature:0.3))
+        guard !words.isEmpty else {throw Problem("Qwen 4 returned nothing. Try again.")}
+        return ["answer":words]
+    }
     /// One board@1 lesson turn on Qwen 4 using strict JSON Schema from the Rust
     /// engine (raw string to preserve key order).
     func teachBoard(_ input:Object) throws -> Object {
         guard let language = input["language"] as? String, let depth = input["depth"] as? String else {throw Problem("Choose the teaching language first.")}
         guard language.contains("English") else {throw Problem("Qwen 4 teaches in English for now. Choose English or a Codex model.")}
-        let pages = input["pages"] as? [String] ?? []
-        guard pages.contains(where:{!$0.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty}) else {throw Problem("Qwen 4 can't read pictures yet, and there is no text in this one. Pick a Codex model for it.")}
         let followUp = input["followUp"] as? Bool ?? false
         let level = input["section"] != nil ? "deep" : followUp ? "follow-up" : ["Quick":"quick","Detailed":"detailed","Deep dive":"deep"][depth] ?? "detailed"
         if let plan = LessonPlan(input) {
-            let messages: [Object] = [["role":"system","content":plan.instructions],["role":"user","content":plan.prompt]]
+            let messages: [Object] = [["role":"system","content":plan.instructions],Self.message(plan.prompt,input)]
             return try plan.read(ask(messages,form:plan.schema,schemaName:"lesson_plan",tokens:4200,temperature:0.2))
         }
-        let formText = try Engine.boardForm(level,pictures:true)
+        let formText = Highlight.form(try Engine.boardForm(level,pictures:true),input)
         let instructions = try String(contentsOf:Bundle.main.resourceURL!.appendingPathComponent("board-teacher.md"),encoding:.utf8)
         var messages:[Object] = [
             ["role":"system","content":instructions],
-            ["role":"user","content":try Codex.boardPrompt(input,language:language,level:level)]
+            Self.message(try Codex.boardPrompt(input,language:language,level:level),input)
         ]
         var result = try Board.author(input,level:level,giveUp:"pick a Codex model") {fix,attempt in
             if let fix {messages.append(["role":"user","content":fix])}
