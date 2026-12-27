@@ -9,6 +9,9 @@ final class Reader: Job, @unchecked Sendable {
     private let lock=NSLock()
     private var cancelled=false
     private var bytes=Data()
+    /// After this moment scanned pages are left out and counted. Pages with text are quick.
+    var deadline=Date.distantFuture
+    private(set) var unread=0
     func cancel(_ reason:String) {lock.withLock {cancelled=true}}
     func finish() {}
     private func check() throws {
@@ -26,6 +29,21 @@ final class Reader: Job, @unchecked Sendable {
         return try read(bytes,name:name)
     }
     static func recognize(_ image:CGImage) throws -> String {
+        try words(in:image).compactMap{$0.topCandidates(1).first?.string}.joined(separator:"\n")
+    }
+    static func prepare() {
+        // Latin and Arabic letters each have a model of their own.
+        for words in ["Inky reads this","القمر يسحب ماء البحر"] {
+            guard let page=CGContext(data:nil,width:480,height:120,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceGray(),bitmapInfo:0) else {return}
+            page.setFillColor(gray:1,alpha:1)
+            page.fill(CGRect(x:0,y:0,width:480,height:120))
+            let line=CTLineCreateWithAttributedString(NSAttributedString(string:words,attributes:[.font:NSFont.systemFont(ofSize:40)]))
+            page.textPosition=CGPoint(x:40,y:45)
+            CTLineDraw(line,page)
+            if let image=page.makeImage() {_=try? recognize(image)}
+        }
+    }
+    static func words(in image:CGImage) throws -> [VNRecognizedTextObservation] {
         let request = VNRecognizeTextRequest()
         request.recognitionLevel = .accurate
         request.automaticallyDetectsLanguage = true
@@ -33,9 +51,9 @@ final class Reader: Job, @unchecked Sendable {
         let languages = ["ar-SA","en-US","fr-FR","es-ES"].filter {supported.contains($0)}
         if !languages.isEmpty {request.recognitionLanguages=languages}
         try VNImageRequestHandler(cgImage:image).perform([request])
-        return request.results?.compactMap{$0.topCandidates(1).first?.string}.joined(separator:"\n") ?? ""
+        return request.results ?? []
     }
-    private func read(_ data:Data, name:String) throws -> Object {
+    func read(_ data:Data, name:String) throws -> Object {
         let ext = (name as NSString).pathExtension.lowercased()
         var pages=[String](), image:String?
         if ext=="pdf" || data.starts(with:Data("%PDF-".utf8)){
@@ -46,6 +64,7 @@ final class Reader: Job, @unchecked Sendable {
                     guard let page=pdf.page(at:i) else {throw Problem("Could not read page \(i+1).")}
                     let text=page.string?.trimmingCharacters(in:.whitespacesAndNewlines) ?? ""
                     if !text.isEmpty {return text}
+                    if Date()>deadline {unread+=1;return ""}
                     let thumb=page.thumbnail(of:NSSize(width:1500,height:1800),for:.mediaBox)
                     if let cg=thumb.cgImage(forProposedRect:nil,context:nil,hints:nil){return try Self.recognize(cg)}
                     return ""
