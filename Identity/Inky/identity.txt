@@ -1,0 +1,25 @@
+Sketchling  /  Inky
+
+The ink drop
+
+Wordmark  ·  Fredoka SemiBold with hand-drawn accents
+Interface  ·  Figtree Regular and Semibold
+Arabic  ·  Readex Pro Regular and Semibold
+
+Midnight     #191B40
+Iris         #495DF3
+Coral        #FF6047
+Mist         #DFE4FF
+Ivory        #FFFEF5
+
+Use the full icon at 64 px and above. Use the simplified icon at 16 and 32 px. The monochrome menu mark is intended for template rendering.
+Keep the wordmark artwork intact, including its custom dot. Use the reversed version on dark surfaces.
+
+Primary artwork
+Sketchling-Inky pairs the full character with the wordmark. Use it on light surfaces with room for the pencil stroke.
+Sketchling-compact pairs the app icon with the wordmark. Use the reversed version on Midnight.
+Sketchling.icns contains the padded macOS app icon. The standalone PNGs are full bleed.
+Inky is the character. Sketchling remains the product name in every language.
+
+Character
+Use the listening pose when taking a spoken question, the drawing pose when annotating the canvas, and the celebratory pose for a completed lesson. Leave the reading area clear between actions.
