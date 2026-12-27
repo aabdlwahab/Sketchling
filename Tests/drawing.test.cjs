@@ -361,3 +361,21 @@ test('saved pictures cannot inject new assets, attributes, slots or drivers',()=
     assert.throws(()=>drawing.prepare(unit),/picture/i);
   }
 });
+
+test('arrows that skip cards stay on the page of a narrow column',()=>{
+  const map=require('../Drawing/map.js');
+  const names=['moon','earth','near','far'];
+  const nodes=Object.fromEntries(names.map(id=>[id,{id,label:id[0].toUpperCase()+id.slice(1)+' side',icon:'drop'}]));
+  const link=(id,from,to,label)=>nodes[id]={id,from,to,label};
+  link('a','moon','earth','medium pull');link('b','moon','near','strong pull');link('c','moon','far','weak pull');link('d','far','moon','goes back');
+  for(const [links,compact] of [[['a','b','c'],true],[['a','b','c','d'],true],[['a','b','c','d'],false],[['a'],true]]){
+    const g=map.layout({things:names,links,layout:'stack'},{nodes,events:[]},compact);
+    for(const id of links){
+      const {line,name}=g.routes[id];
+      for(const [x] of line)assert.ok(x>=0&&x<=g.W,`${id} leaves the page at ${x} of ${g.W}`);
+      assert.ok(name.cx-name.w/2>=0&&name.cx+name.w/2<=g.W,`the label of ${id} leaves the page`);
+    }
+    for(const {cx,w} of Object.values(g.at))assert.ok(cx-w/2>=0&&cx+w/2<=g.W);
+    if(links.length===1)assert.equal(g.at.moon.cx,g.W/2);
+  }
+});

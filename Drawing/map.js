@@ -85,7 +85,8 @@ const SketchlingMap=(()=>{
   const caches=[new WeakMap(),new WeakMap()];
   function layout(view,plan,compact=false){
     compact=compact&&!['hub','sides'].includes(view.layout);
-    const cache=caches[Number(compact)],W=compact?400:640;
+    const cache=caches[Number(compact)];
+    let W=compact?400:640;
     if(cache.has(view))return cache.get(view);
     const things=view.things.map(id=>plan.nodes[id]),n=things.length;
     const links=view.links.map(id=>plan.nodes[id]);
@@ -267,17 +268,30 @@ const SketchlingMap=(()=>{
       const w=compact?212:286,h=measure(w),gap=known.some(l=>l.label)?34:26,order=view.things;
       H=24+n*h+(n-1)*gap;
       const y=i=>12+i*(h+gap)+h/2;
-      order.forEach((id,i)=>at[id]=box(W/2,y(i),w,h));
       const flat=known.filter((l,i)=>order.indexOf(l.to)-order.indexOf(l.from)===1&&
         known.findIndex(o=>o.from===l.from&&o.to===l.to)===i);
+      const rest=known.filter(l=>!flat.includes(l)),ahead=l=>order.indexOf(l.from)<order.indexOf(l.to);
+      const setup=s=>{
+        let out=0;
+        const draw=arches(rest.filter(l=>ahead(l)===(s>0)),order,{
+          edgeAt:(id,share)=>y(order.indexOf(id))+share*h,turn:(u,v)=>[cx+s*(w/2+v),u],
+          room:()=>84,step:level=>{const v=54+(level-1)*58;out=Math.max(out,v+52);return v}});
+        return {draw,out};
+      };
+      // Arrows that arch far out move the column over, so none leaves the page.
+      let cx=W/2;
+      const right=setup(1).out,left=setup(-1).out,side=(W-w)/2;
+      if(right>side||left>side){
+        W=Math.max(W,left+w+right,w+2*12);
+        cx=Math.max(left,12)+w/2;
+        cx+=Math.max(0,W-cx-w/2-Math.max(right,12))/2;
+      }
+      order.forEach((id,i)=>at[id]=box(cx,y(i),w,h));
       for(const l of flat){
         const a=at[l.from],b=at[l.to],name=l.label?tag(l.label,w/2,1):null;
-        keep(l,`M${W/2} ${round(a.cy+h/2+4)}L${W/2} ${round(b.cy-h/2-5)}`,name,{cx:W/2+12+(name?.w||0)/2,cy:(a.cy+b.cy)/2});
+        keep(l,`M${round(cx)} ${round(a.cy+h/2+4)}L${round(cx)} ${round(b.cy-h/2-5)}`,name,{cx:cx+12+(name?.w||0)/2,cy:(a.cy+b.cy)/2});
       }
-      const rest=known.filter(l=>!flat.includes(l)),ahead=l=>order.indexOf(l.from)<order.indexOf(l.to);
-      for(const s of [1,-1])for(const draw of arches(rest.filter(l=>ahead(l)===(s>0)),order,{
-        edgeAt:(id,share)=>y(order.indexOf(id))+share*h,turn:(u,v)=>[W/2+s*(w/2+v),u],
-        room:()=>84,step:level=>54+(level-1)*58}))draw();
+      for(const s of [1,-1])for(const draw of setup(s).draw)draw();
     }else if(kind==='sides'){
       const groups=new Map();
       for(const t of things)groups.set(t.side||'',[...(groups.get(t.side||'')||[]),t]);
