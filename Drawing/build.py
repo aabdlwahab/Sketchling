@@ -55,7 +55,7 @@ def catalog():
     return json.dumps(data, separators=(',', ':')).replace('<', r'\u003c')
 
 
-RENDERER = ('text', 'strokes', 'assets', 'assembly', 'map', 'drawing', 'views', 'check')
+RENDERER = ('text', 'strokes', 'assets', 'assembly', 'spatial', 'solid', 'objects', 'map', 'drawing', 'views', 'check')
 
 
 def library():

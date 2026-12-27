@@ -32,7 +32,7 @@ const SketchlingCheck=(()=>{
       // A number is on screen when a visible view shows it or is driven by it.
       const shows=(f,target)=>{
         const [root,row]=target.split('.');
-        if(row)return parts(f).some(p=>p.viewId===root&&p.subpart==='row-'+row);
+        if(row)return parts(f).some(p=>p.viewId===root&&(p.subpart==='row-'+row||plan.views[root].kind==='spatial@1'));
         return parts(f).some(p=>p.entityId===root||p.viewId===root||p.drive===root||
           uses(plan.nodes[p.entityId]?.expr,root)||plan.views[p.viewId]?.x===root);
       };

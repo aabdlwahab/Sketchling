@@ -5,7 +5,7 @@ const SketchlingText=(()=>{
   const width=(text,size)=>{
     let em=0;
     for(const c of String(text)){
-      em+=/[\s.,:;|!'’`·ilIjtfr()\[\]]/.test(c)?.32:/[mwMW@%—]/.test(c)?.9:/\p{Lu}/u.test(c)?.68:
+      em+=/[\u2066-\u2069]/.test(c)?0:/[\s.,:;|!'’`·ilIjtfr()\[\]]/.test(c)?.32:/[mwMW@%—]/.test(c)?.9:/\p{Lu}/u.test(c)?.68:
         /\p{Script=Arabic}/u.test(c)?.5:/[\u0300-\u036f\u064b-\u065f]/.test(c)?0:/[\u2e80-\u9fff\uac00-\ud7af]/.test(c)?1:.56;
     }
     return em*size*1.05;

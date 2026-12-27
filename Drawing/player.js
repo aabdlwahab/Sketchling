@@ -87,6 +87,15 @@ const SketchlingPlayer = (() => {
           <button id="discardArt" hidden>Discard</button></div>
         </div>
         <div id="explore">
+          <div id="orbit" hidden role="group" aria-label="3D controls">
+            <button id="turnLeft" aria-label="Turn left" title="Turn left">↶</button>
+            <button id="turnRight" aria-label="Turn right" title="Turn right">↷</button>
+            <button id="zoomOut" aria-label="Zoom out">−</button>
+            <button id="zoomIn" aria-label="Zoom in">+</button>
+            <button id="front">Front</button>
+            <button id="inside"></button>
+            <button id="guide">Inky’s view</button>
+          </div>
           <label id="sideControl">Side <input id="side" type="range"><output id="length" for="side"></output></label>
           <button id="back">Return to lesson</button>
           <button id="browse" hidden aria-expanded="false" aria-controls="catalog">Asset library</button>
@@ -142,6 +151,8 @@ const SketchlingPlayer = (() => {
     const fail=message=>{ $('error').hidden=false;$('error').textContent=message };
     let artwork=options.artwork;
     const picture=Object.values(plan.views).find(v=>v.kind==='picture@1');
+    const spatial=Object.values(plan.views).filter(v=>['spatial@1','worked@1'].includes(v.kind)||v.solid);
+    let camera;
     $('browse').hidden=!picture&&!Object.values(plan.views).some(v=>v.kind==='assembly@1');
     $('browse').onclick=()=>{
       const list=$('catalog');
@@ -212,7 +223,9 @@ const SketchlingPlayer = (() => {
     $('sideControl').hidden=!side;
     if(side)Object.assign($('side'),{min:side.range[0],max:side.range[1],step:side.initial/100});
     // Board exploration sliders for derived-formula inputs.
-    const boardInputs=activePlan.isBoard?Object.values(activePlan.nodes).filter(n=>n.kind==='input'&&n.explore).slice(0,3):[];
+    const boardInputs=activePlan.isBoard?Object.values(activePlan.nodes).filter(n=>n.kind==='input'&&n.explore)
+      // The steps of a simulation come first. They move the largest part of the board.
+      .sort((a,b)=>!!b.count-!!a.count).slice(0,3):[];
     const boardSliders=new Map();
     for(const inp of boardInputs){
       const lbl=document.createElement('label');lbl.className='board-slider';
@@ -296,10 +309,29 @@ const SketchlingPlayer = (() => {
       const sendSig=state.board?.sends?.length?state.board.sends.map(s=>s.id+':'+s.progress.toFixed(2)).join(','):'';
       const ovSig=hasOverrides()?JSON.stringify(overrides):'';
       // Only rebuild SVG during motion, a discrete change, resize or exploration.
-      const motion=state.board?JSON.stringify([state.board.draw,state.values]):'';
+      const motion=state.board?JSON.stringify([state.board.draw,state.values,state.board.poses,camera]):'';
       const key=[state.cue,state.progress,sendSig,compact,selected,ovSig,motion].join('|');
       if(force||key!==lastKey){
-        frame=SketchlingViews.render(activePlan,state,{room,artwork,compact,selected,prefix});
+        frame=SketchlingViews.render(activePlan,state,{room,artwork,compact,selected,prefix,camera});
+        if(spatial.length){
+          const space=frame.space,view=space&&plan.views[space.id];
+          $('orbit').hidden=!space;
+          stage.classList.toggle('spatial',!!space);
+          // A model fills the stage. A map or a worked example may be part of a
+          // longer board, so a finger can still scroll past it.
+          stage.classList.toggle('passes',!!space&&view.kind!=='spatial@1');
+          if(space){
+            $('guide').disabled=!camera;
+            for(const id of ['turnLeft','turnRight'])$(id).disabled=!!space.flat;
+            $('zoomIn').disabled=space.flat||space.zoom>=2;
+            $('zoomOut').disabled=space.flat||space.zoom<=.7;
+            const inside={fault:'Separate',cube:'Face cut',crank:'Explode'}[view.model];
+            $('inside').hidden=!inside;$('inside').textContent=inside||'';
+            $('front').textContent=view.solid?'Flat':view.slip==='right'||view.slip==='left'||view.scene?.pitch>28?'Above':'Front';
+            $('front').setAttribute('aria-pressed',String(view.solid?!!space.flat:camera?.pose==='front'&&camera.yaw==null));
+            $('inside').setAttribute('aria-pressed',String(camera?.pose==='inside'&&camera.yaw==null));
+          }
+        }
         if(frame.svg){
           const focus=shadow.activeElement?.dataset?.part;
           stage.innerHTML=frame.svg;
@@ -318,7 +350,10 @@ const SketchlingPlayer = (() => {
         const val=state.values[id];
         if(Number.isFinite(val)){
           range.value=val;
-          out.textContent=Number(val.toPrecision(5))+(node.unit?' '+node.unit:'');
+          if(node.count){out.textContent=Math.ceil(val-1e-6)+' / '+node.range[1];continue}
+          // While it moves, a number shows no finer steps than its slider has.
+          const fine=node.kind==='input'&&state.progress<1?Math.max(0,Math.ceil(-Math.log10(node.step||.01))):null;
+          out.textContent=Number(fine===null?val.toPrecision(5):val.toFixed(Math.min(fine,6)))+(node.unit?' '+node.unit:'');
         }
       }
       if(activePlan.isBoard&&activePlan.stepTimes?.length>1){
@@ -337,10 +372,11 @@ const SketchlingPlayer = (() => {
       $('seek').setAttribute('aria-valuetext',$('time').textContent);
       $('prev').disabled=ms<=0;$('next').disabled=ms>=activePlan.ms;
       $('back').hidden=!selected&&!hasOverrides();
-      $('explore').hidden=!side&&!boardSliders.size&&$('save').hidden&&$('back').hidden;
+      $('explore').hidden=!frame.space&&!side&&!boardSliders.size&&$('save').hidden&&$('back').hidden;
       if(unit.drawing){
         const label=frame.parts.get(selected)?.label;
         const info=statusOverride||label||(overrides.s!=null&&activePlan.nodes.A?`Area · ${Number(state.values.A.toPrecision(6))} ${activePlan.nodes.A.unit}`:
+          frame.space&&!frame.space.flat?'Drag to rotate · Select a part to ask about it · Play to follow Inky':
           hasOverrides()?'Adjust sliders to explore, or return to the lesson.':
           side?'Drag the side length or select a part to explore.':
           boardSliders.size?'Drag a slider or select any part of the board to explore.':'Select a part of the drawing to inspect it.');
@@ -350,7 +386,7 @@ const SketchlingPlayer = (() => {
     }
     function clear(){
       if(selected||hasOverrides())options.onSelect?.(null);
-      selected='';overrides={};
+      selected='';overrides={};camera=undefined;
     }
     // WebKit can fire ended after seeking a paused recording to its last
     // frame, including when restoring a saved position. Only playing advances.
@@ -376,6 +412,7 @@ const SketchlingPlayer = (() => {
     }
     async function play(){
       if(liveVoice){options.onStopVoice?.();return}
+      if(spatial.length){clear();render()}
       if(!hasAudio&&options.onNeedAudio){
         const started=await options.onNeedAudio();
         if(started)return;
@@ -427,7 +464,61 @@ const SketchlingPlayer = (() => {
       ms=0;lastKey='';render(true);status();
       if(autoPlay)play();
     }
-    stage.addEventListener('click',e=>select(e.target.closest('[data-part]')?.dataset.part));
+    // A drag pauses the lesson without moving its clock. Keep capture on the
+    // stage because each render replaces the SVG under the pointer.
+    function explore(){
+      if(liveVoice)options.onStopVoice?.();
+      pause();
+    }
+    if(spatial.length){
+      function look(next,id=frame.space.id){
+        explore();camera=next&&{...next,id};render();
+        if(selected)options.onSelect?.(SketchlingViews.pick(frame,selected));
+      }
+      // The floor of a map has names standing on it, so it never tips over.
+      function rotate(start,x,y){
+        const [low,high]=plan.views[start.id].solid?[18,78]:[0,89];
+        look({zoom:start.zoom,...camera?.id===start.id&&{pose:camera.pose},yaw:(start.yaw+x)%360,pitch:Math.max(low,Math.min(high,start.pitch+y))},start.id);
+      }
+      $('turnLeft').onclick=()=>rotate(frame.space,-20,0);
+      $('turnRight').onclick=()=>rotate(frame.space,20,0);
+      $('zoomOut').onclick=()=>look({...camera,zoom:Math.max(.7,frame.space.zoom-.2)});
+      $('zoomIn').onclick=()=>look({...camera,zoom:Math.min(2,frame.space.zoom+.2)});
+      $('front').onclick=()=>look(plan.views[frame.space.id].solid?frame.space.flat?undefined:{flat:true}:{pose:'front'});
+      $('inside').onclick=()=>look({pose:'inside'});
+      $('guide').onclick=()=>look(undefined);
+      let drag;
+      stage.addEventListener('pointerdown',e=>{
+        if(!frame.space||drag||e.button!==0||root.classList.contains('folded'))return;
+        const host=e.target.closest('[data-spatial]')?.dataset.spatial;
+        if(!host&&activePlan.unit.drawing.views.length>1)return;
+        const start=frame.spaces.find(s=>s.id===host)||frame.space;
+        if(start.flat)return;
+        drag={id:e.pointerId,x:e.clientX,y:e.clientY,start,key:e.target.closest('[data-part]')?.dataset.part};
+        stage.setPointerCapture(e.pointerId);
+      });
+      stage.addEventListener('pointermove',e=>{
+        if(!drag||drag.id!==e.pointerId)return;
+        const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+        if(!drag.moved&&Math.hypot(dx,dy)<4)return;
+        drag.moved=true;
+        rotate(drag.start,-dx*.45,dy*.35);
+      });
+      for(const name of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(name,e=>{
+        if(!drag||drag.id!==e.pointerId)return;
+        const d=drag;drag=null;
+        if(name==='pointerup'&&!d.moved&&d.key){explore();select(d.key)}
+      });
+      stage.addEventListener('keydown',e=>{
+        const turn={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,10],ArrowDown:[0,-10]}[e.key];
+        if(!turn||!frame.space||frame.space.flat)return;
+        e.preventDefault();rotate(frame.space,...turn);
+      });
+    }
+    stage.addEventListener('click',e=>{
+      const target=e.target.closest('[data-part]');
+      if(target)select(target.dataset.part);
+    });
     stage.addEventListener('keydown',e=>{
       if((e.key==='Enter'||e.key===' ')&&e.target.dataset.part){
         e.preventDefault();select(e.target.dataset.part);
@@ -440,7 +531,7 @@ const SketchlingPlayer = (() => {
     };
     for(const [id,{range,out,node}] of boardSliders){
       range.oninput=e=>{
-        pause();selected='';overrides={...overrides,[id]:Number(e.target.value)};render();
+        explore();selected='';overrides={...overrides,[id]:Number(e.target.value)};render();
         options.onSelect?.({drawingId:unit.drawing.id,entityId:id,value:overrides[id],unit:node.unit||'',
           mediaMs:ms,cueId:frame.state.cue,label:`${node.label} · ${out.textContent}`});
       };
@@ -484,7 +575,7 @@ const SketchlingPlayer = (() => {
         if(hit){liveVoice='draw';ms=hit[0];fx?.spoken(ms);render();}
       },
       clearSelection(){clear();render()},
-      state:()=>frame.state,snapshot:()=>SketchlingViews.snapshot(frame),
+      state:()=>frame.state,space:()=>frame.space,snapshot:()=>SketchlingViews.snapshot(frame),
       destroy(){
         disposed=true;pause();observer.disconnect();reduced.removeEventListener('change',resize);
         unbindMediaEvents(media);

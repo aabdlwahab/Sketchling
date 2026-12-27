@@ -3,10 +3,12 @@ const SketchlingDrawing = (() => {
   'use strict';
   const assets=typeof module==='undefined'?SketchlingAssets:require('./assets.js');
   const assembly=typeof module==='undefined'?SketchlingAssembly:require('./assembly.js');
+  const spatial=typeof module==='undefined'?SketchlingSpatial:require('./spatial.js');
+  const solid=typeof module==='undefined'?SketchlingSolid:require('./solid.js');
   const kinds = ['geometry.square@1','equation@1','plot@1','table@1','process.flow@1','illustration.hiding@1'];
-  const boardViews = ['map@1','formula@1','curve@1','bars@1','grid@1','passage@1','picture@1','assembly@1'];
+  const boardViews = ['map@1','formula@1','curve@1','bars@1','grid@1','passage@1','picture@1','assembly@1','spatial@1','worked@1'];
   const ops = ['tween','reveal','set','trace','inspect','resolve'];
-  const boardOps = ['show','draw','remove','send','set','mark','note','focus','underline'];
+  const boardOps = ['show','draw','remove','send','set','mark','note','focus','underline','pose'];
   const compositions = ['square-copies@1','session-lookup@1','hiding-places@1','source-answer@1','board@1'];
   const exprOps = new Set(['add','sub','mul','div','pow','neg','sqrt','abs','exp','ln','log10','sin','cos','tan','floor','ceil','round','min','max','mod']);
   const exprArity = {add:2,sub:2,mul:2,div:2,pow:2,min:2,max:2,mod:2,neg:1,sqrt:1,abs:1,exp:1,ln:1,log10:1,sin:1,cos:1,tan:1,floor:1,ceil:1,round:1};
@@ -159,13 +161,14 @@ const SketchlingDrawing = (() => {
     for(const event of events) {
       const [si, wi] = event.at || [0, 0];
       const start = wordStart(si, wi);
-      const timed = event.op === 'set' || event.op === 'send' || event.op === 'draw';
+      const timed = ['set','send','draw','pose'].includes(event.op);
       let stop = null;
       if(timed) {
         const [usi, uwi] = event.until || [si, wi];
         const rawEnd = wordEnd(usi, uwi);
         // A pencil needs longer than a slider to be followed by eye.
-        const span = event.op === 'draw' ? clamp(rawEnd - start, 1100, 2600) : clamp(rawEnd - start, 550, 1800);
+        // A step of a worked example is slid, compared or added up in front of the reader.
+        const span = event.op === 'draw' ? clamp(rawEnd - start, 1100, 2600) : clamp(rawEnd - start, 550, event.pace ? 1700*event.pace : 1800);
         stop = Math.min(totalMs, Math.max(start + 450, start + span));
         if(stop <= start) stop = start + 450;
       }
@@ -180,6 +183,8 @@ const SketchlingDrawing = (() => {
     ensure(d.version==='drawing.v1' && idOK(d.id) && Array.isArray(d.views) && d.views.length>0 && Array.isArray(d.subject),'Unsupported board');
     const nodes = indexed(d.subject);
     const views = indexed(d.views);
+    if(d.views.some(v=>v.kind==='spatial@1'))
+      ensure(d.views.filter(v=>['spatial@1','assembly@1','picture@1'].includes(v.kind)).length===1,'Invalid 3D view combination');
     const events = Array.isArray(d.events) ? d.events : [];
     indexed(events);
     const derivedOrder = [];
@@ -199,6 +204,8 @@ const SketchlingDrawing = (() => {
     for(const v of d.views) {
       ensure(boardViews.includes(v.kind),'Unsupported board view: '+v.kind);
       if(v.kind==='assembly@1')assembly.validate(v,nodes);
+      if(v.kind==='spatial@1')spatial.validate(v,nodes,events);
+      if(v.kind==='worked@1')solid.validate(v,nodes,events);
       if(v.kind==='picture@1'){
         ensure(typeof v.idea==='string' && v.idea.trim() && v.idea.length<=600,'Invalid picture');
         const seen=new Map(),taken=new Set();
@@ -230,6 +237,8 @@ const SketchlingDrawing = (() => {
       ensure(boardOps.includes(e.op) && typeof e.target==='string' && Array.isArray(e.at) && e.at.length===2,'Invalid board event');
       const [root] = e.target.split('.');
       ensure(nodes[root]||views[root],'Unknown board event target: '+e.target);
+      if(views[root]?.kind==='spatial@1'&&root!==e.target)ensure(e.op==='focus'&&/^\w+\.[1-3]$/.test(e.target),'Invalid 3D part');
+      if(e.op==='pose')ensure((views[e.target]?.solid||['spatial@1','worked@1'].includes(views[e.target]?.kind))&&['home','front','inside'].includes(e.pose),'Invalid 3D pose');
     }
     const schedule = alignBoard(unit.script||[], events, track?structuredClone(track):null);
     // What each part or picture object is attached to.
@@ -332,9 +341,13 @@ const SketchlingDrawing = (() => {
       if(n.kind==='thing' && n.note) notes[n.id] = n.note;
     }
     const draw=Object.create(null);
+    // Blend named views on the same word clock as the parts, including after a seek.
+    const poses=Object.create(null);
     const firstShowStep = plan.events.find(e => e.op === 'show'||e.op==='draw')?.at[0] ?? 0;
     for(const e of plan.events) {
-      if(e.op==='draw'&&!own(hidden,e.target))hidden[e.target]=true;
+      // A spatial draw traces a feature on the model. Keep the first model
+      // visible during any silence before the first word.
+      if(e.op==='draw'&&!own(hidden,e.target))hidden[e.target]=e.at[0]!==0||plan.views[e.target]?.kind!=='spatial@1';
       if(e.op==='show'&&!own(hidden,e.target))hidden[e.target]=e.at[0]>firstShowStep;
     }
     for(const id of plan.waits) hidden[id] = true;
@@ -346,6 +359,11 @@ const SketchlingDrawing = (() => {
       progress = reduced || stop === null ? 1 : clamp((ms - start) / (stop - start), 0, 1);
       const t = e.target;
       switch(e.op) {
+        case 'pose': {
+          const [front,inside]=poses[t]||[0,0],u=progress*progress*(3-2*progress);
+          poses[t]=[front*(1-u)+(e.pose==='front'?u:0),inside*(1-u)+(e.pose==='inside'?u:0)];
+          break;
+        }
         case 'draw': reveal(t);delete removed[t];draw[t]=progress;if(progress<1)pen=t;break;
         case 'show': reveal(t); if(plan.nodes[t]?.kind==='asset')delete removed[t]; break;
         case 'remove': removed[t] = true; break;
@@ -380,7 +398,7 @@ const SketchlingDrawing = (() => {
     const step = Math.max(0, (plan.stepTimes||[]).findLastIndex(s => s.start <= ms));
     const visible = Object.create(null);
     for(const [k, v] of Object.entries(hidden)) visible['show:'+k] = !v;
-    return freeze({ms, values, visible, cue, progress, word, step, board:{hidden, removed, marks, notes, underlines, sends, focus, draw, pen}});
+    return freeze({ms, values, visible, cue, progress, word, step, board:{hidden, removed, marks, notes, underlines, sends, focus, draw, pen,poses}});
   }
   function stateAt(plan,position,overrides={},reduced=false) {
     ensure(Number.isFinite(position),'Invalid playhead');

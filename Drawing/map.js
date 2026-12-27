@@ -4,8 +4,10 @@ const SketchlingMap=(()=>{
   'use strict';
   const text=typeof module==='undefined'?SketchlingText:require('./text.js');
   const strokes=typeof module==='undefined'?SketchlingStrokes:require('./strokes.js');
+  const solid=typeof module==='undefined'?SketchlingSolid:require('./solid.js');
+  const objects=typeof module==='undefined'?SketchlingObjects:require('./objects.js');
   const ink='#191b40',blue='#465ae2',coral='#bd4628',faint='#69718b';
-  // Compact 24x24 vector icon paths for all 48 board@1 icons.
+  // Compact 24x24 icon paths. Everything else is a small solid from objects.js.
   const ICON_PATHS={
     person:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 20c0-3.5 3.5-5.5 8-5.5s8 2 8 5.5',
     people:'M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11Zm7 1a2.6 2.6 0 1 0 0-5.2M3 19c0-2.8 2.6-4.5 6-4.5s6 1.7 6 4.5m1-4c2.4.3 5 1.5 5 4',
@@ -56,12 +58,29 @@ const SketchlingMap=(()=>{
     earth:'M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM4.5 12h15M12 4c-2.5 2.5-2.5 13.5 0 16 2.5-2.5 2.5-13.5 0-16Z',
   };
   function drawIcon(name,x,y,size,color){
-    const d=ICON_PATHS[name];if(!d)return '';
-    const s=size/24;
+    const d=ICON_PATHS[name],s=size/24;
+    if(!d){
+      const {markup,x0,y0,wide,tall}=model(name,28,38),k=(size+6)/Math.max(wide,tall);
+      return `<g transform="translate(${round(x+size/2-(x0+wide/2)*k)} ${round(y+size/2-(y0+tall/2)*k)}) scale(${round(k*100)/100})" stroke-linejoin="round">${markup}</g>`;
+    }
     return `<g transform="translate(${x} ${y}) scale(${s})" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></g>`;
   }
 
   const round=x=>Math.round(x*10)/10;
+  const known=name=>name&&(ICON_PATHS[name]||objects.build(name));
+  // A solid drawn at 40 pixels a unit, and the space it takes on screen.
+  const plain=[{k:'box',p:[0,0,0],s:[1.1,.8,.6],c:'steel'}],models=new Map();
+  function model(name,yaw,pitch){
+    const key=[name,round(yaw),round(pitch)].join();
+    if(!models.has(key)){
+      const els=objects.build(name,ICON_PATHS[name])||plain,eye=solid.lens(yaw,pitch,40);
+      const spots=els.flatMap(e=>solid.corners(solid.room(e))).map(eye.project),xx=spots.map(p=>p[0]),yy=spots.map(p=>p[1]);
+      const x0=Math.min(...xx),y0=Math.min(...yy);
+      if(models.size>240)models.clear();
+      models.set(key,{markup:solid.draw(els,eye),x0,y0,wide:Math.max(...xx)-x0,tall:Math.max(...yy)-y0,thin:solid.thin(els)});
+    }
+    return models.get(key);
+  }
   const box=(cx,cy,w,h)=>({cx,cy,w,h});
   const hits=(a,b,gap=0)=>Math.abs(a.cx-b.cx)<(a.w+b.w)/2+gap&&Math.abs(a.cy-b.cy)<(a.h+b.h)/2+gap;
   // The point where a ray from the middle of a card leaves it.
@@ -91,14 +110,15 @@ const SketchlingMap=(()=>{
     const things=view.things.map(id=>plan.nodes[id]),n=things.length;
     const links=view.links.map(id=>plan.nodes[id]);
     const kind=compact?'stack':view.layout==='cycle'&&n<3||view.layout==='hub'&&n<2?'row':view.layout||'row';
-    const tall=kind==='row',issues=new Set(),at=Object.create(null),routes=Object.create(null),placed=[];
+    // Solids need more room than icons, and most of them stand above their name.
+    const tall=kind==='row'||view.solid&&kind!=='stack',art=view.solid?74:36,aside=view.solid?98:58,issues=new Set(),at=Object.create(null),routes=Object.create(null),placed=[];
     // Reserve room for every note a step will write under a card.
     const notes=t=>[t.note,...plan.events.filter(e=>e.op==='note'&&e.target===t.id).map(e=>e.text)].filter(Boolean);
-    const icon=t=>t.icon&&ICON_PATHS[t.icon]?1:0;
+    const icon=t=>view.solid||known(t.icon)?1:0;
     let size=14.5,small=11.5;
     function measure(w){
       let most=0;
-      const room=t=>w-(tall?16:icon(t)?58:20);
+      const room=t=>w-(tall?16:icon(t)?aside:20);
       for(const t of things){
         const name=text.fit(t.label,room(t),{lines:3,size:14.5});
         size=Math.min(size,name.size);
@@ -114,9 +134,9 @@ const SketchlingMap=(()=>{
       for(const t of things){
         const name=text.fit(t.label,room(t),{lines:3,size}).lines.length;
         const note=Math.max(0,...notes(t).map(s=>text.fit(s,room(t),{lines:3,size:small,min:small}).lines.length));
-        most=Math.max(most,(tall&&icon(t)?36:0)+name*17+(note?note*14+2:0)+20);
+        most=Math.max(most,(tall&&icon(t)?art:0)+name*17+(note?note*14+2:0)+20);
       }
-      return Math.max(tall?62:54,most);
+      return Math.max(tall?62:view.solid?74:54,most);
     }
     const tag=(label,room,lines=2)=>{
       const f=text.fit(label,room,{lines,size:11.5,min:10});
@@ -204,8 +224,8 @@ const SketchlingMap=(()=>{
       }
       keep(link,best.d,name,spot);
     }
-    const known=links.filter(l=>view.things.includes(l.from)&&view.things.includes(l.to)&&l.from!==l.to);
-    const twoWay=l=>known.some(o=>o.from===l.to&&o.to===l.from);
+    const joined=links.filter(l=>view.things.includes(l.from)&&view.things.includes(l.to)&&l.from!==l.to);
+    const twoWay=l=>joined.some(o=>o.from===l.to&&o.to===l.from);
     // Plain arrows when their words fit between neighbors. Otherwise all arch.
     function plain(list,order,gap){
       const next=list.filter(l=>Math.abs(order.indexOf(l.from)-order.indexOf(l.to))===1);
@@ -223,7 +243,7 @@ const SketchlingMap=(()=>{
     if(kind==='row'&&n<=4){
       const w=[180,176,140,130][n-1]||130,h=measure(w),gap=n>1?Math.min(160,(W-32-n*w)/(n-1)):0;
       const left=(W-n*w-(n-1)*gap)/2,order=view.things,x=i=>left+i*(w+gap)+w/2;
-      const flat=plain(known,order,gap),arched=known.filter(l=>!flat.includes(l));
+      const flat=plain(joined,order,gap),arched=joined.filter(l=>!flat.includes(l));
       const forward=l=>order.indexOf(l.from)<order.indexOf(l.to);
       const setup=(list,top)=>{
         let spans=[];
@@ -233,7 +253,7 @@ const SketchlingMap=(()=>{
       };
       let H0=0;
       const up=arched.filter(forward),down=arched.filter(l=>!forward(l));
-      // Measure first, then draw once the space above the cards is known.
+      // Measure first, then draw once the space above the cards is joined.
       const above=Math.max(18,setup(up,true).room),below=Math.max(18,setup(down,false).room);
       H0=above;H=Math.max(168,above+h+below);
       H0+=(H-above-h-below)/2;
@@ -245,8 +265,8 @@ const SketchlingMap=(()=>{
       const per=Math.ceil(n/2),w=per>3?130:140,h=measure(w),gap=(W-32-per*w)/(per-1);
       const rows=[view.things.slice(0,per),view.things.slice(per)];
       const x=(r,i)=>r?W-16-w/2-i*(w+gap):16+w/2+i*(w+gap);
-      const inside=r=>known.filter(l=>rows[r].includes(l.from)&&rows[r].includes(l.to));
-      const across=known.filter(l=>!inside(0).includes(l)&&!inside(1).includes(l));
+      const inside=r=>joined.filter(l=>rows[r].includes(l.from)&&rows[r].includes(l.to));
+      const across=joined.filter(l=>!inside(0).includes(l)&&!inside(1).includes(l));
       const flat=[0,1].map(r=>plain(inside(r),rows[r],gap));
       const setup=(r,y)=>{
         const order=r?[...rows[1]].reverse():rows[0];
@@ -265,12 +285,12 @@ const SketchlingMap=(()=>{
       }
       for(const l of across)direct(l,twoWay(l)?16:0);
     }else if(kind==='stack'){
-      const w=compact?212:286,h=measure(w),gap=known.some(l=>l.label)?34:26,order=view.things;
+      const w=compact?212:286,h=measure(w),gap=joined.some(l=>l.label)?34:26,order=view.things;
       H=24+n*h+(n-1)*gap;
       const y=i=>12+i*(h+gap)+h/2;
-      const flat=known.filter((l,i)=>order.indexOf(l.to)-order.indexOf(l.from)===1&&
-        known.findIndex(o=>o.from===l.from&&o.to===l.to)===i);
-      const rest=known.filter(l=>!flat.includes(l)),ahead=l=>order.indexOf(l.from)<order.indexOf(l.to);
+      const flat=joined.filter((l,i)=>order.indexOf(l.to)-order.indexOf(l.from)===1&&
+        joined.findIndex(o=>o.from===l.from&&o.to===l.to)===i);
+      const rest=joined.filter(l=>!flat.includes(l)),ahead=l=>order.indexOf(l.from)<order.indexOf(l.to);
       const setup=s=>{
         let out=0;
         const draw=arches(rest.filter(l=>ahead(l)===(s>0)),order,{
@@ -295,7 +315,7 @@ const SketchlingMap=(()=>{
     }else if(kind==='sides'){
       const groups=new Map();
       for(const t of things)groups.set(t.side||'',[...(groups.get(t.side||'')||[]),t]);
-      const span=(W-32)/groups.size,w=Math.min(196,span-28),h=measure(w),gap=known.length?34:18;
+      const span=(W-32)/groups.size,w=Math.min(196,span-28),h=measure(w),gap=joined.length?34:18;
       const most=Math.max(...[...groups.values()].map(g=>g.length));
       H=58+most*h+(most-1)*gap+22;
       [...groups].forEach(([side,list],c)=>{
@@ -303,7 +323,7 @@ const SketchlingMap=(()=>{
         backdrop.push({x:cx-span/2+5,y:10,w:span-10,h:H-20,name,cx});
         list.forEach((t,i)=>at[t.id]=box(cx,54+h/2+i*(h+gap)+(most-list.length)*(h+gap)/2,w,h));
       });
-      for(const l of known)direct(l,twoWay(l)?18:0);
+      for(const l of joined)direct(l,twoWay(l)?18:0);
     }else{
       const hub=kind==='hub',w=hub?150:156,h=measure(w),ring=hub?things.slice(1):things;
       const rx=(W-28-w)/2,many=ring.length,ry=hub?h+(many===3||many>5?92:66):Math.max(h*1.5+[0,0,0,0,0,20,46,66,86][many],h+38),cy=ry+h/2+16;
@@ -314,14 +334,107 @@ const SketchlingMap=(()=>{
         at[t.id]=box(W/2+rx*Math.cos(a),cy+ry*Math.sin(a),w,h);
       });
       // Bow the links of a cycle outward, along the ring.
-      for(const l of known)direct(l,twoWay(l)?20:hub?0:18);
+      for(const l of joined)direct(l,twoWay(l)?20:hub?0:18);
     }
-    const result={W,h:H,at,routes,size,small,tall,backdrop,issues:[...issues]};
+    const result={W,h:H,at,routes,size,small,tall,art,aside,backdrop,issues:[...issues]};
     cache.set(view,result);
     return result;
   }
   const TONES={good:['#def5ea','#147964'],bad:['#ffe5d9','#bd4628'],new:['#edf0ff','#465ae2']};
-  function paint(view,{plan,state,part,label,rect,compact}){
+  const flats=new WeakMap();
+  function paint(view,tools){
+    if(!view.solid)return paintFlat(view,tools);
+    if(!flats.has(view))flats.set(view,{...view,solid:false});
+    const {camera}=tools;
+    if(!camera?.flat)return paintSolid(view,tools);
+    return {...paintFlat(flats.get(view),tools),space:{id:view.id,model:'map',flat:true,yaw:0,pitch:HOME,zoom:1}};
+  }
+  // The same map, laid on a floor. Seen from Inky's place every name and arrow is
+  // exactly where the flat map has it, so nothing that fits there can collide here.
+  const HOME=38,TURN=28,lift=Math.sin(HOME*Math.PI/180);
+  function paintSolid(view,{plan,state,part,label,rect,compact,camera}){
+    const g=layout(view,plan,compact),{W,h:H}=g,b=state.board,wide=640/W,front=b.poses?.[view.id]?.[0]||0;
+    const cam={yaw:camera?.yaw??0,pitch:camera?.pitch??HOME+front*(78-HOME),zoom:camera?.zoom??1};
+    const ground=([x,y],z=0)=>[x-W/2,(y-H/2)/lift,z];
+    // Turning a wide floor needs more room, so it steps back a little.
+    const one=solid.lens(cam.yaw,cam.pitch),ends=[[0,0],[W,0],[W,H],[0,H]].map(p=>one.project(ground(p)));
+    const span=k=>Math.max(...ends.map(p=>p[k]))-Math.min(...ends.map(p=>p[k]));
+    const scale=Math.min(1,W/span(0),H/span(1))*cam.zoom,eye=solid.lens(cam.yaw,cam.pitch,scale,W/2,H/2);
+    const spot=(x,y,z)=>eye.project(ground([x,y],z)),words=Math.max(.78,Math.min(1.35,scale));
+    const shape=(x,y,w,h,r,z=0)=>[[x+w-r,y+r,-90],[x+w-r,y+h-r,0],[x+r,y+h-r,90],[x+r,y+r,180]].flatMap(([cx,cy,a])=>
+      [0,30,60,90].map(d=>{const t=(a+d)*Math.PI/180;return spot(cx+r*Math.cos(t),cy+r*Math.sin(t),z)}));
+    const poly=(points,fill,stroke='none',sw=1,more='')=>`<path d="M${points.map(p=>p.map(round).join(' ')).join('L')}Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${more}/>`;
+    const text2=(list,[x,y],size,gap,color,weight)=>list.map((s,i)=>label(round(x),round(y+i*gap),s,round(size*10)/10,color,weight)).join('');
+    let floor='',wires='',cards='',over='',pencil='';
+    const sketch=(id,markup)=>{
+      const p=b.draw[id];
+      if(p===undefined||p>=1)return markup;
+      const t=strokes.trace(markup,p);
+      if(t.tip&&b.pen===id)pencil=strokes.pencil(t.tip,p);
+      return t.markup;
+    };
+    for(const s of g.backdrop){
+      floor+=poly(shape(s.x,s.y,s.w,s.h,14),'#f5f4eb','#e6e5dc',1.2);
+      if(s.name.lines.length)floor+=text2([s.name.lines[0]],spot(s.cx,33),s.name.size*words,0,faint,700);
+    }
+    for(const id of view.links){
+      const link=plan.nodes[id],r=g.routes[id];
+      if(!r||[id,link.from,link.to].some(k=>b.hidden[k]))continue;
+      const sends=b.sends.filter(s=>s.target===id),gone=!!b.removed[id],hot=sends.length||b.focus===id;
+      const color=gone?'#b0b4c6':hot?blue:'#7c83a0',stroke=`fill="none" stroke="${color}" stroke-width="${hot?3.4:2.6}" stroke-linecap="round" stroke-linejoin="round"`;
+      const line=r.line.map(p=>spot(...p)),end=line.at(-1),back=line.findLast(p=>Math.hypot(end[0]-p[0],end[1]-p[1])>5)||line[0];
+      const len=Math.hypot(end[0]-back[0],end[1]-back[1])||1,ux=(end[0]-back[0])/len,uy=(end[1]-back[1])/len;
+      const head=[-1,1].map(s=>[end[0]-ux*9+s*uy*5.5,end[1]-uy*9-s*ux*5.5].map(round).join(' '));
+      const inner=sketch(id,`<path d="M${line.map(p=>p.map(round).join(' ')).join('L')}" ${stroke}${gone?' stroke-dasharray="5 5"':''}/><path d="M${head[0]}L${end.map(round).join(' ')}L${head[1]}" ${stroke}/>`);
+      const title=(link.label?link.label+' · ':'')+plan.nodes[link.from].label+' → '+plan.nodes[link.to].label;
+      wires+=`<g opacity="${gone?.45:1}">${part(view,id,'link',title,inner,link.label||id)}</g>`;
+      let top='';
+      if(r.name&&!(b.draw[id]<1)){
+        const [cx,cy]=spot(r.name.cx,r.name.cy),w=r.name.w*words,h=r.name.h*words,size=r.name.size*words;
+        top+=rect(round(cx-w/2),round(cy-h/2),round(w),round(h),8,'#fffef6')+
+          text2(r.name.lines,[cx,cy-(r.name.lines.length-1)*6.75*words+size*.35],size,13.5*words,gone?faint:ink,650);
+      }
+      for(const s of sends){
+        const at=along(r.line,s.back?1-s.progress:s.progress),[x,y]=spot(...at),up=Math.max(15,spot(...at,13)[1]),tone=s.back?'coral':'blue';
+        top+=`<ellipse cx="${round(x)}" cy="${round(y)}" rx="9" ry="5" fill="#191b40" opacity=".16"/>`+
+          solid.draw([{k:'box',p:[0,0,0],s:[14,14,14],c:tone}],solid.lens(cam.yaw+TURN,cam.pitch,words,x,up));
+        if(s.text){
+          // Beside the packet on a way down, where above it would cover a name.
+          const w=text.width(s.text,11.5*words)+16,down=Math.abs(line.at(-1)[1]-line[0][1])>Math.abs(line.at(-1)[0]-line[0][0]);
+          const cx=Math.max(w/2+3,Math.min(W-w/2-3,down?x-w/2-15:x)),cy=down?up-4:up>50?up-28:y+20;
+          top+=rect(round(cx-w/2),round(cy-10*words),round(w),round(20*words),10,s.back?coral:blue)+label(round(cx),round(cy+4*words),s.text,round(11.5*words),'#fff',720);
+        }
+      }
+      if(top)over+=`<g opacity="${gone?.45:1}" pointer-events="none">${top}</g>`;
+    }
+    const near=id=>eye.depth(ground([g.at[id].cx,g.at[id].cy]));
+    for(const id of view.things.filter(id=>!b.hidden[id]).sort((p,q)=>near(p)-near(q))){
+      const t=plan.nodes[id],{cx,cy,w,h}=g.at[id],x=cx-w/2,y=cy-h/2;
+      const tone=TONES[b.marks[id]],focus=b.focus===id,gone=!!b.removed[id],note=b.notes[id]||'';
+      const color=gone?faint:ink,soft=gone?faint:tone?tone[1]:faint,edge=gone?'#b6bacb':focus?blue:tone?.[1]||'#cfd3e6';
+      let inner=(focus&&!gone?poly(shape(x-5,y-5,w+10,h+10,17),'none','#465ae230',6):'')+
+        poly(shape(x,y,w,h,13,-8),tone?.[1]||'#dcdfee',edge,1,tone?'opacity=".75"':'')+
+        poly(shape(x,y,w,h,13),gone?'#fdfcf6':tone?.[0]||'#ffffff',edge,focus?2.6:1.4);
+      const room=w-(g.tall?16:g.aside),name=text.fit(t.label,room,{lines:3,size:g.size});
+      const fitted=text.fit(note,room,{lines:3,size:g.small,min:g.small}),under=fitted.cut?{lines:[]}:fitted;
+      const total=(g.tall?g.art:0)+name.lines.length*17+(under.lines.length?under.lines.length*14+2:0),ty=cy-total/2;
+      // Placed once for Inky's view: centered over the name, or beside it.
+      const m=model(t.icon,TURN,HOME),[mw,mh]=g.tall?[w-22,g.art-6]:[g.aside-18,h-14],k=Math.min(mw/m.wide,mh/m.tall,1.15);
+      const base=[(g.tall?cx:x+g.aside/2+2)-(m.x0+m.wide/2)*k,(g.tall?ty+g.art-5:cy+m.tall*k/2)-(m.y0+m.tall)*k],[sx,sy]=spot(...base);
+      // A sign or a screen seen from its edge says nothing. It keeps facing the reader.
+      const turn=((cam.yaw+TURN+180)%360+360)%360-180,now=model(t.icon,m.thin?Math.max(-42,Math.min(42,turn)):turn,cam.pitch);
+      inner+=`<g transform="translate(${round(sx)} ${round(sy)}) scale(${Math.round(k*scale*1000)/1000})"${gone?' opacity=".35"':''} stroke-linejoin="round">${now.markup}</g>`;
+      const top=ty+(g.tall?g.art:0),[tx,at]=spot(g.tall?cx:x+g.aside-6+(w-g.aside)/2,top+8);
+      inner+=text2(name.lines,[tx,at+5*words],name.size*words,17*words,color,740)+
+        text2(under.lines,[tx,at+(name.lines.length*17+5)*words],g.small*words,14*words,soft,570);
+      if(gone)inner+=`<path d="M${spot(x+10,y+10).map(round).join(' ')}L${spot(x+w-10,y+h-10).map(round).join(' ')}" stroke="${coral}" stroke-width="1.8" stroke-dasharray="4 3" fill="none"/>`;
+      const title=t.label+(note?' · '+note:'')+(gone?' (removed)':'');
+      cards+=`<g opacity="${gone?.62:1}">${part(view,id,'thing',title,sketch(id,inner),note||t.label)}</g>`;
+    }
+    const body=`<defs><clipPath id="floor-${view.id}"><rect width="${W}" height="${round(H)}"/></clipPath></defs><g data-spatial="${view.id}" clip-path="url(#floor-${view.id})"><rect width="${W}" height="${round(H)}" fill="#fffef6"/>${floor}${wires}${cards}${over}${pencil}</g>`;
+    return {h:H*wide,body:wide===1?body:`<g transform="scale(${wide})">${body}</g>`,issues:g.issues,space:{id:view.id,model:'map',...cam}};
+  }
+  function paintFlat(view,{plan,state,part,label,rect,compact}){
     const g=layout(view,plan,compact),W=g.W,b=state.board,zoom=640/W;
     let back='',wires='',cards='',over='',pencil='';
     // A drawing cue is traced on the finished markup of a card or an arrow.
@@ -363,7 +476,7 @@ const SketchlingMap=(()=>{
       if(b.hidden[id])continue;
       const t=plan.nodes[id],{cx,cy,w,h}=g.at[id],x=cx-w/2,y=cy-h/2;
       const tone=TONES[b.marks[id]],focus=b.focus===id,gone=!!b.removed[id],note=b.notes[id]||'';
-      const color=gone?faint:ink,soft=gone?faint:tone?tone[1]:faint,has=t.icon&&ICON_PATHS[t.icon];
+      const color=gone?faint:ink,soft=gone?faint:tone?tone[1]:faint,has=known(t.icon);
       let inner=(focus&&!gone?rect(x-5,y-5,w+10,h+10,17,'none','#465ae230',6):'')+
         rect(x,y,w,h,13,gone?'#fdfcf6':tone?.[0]||'#ffffff',gone?'#b6bacb':focus?blue:tone?.[1]||'#cfd3e6',focus?2.6:1.8);
       const room=w-(g.tall?16:has?58:20),name=text.fit(t.label,room,{lines:3,size:g.size});
@@ -386,6 +499,6 @@ const SketchlingMap=(()=>{
     const body=back+wires+cards+over+pencil;
     return {h:g.h*zoom,body:zoom===1?body:`<g transform="scale(${zoom})">${body}</g>`,issues:g.issues};
   }
-  return {layout,paint,icons:Object.keys(ICON_PATHS)};
+  return {layout,paint,icons:[...new Set([...Object.keys(ICON_PATHS),...objects.names])]};
 })();
 if(typeof module!=='undefined')module.exports=SketchlingMap;

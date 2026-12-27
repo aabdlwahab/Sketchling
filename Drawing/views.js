@@ -3,6 +3,8 @@ const SketchlingViews = (drawing => {
   'use strict';
   const assets=typeof module==='undefined'?SketchlingAssets:require('./assets.js');
   const assembly=typeof module==='undefined'?SketchlingAssembly:require('./assembly.js');
+  const spatial=typeof module==='undefined'?SketchlingSpatial:require('./spatial.js');
+  const solid=typeof module==='undefined'?SketchlingSolid:require('./solid.js');
   const map=typeof module==='undefined'?SketchlingMap:require('./map.js');
   const text=typeof module==='undefined'?SketchlingText:require('./text.js');
   const ink='#191b40', blue='#465ae2', coral='#bd4628', green='#147964', faint='#69718b';
@@ -338,7 +340,7 @@ const SketchlingViews = (drawing => {
     return {w:W,h:H,body:part(v,v.id,'passage',`Source page ${v.page}: ${clip(v.text,90)}`,inner,v.text)};
   }
 
-  function renderBoard(plan,state,{artwork,compact=false,selected='',prefix='sk'}={}){
+  function renderBoard(plan,state,{artwork,compact=false,selected='',prefix='sk',camera}={}){
     const parts=new Map();
     function part(view,entityId,subpart,title,markup,value,unit='',details) {
       const key=[view.id,entityId,subpart].join('.');
@@ -355,7 +357,15 @@ const SketchlingViews = (drawing => {
     const W=640;
     let y=6, content='';
 
-    const issues=[];
+    const issues=[],spaces=[];
+    // One camera was turned by hand. The others keep following Inky.
+    const held=v=>!camera?.id||camera.id===v.id?camera:undefined;
+    for(const v of allViews.filter(v=>v.kind==='spatial@1'||v.kind==='worked@1')){
+      const r=(v.kind==='spatial@1'?spatial:solid).paint(v,{plan,state,part,label,compact,selected,camera:held(v)});
+      content+=xy(0,y,r.body);y+=r.h+6;
+      spaces.push(r.space);
+      issues.push(...r.issues||[]);
+    }
     for(const v of allViews.filter(v=>v.kind==='assembly@1')){
       const r=assembly.paint(v,{plan,state,part,label,rect,compact});
       content+=xy(0,y,r.body);y+=r.h+6;
@@ -370,7 +380,8 @@ const SketchlingViews = (drawing => {
       content+=xy(0,y,r.body); y+=r.h+6;
     }
     for(const v of maps){
-      const r=map.paint(v,{plan,state,part,label,rect,compact});
+      const r=map.paint(v,{plan,state,part,label,rect,compact,camera:held(v)});
+      if(r.space)spaces.push(r.space);
       content+=xy(0,y,r.body); y+=r.h+8;
       issues.push(...r.issues);
     }
@@ -410,12 +421,12 @@ const SketchlingViews = (drawing => {
     content=content.replace(/(id="|href="#|url\(#)([\w-]+)/g,(_,attr,id)=>attr+ns+id);
     const description=plan.unit.title||Array.from(parts.values(),p=>p.label).join('. ');
     const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${height}" font-family="Fig, Readex, system-ui, sans-serif" role="group" aria-label="${esc(description)}">${rect(0,0,W,height,0,'#fffef6')}${content}</svg>`;
-    return {svg,parts,state,issues};
+    return {svg,parts,state,issues,spaces,space:spaces.find(s=>s.id===camera?.id)||spaces[0]};
   }
 
-  function render(plan,state,{room,artwork,compact=false,selected='',prefix='sk'}={}) {
+  function render(plan,state,{room,artwork,compact=false,selected='',prefix='sk',camera}={}) {
     if(!plan.unit.drawing)return {svg:null,parts:new Map(),state};
-    if(plan.isBoard)return renderBoard(plan,state,{artwork,compact,selected,prefix});
+    if(plan.isBoard)return renderBoard(plan,state,{artwork,compact,selected,prefix,camera});
     const parts=new Map();
     function part(view,entityId,subpart,title,markup,value,unit='') {
       const key=[view.id,entityId,subpart].join('.');
