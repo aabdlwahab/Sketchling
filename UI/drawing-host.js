@@ -55,9 +55,10 @@ function drawingContext(){
  if(unit?.drawing?.composition==='board@1'){
   return JSON.stringify({
    title:unit.title,answer:drawingTurn.answer,
-   subject:unit.drawing.subject,views:unit.drawing.views,
+   // A worked example is known by its input. Every frame of it would crowd out the rest.
+   subject:unit.drawing.subject,views:unit.drawing.views.map(({scene,...view})=>view),
    current:{mediaMs:Math.round(state.ms),step:state.step,cue:state.cue,values:state.values,
-     focus:state.board?.focus,marks:state.board?.marks,removed:state.board?.removed,notes:state.board?.notes}
+     space:activeDrawing.space(),focus:state.board?.focus,marks:state.board?.marks,removed:state.board?.removed,notes:state.board?.notes}
   }).slice(0,6000)
  }
  return JSON.stringify({answer:drawingTurn.answer,drawing:unit.drawing,
