@@ -103,7 +103,7 @@ The check finds geometry, timing and number problems. It cannot tell whether a d
 Before a Board lesson is shown, the teacher reads each claim again next to the original document. This covers topics, short lessons and follow-ups, with Codex and Qwen. Chapters are not covered.
 
 1. `Engine/src/board/facts.rs` splits the compiled board into claims: every spoken sentence, every sentence of the answer, table rows, labels and calculated numbers. It finds passages of the whole document for them, not only the part the teacher was given.
-2. The teacher judges the claims with `UI/fact-check.md`. A verdict needs a quote, and the engine looks the quote up in the document. A doubted claim gets a closer look, part by part. Before a part counts as wrong, one more question asks whether the quote really rules it out.
+2. The teacher judges the claims with `UI/fact-check.md`. A verdict needs a quote, and the engine looks the quote up in the document. A doubted claim gets a closer look, part by part. So does a claim that passed while the teacher noted an objection to it. Before a part counts as wrong, one more question asks whether the quote really rules it out.
 3. The teacher words wrong and unconfirmed sentences again. New words are read next to the document too, and only better ones are kept. The new board then goes through all the checks above.
 4. What is still wrong after two rounds comes off the board.
 

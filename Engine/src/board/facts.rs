@@ -289,7 +289,7 @@ impl Facts {
                     let doubted = match one["verdict"].as_str() {
                         Some("contradicted") => true,
                         // Nothing missing is reported for the first topic, so it need not wait.
-                        Some("supported") => real.is_none() && spoken(&c) && !self.source.opening,
+                        Some("supported") => (real.is_none() || reserved(&word(&one["shows"]))) && spoken(&c) && !self.source.opening,
                         Some("not_found") => spoken(&c) && !self.source.opening,
                         _ => false,
                     };
@@ -604,6 +604,11 @@ fn listed(claims: &[Claim]) -> String {
 /// document, so for those only a contradiction counts.
 fn spoken(c: &Claim) -> bool {
     c.id.starts_with("step") || c.id.starts_with("answer")
+}
+/// A quick look sometimes writes down an objection and passes the claim anyway.
+fn reserved(shows: &str) -> bool {
+    let shows = shows.to_lowercase();
+    ["however", "but the document", "but the passages", "stronger claim", "does not say", "do not say"].iter().any(|w| shows.contains(w))
 }
 /// Amounts the teacher chose. What follows from them is not in the document.
 fn made_up(unit: &Value) -> String {
@@ -1041,6 +1046,21 @@ mod tests {
         assert_eq!((&result["claims"], &result["missed"]), (&json!(6), &json!(0)));
         let fix = result["fix"]["text"].as_str().unwrap();
         assert!(fix.contains("The document says on page 1: Keep the Tern") && !fix.contains("Welcome aboard."));
+    }
+
+    #[test]
+    fn an_objection_is_looked_at_even_when_the_claim_passed() {
+        let row = "Quarry Landing | Plover | 410 | 9,900 | 97%";
+        let look = |shows: &str, opening: bool| {
+            let mut facts = facts(&[FERRY]);
+            facts.source.opening = opening;
+            let (unit, board) = said(&["Quarry Landing carries the most people."], "");
+            facts.start(&unit, board);
+            facts.answer(&[json!(json!({"step_1":{"quote":row,"shows":shows,"verdict":"supported"}}).to_string())]).len()
+        };
+        assert_eq!(look("It carried 9,900 people. However, two routes carried more.", false), 1);
+        assert_eq!(look("It carried 9,900 people, the most of all.", false), 0);
+        assert_eq!(look("It carried 9,900 people. However, two routes carried more.", true), 0);
     }
 
     #[test]
