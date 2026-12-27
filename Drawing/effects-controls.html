@@ -1,0 +1,58 @@
+<style>
+.fx-strip{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;justify-content:space-between;margin:12px 0;padding:9px 0;border-block:1px solid var(--border,light-dark(#e5e6ee,#414256));font-size:13px}
+.fx-strip button{display:inline-flex;align-items:center;gap:7px;font-weight:650;white-space:nowrap;min-height:32px}
+#fx-toggle{padding:0;letter-spacing:-.01em}
+#fx-toggle i{display:inline-flex;align-items:center;width:30px;height:18px;padding:3px;background:light-dark(#81859b,#666a83);border-radius:10px}
+#fx-toggle i:before{content:'';width:12px;height:12px;background:white;box-shadow:0 1px 3px #16163238;border-radius:50%}
+#fx-toggle[aria-pressed=true] i{background:#495df3;justify-content:end}
+#fx-previews{display:flex;gap:6px;align-items:center}
+#fx-previews button{font-size:12px;padding:5px 11px;border-radius:16px;background:light-dark(#eef0fe,#343951);color:light-dark(#3847af,#cbd1ff)}
+#fx-previews button:before{content:'';border:4px solid transparent;border-left:6px solid currentColor;border-right:0}
+#fx-previews button:enabled:hover{background:light-dark(#dfe4ff,#454e77)}
+#fx-previews button:disabled{cursor:default;opacity:.55}
+@media(max-width:390px){.fx-strip{gap:5px;font-size:12px}#fx-previews{gap:4px}#fx-previews button{font-size:11px;padding:5px 8px;gap:5px}#fx-toggle{gap:5px}}
+</style>
+<div class="fx-strip" role="group" aria-label="Drawing sounds">
+  <button type="button" id="fx-toggle" aria-pressed="true" title="Toggle drawing sounds independently of narration"><i aria-hidden="true"></i>Sound effects</button>
+  <div id="fx-previews" role="group" aria-label="Preview sounds while paused"></div>
+</div>
+<script>
+const fxToggle = document.getElementById('fx-toggle');
+const fxPreviews = document.getElementById('fx-previews');
+const fxLabels = {pencil:'Pencil', tap:'Tap', sweep:'Swoosh', landing:'Landing'};
+const fx = SketchlingEffects.create(effectBank, {
+  onError(message) { fxToggle.title = message; console.warn(message); }
+});
+let fxMedia;
+function updateSoundButtons() {
+  const muted = fxToggle.getAttribute('aria-pressed') !== 'true';
+  for (const b of fxPreviews.children) {
+    b.disabled = muted || !fxMedia.paused;
+    b.title = muted ? 'Enable sound effects to preview' : fxMedia.paused ? b.getAttribute('aria-label') : 'Pause to preview';
+  }
+}
+fxToggle.onclick = () => {
+  const mute = fxToggle.getAttribute('aria-pressed') === 'true';
+  fxToggle.setAttribute('aria-pressed', String(!mute));
+  fx.setMuted(mute);
+  if (!mute) fx.unlock();
+  updateSoundButtons();
+};
+function bindSounds(media, times, bindings) {
+  for (const type of ['play','pause','ended']) fxMedia?.removeEventListener(type, updateSoundButtons);
+  fxMedia = media;
+  const {cues, issues} = fx.bind(media, times, bindings);
+  if (issues.length) console.warn(issues);
+  fxPreviews.replaceChildren();
+  for (const sound of new Set(cues.map(c => c.sound))) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = fxLabels[sound];
+    b.setAttribute('aria-label', 'Preview ' + fxLabels[sound].toLowerCase() + ' sound');
+    b.onclick = () => fx.preview(sound);
+    fxPreviews.append(b);
+  }
+  for (const type of ['play','pause','ended']) media.addEventListener(type, updateSoundButtons);
+  updateSoundButtons();
+}
+</script>
