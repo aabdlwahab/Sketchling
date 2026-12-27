@@ -109,7 +109,7 @@ Thirteen short documents each have a factual test, so a pretty but wrong lesson 
 
 ## Record an example
 
-`python3 Drawing/record.py tank` narrates a bundled example again with a Mac voice and writes its word timings. It needs ffmpeg.
+`python3 Drawing/record.py tank` narrates a bundled example again with a Mac voice and writes its word timings. It needs ffmpeg. Every step is spoken on its own, because the voice restarts its clock inside a long text.
 
 ## Use the player
 
