@@ -82,3 +82,8 @@ footer{border-top:1px solid var(--rule);margin:10px 0 0;padding:9px 0 0}
   #explore{gap:4px}#sideControl{gap:5px;flex:1 0 100%}
   #side{flex:1}output{min-width:54px}#info{font-size:13px}
 }
+/* In the small panel only the picture shows. The panel has its own controls. */
+:host(.folded) :is(h1,nav,#illustrator,#explore,#catalog,#info,footer){display:none!important}
+:host(.folded) #stage{background:none;min-height:0}
+:host(.folded) #stage>svg{max-height:var(--drawing-height)}
+:host(.folded) #stage [data-part]{pointer-events:none}

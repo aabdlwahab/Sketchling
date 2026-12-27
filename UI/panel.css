@@ -1,0 +1,45 @@
+/* The page folded into the small panel beside highlighted text or a snip. */
+#tabSnip[hidden],#tab[hidden],#tabFoot[hidden],#tabActions[hidden]{display:none}
+html:has(.folded),body:has(.folded),main:has(.folded){height:auto;background:#fffef8}
+#app.folded{height:auto;max-height:min(720px,var(--room,720px));display:flex;flex-direction:column;background:#fffef8;box-shadow:none;cursor:pointer;overflow:hidden}
+.folded .top,.folded .paperhead,.folded #topics,.folded .chathead,.folded #suggestions,.folded .sender,.folded .links,.folded #cancel,.folded .oldlesson,.folded #attach,.folded #point,.folded #mic,.folded #selected,.folded #home{display:none!important}
+#tab{display:flex;align-items:center;gap:10px;padding:11px 12px 9px;flex:none;user-select:none;-webkit-user-select:none}
+#tab .face{width:42px;height:38px;flex:none}
+#tab .from{min-width:0;flex:1;line-height:1.3}
+#tabName{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tabState{font-size:12px;font-weight:600;color:#686c85}
+#tabState.read-state{color:#117668}
+#tabState.busy-state{animation:sketch-wait 1.6s ease-in-out infinite}
+#tabNote{padding:2px 16px 16px;font-size:14px;line-height:1.55;cursor:default}
+#tabNote p{margin:0 0 12px;overflow-wrap:anywhere}
+#tabSnip{display:block;flex:none;max-width:calc(100% - 32px);max-height:96px;margin:2px auto 8px 16px;border:1px solid #d3d6e6;border-radius:8px;background:white}
+.bubble .snip{display:block;max-width:100%;max-height:150px;margin:0 0 7px;border-radius:7px;background:white}
+.folded .work{display:flex;flex-direction:column;height:auto;min-height:0}
+.folded .paper{background:none;flex:none;height:auto;overflow:visible}
+.folded #viewport,.folded #drawing{position:static;display:block;padding:0;overflow:visible}
+.folded #drawing:has(.library-player){padding:0 10px}
+.folded .library-player{border:0;padding:0;background:none;border-radius:0;--drawing-height:330px}
+/* The words are there first, so the drawing comes in under them. */
+.folded .chat{display:contents}
+.folded .paper{order:2}.folded .respond{order:3;flex:none}
+.folded #history{order:1;flex:0 1 auto;min-height:74px;max-height:252px;padding:2px 16px 8px;cursor:auto;user-select:text;-webkit-user-select:text}
+.folded #history .bubble:first-child{display:none}
+.folded #history .bubble{margin:12px 0 10px auto;font-size:13.5px;padding:8px 12px}
+.folded #history>div:not(.bubble)+div:not(.bubble),.folded .drawing-now{margin-top:0}
+.folded .msg,.folded [dir=rtl] .msg{font-size:14.5px;line-height:1.55}
+.folded .msg.status{font-size:13px;margin-top:6px;animation:sketch-wait 1.6s ease-in-out infinite}
+.folded .drawing-now .msg.told{color:#292b48}
+.folded .respond{padding:10px 14px 12px;cursor:default}
+#tabActions{display:flex;gap:8px;margin-bottom:10px}
+#tabActions button{font-size:13px;padding:7px 12px;border-radius:9px}
+#tabHear .ic{width:14px;height:14px}
+#tabOpen{border:1px solid #d3d6e6;background:white}
+.folded .composer{flex-direction:row;align-items:center;padding:5px 6px 5px 10px;border-radius:12px;gap:6px}
+.folded #question{height:28px;font-size:14px;padding:3px 0}
+.folded .composer footer{flex:none}
+.folded #send{width:27px;height:27px}
+#tabFoot{border-top:1px solid var(--rule);padding:7px 16px 8px;font-size:12px;color:#686c85;flex:none;cursor:default}
+#tabFoot:has(#tabSent:empty){display:none}
+.folded #toast{font-size:12.5px;bottom:12px;max-width:92%}
+#app.opening>*{opacity:0}
+@media(prefers-reduced-motion:reduce){.folded .msg.status,#tabState.busy-state{animation:none}}

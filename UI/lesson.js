@@ -1,4 +1,4 @@
-const native=(action,data={})=>window.webkit.messageHandlers.sketchling.postMessage({action,data})
+const native=(action,data={})=>folded&&hold(action,data)||window.webkit.messageHandlers.sketchling.postMessage({action,data})
 const work=document.querySelector('.work')
 const languages=[
  ['مصري · شعبنهالي','Egyptian colloquial Arabic (مصري)','ar-EG'],
@@ -55,6 +55,7 @@ function homeNote(){
 }
 async function connect(login=false){
  loading=true;menus();$('connect').textContent=login?'Finish signing in through your browser…':'Checking your Codex account…'
+ await settings
  try{
   account=await native(login?'login':'account')
   models=[...(account.models||[]),QWEN];model=models.includes(model)?model:codexModel()
@@ -70,11 +71,11 @@ function profile(){
  $('login').onclick=()=>{closePanel();connect(!account.signedIn)}
 }
 $('account').onclick=profile
-$('model').onclick=()=>models.length?popup('model','Available models',models.map(m=>m===QWEN?QWEN+' · English':m),models.indexOf(model),i=>{model=models[i];if(model===QWEN)toEnglish('Qwen 4')}):profile()
+$('model').onclick=()=>models.length?popup('model','Available models',models.map(m=>m===QWEN?QWEN+' · English':m),models.indexOf(model),i=>{model=models[i];if(model===QWEN)toEnglish('Qwen 4');remember()}):profile()
 $('dialect').onclick=()=>popup('dialect','Language & dialect',languages.map(l=>l[0]),lang,i=>{
  const was=model
  if(!english(i)&&model===QWEN){if(!codexModel())return notice('Qwen 4 is English only for now. Sign in with ChatGPT to use '+languages[i][1]+'.',5200);model=codexModel()}
- lang=i;endCall()
+ lang=i;endCall();remember()
  if(was!==model)notice('Qwen 4 is English only for now, so the model is now '+model+'.',5200)
  else if(doc)notice('New answers will use '+languages[i][1]+'.')})
 $('narrator').onclick=()=>popup('narrator','Narration voice',['Codex voice','ElevenLabs · English',...cloned.voices.map(v=>v+' · cloned, on this Mac · English'),...(eleven.ready?['ElevenLabs settings…']:[])],reader(lang)?narrator===1?1:2+cloned.voices.indexOf(cloned.chosen):0,i=>{
@@ -83,7 +84,7 @@ $('narrator').onclick=()=>popup('narrator','Narration voice',['Codex voice','Ele
  narrator=Math.min(i,2);if(voice){cloned.chosen=voice;native('localWarm').catch(()=>{})}
  keepNarrator();if(i)toEnglish(voice||'ElevenLabs')
 })
-$('depth').onclick=()=>popup('depth','Explanation depth',levels,depth,i=>{depth=i;if(doc)notice('Depth changed for your next question.')})
+$('depth').onclick=()=>popup('depth','Explanation depth',levels,depth,i=>{depth=i;remember();if(doc)notice('Depth changed for your next question.')})
 $('mode').onclick=()=>popup('mode','Teaching mode',['Board · live unified canvas','Chapters · multi-scene player'],teachingMode==='board'?0:1,i=>{
  teachingMode=i===0?'board':'chapters'
  native('mode',{value:teachingMode}).catch(()=>{})
@@ -189,7 +190,7 @@ $('recent').onclick=$('library').onclick=library
 function showSource(index,quote=''){
  const p=clamp(Math.trunc(index),0,doc.pages.length-1),text=doc.pages[p]
  const at=quote?text.indexOf(quote):-1
- const pageLabel=doc.turns[0]?.unit?.source&&doc.pages.length===1?'Page '+safe(doc.turns[0].unit.source.page):'Page '+(p+1)+' of '+doc.pages.length
+ const pageLabel=doc.turns[0]?.unit?.source&&doc.pages.length===1?'Page '+safe(doc.turns[0].unit.source.page):pageName(p+1)+(doc.highlight?.own===p?'':' of '+(doc.pages.length-(doc.highlight?.own==null?0:1)))
  const html=at<0?safe(text):safe(text.slice(0,at))+'<mark>'+safe(quote)+'</mark>'+safe(text.slice(at+quote.length))
  panel('Source document','<strong dir="auto">'+safe(doc.name)+'</strong><div class="source-controls"><button id="before" class="bare">'+ic('left')+'</button>'+pageLabel+'<button id="after" class="bare">'+ic('right')+'</button></div><div class="excerpt" dir="auto">'+(doc.image?'<img id="photo" alt="Source image">':'')+html+'</div>')
  if(doc.image)$('photo').src=doc.image
@@ -199,6 +200,8 @@ function showSource(index,quote=''){
 }
 $('source').onclick=()=>{const l=lessonOf(shown),f=doc?.turns[shown]?.unit?.source||l?.scenes?.find(x=>x.source)?.source;showSource(f?f.page-1:0,f?.quote||'')}
 // The lesson canvas: Yonder's scene player, one lesson per turn.
+// Words that are only in the picture have a page of their own, after the document's.
+const pageName=n=>doc.highlight?.own===n-1?'Your snip':'Page '+n
 const lessonOf=i=>doc?.turns[i]?.lesson
 const wordsFor=i=>i===0?'eg':languages[i][2].startsWith('ar')?'ar':'en'
 const dirFor=i=>languages[i][2].startsWith('ar')?'rtl':'ltr'
@@ -314,6 +317,7 @@ function talk(){
  doc.turns.forEach((turn,i)=>{
   if(turn.question){
    const q=document.createElement('div');q.className='bubble';q.dir='auto';q.textContent=turn.question;hist.append(q)
+   if(i===0&&doc.image&&doc.highlight?.snip){const seen=document.createElement('img');seen.className='snip';seen.alt='The part you snipped';seen.src=doc.image;q.prepend(seen)}
   }
   if(turn.courseId){
    if(turn.course)hist.append(outlineFor(turn.course))
@@ -348,7 +352,7 @@ function talk(){
   addReferences(el,turn.background)
   const from=turn.unit?.source||turn.lesson?.scenes?.find(s=>s.source)?.source
   if(from){
-   const link=document.createElement('button');link.className='source';link.innerHTML=ic('book')+' Page '+safe(from.page)
+   const link=document.createElement('button');link.className='source';link.innerHTML=ic('book')+' '+safe(pageName(from.page))
    link.onclick=()=>showSource(from.page-1,from.quote);el.querySelector('.links').append(link)
   }
   hist.append(el)
@@ -356,13 +360,13 @@ function talk(){
  if(live){
   if(live.course?.topics&&!courseParts(live.course).length)hist.append(outlineFor(live.course))
   const el=document.createElement('div');el.className='drawing-now'
-  el.innerHTML='<div class="sender"><span class="face">'+art('badge')+'</span>Inky</div><p class="msg">'+safe(live.status)+'</p><button id="cancel">Stop</button>'
+  el.innerHTML='<div class="sender"><span class="face">'+art('badge')+'</span>Inky</div>'+(live.told?'<p class="msg told" dir="auto">'+safe(live.told)+'</p>':'')+'<p class="msg status">'+safe(live.status)+'</p><button id="cancel">Stop</button>'
   hist.append(el);$('cancel').onclick=live.abort
   askLookup(el)
   if(live.course&&courseParts(live.course).length)$('cancel').textContent='Stop preparing topics'
  }
  $('suggestions').replaceChildren()
- if(!live&&!doc.turns.some(t=>t.courseId)&&!doc.image&&needsPlan(doc.pages)){
+ if(!live&&!doc.turns.some(t=>t.courseId)&&!pictureOnly(doc)&&needsPlan(doc.pages)){
   const all=document.createElement('button')
   all.type='button';all.className='suggest';all.textContent='Explain the entire document'
   all.onclick=()=>submit(all.textContent,doc)
@@ -380,18 +384,31 @@ function talk(){
  if(!pendingLookup&&current?.courseId&&!doc.turns.slice(shown+1).some(t=>t.courseId!==current.courseId)){
   const outline=hist.querySelector('.topicList [aria-current]')?.closest('.outline')
   if(outline)hist.scrollTop+=outline.getBoundingClientRect().top-hist.getBoundingClientRect().top-10
- }else hist.scrollTop=hist.scrollHeight
+ }else hist.scrollTop=folded&&doc.turns.length<2&&!(live&&doc.turns.length)?0:hist.scrollHeight
 }
 function show(){
  $('home').hidden=true;work.hidden=false;menus();showTurn(lastLesson())
+}
+// A snip can have a whole document around it. A picture file has not.
+const pictureOnly=session=>!!session.image&&!session.highlight
+// The highlighted words as the teacher needs them, with a little text on
+// either side to tell apart words that appear more than once.
+function highlightOf(session){
+ const mark=session.highlight
+ if(!mark||mark.start==null)return mark
+ const page=session.pages[mark.page],end=mark.start+mark.length
+ // A picture without words of the document has only a place next to them.
+ if(mark.beside)return {...mark,around:page.slice(Math.max(0,mark.start-500),end+500)}
+ const around=page.slice(Math.max(0,mark.start-240),mark.start)+'[['+page.slice(mark.start,end).slice(0,600)+']]'+page.slice(end,end+240)
+ return {...mark,around}
 }
 async function submit(question,session=doc,{visual=false}={}){
  if(live?.course&&courseParts(live.course).length)live.abort()
  if(loading)return
  if(!model||(model!==QWEN&&!account.signedIn))return profile()
  if(!session)return
- const full=wholeDocument(question)
- if(full&&!session.image&&needsPlan(session.pages))return buildCourse(session,question)
+ const full=!(session.highlight&&!session.turns.length)&&wholeDocument(question)
+ if(full&&!pictureOnly(session)&&needsPlan(session.pages))return buildCourse(session,question)
  const job=++request,followUp=!full&&session.turns.length>0,language=lang,boardMode=teachingMode==='board' 
  const input={token:crypto.randomUUID(),name:session.name,pages:session.pages,language:languages[lang][1],depth:levels[depth],model,mode:teachingMode,question:question||'Teach this document.',followUp,visual}
  if(followUp){
@@ -401,12 +418,14 @@ async function submit(question,session=doc,{visual=false}={}){
   if(selected)input.selectedPart=selected
  }
  if(session.image)input.image=session.image
+ if(session.highlight)input.highlight=highlightOf(session)
+ if(folded)input.small=true
  const source=documentReading.index(session.pages)
  if(source){
   const turn=followUp?session.turns[shown]:null
   const topic=courseFor(turn)?.topics[turn.part]
   const page=turn?.unit?.source?.page||turn?.lesson?.scenes?.find(s=>s.source)?.source.page
-  Object.assign(input,documentReading.select(source,question,topic,page))
+  Object.assign(input,documentReading.select(source,question,topic,page,followUp?null:session.highlight))
  }
  loading=true;menus();endCall();SketchlingLesson.stopLessonVoice();pauseLesson()
  const abort=()=>{if(request!==job)return;request++;loading=false;live=null;menus();cancelLookup();native('stop',{job:'lookup'});native('stop',{job:'teach'});stopSketches();if(doc?.turns.length)showTurn(lastLesson());else home()}
@@ -421,9 +440,19 @@ async function submit(question,session=doc,{visual=false}={}){
   const background=await backgroundFor(input,()=>request===job)
   if(job!==request)return
   if(background){input.background=background;live.turn.background=background}
-  const reply=await native('teach',input)
+  if(session.highlight&&!followUp){
+   // Words first: they answer the question in seconds, the drawing takes longer.
+   const told=(await native('explain',input)).answer
+   if(job!==request)return
+   input.told=live.told=told;live.status='Drawing it…';talk()
+  }
+  const reply=await native('teach',input).catch(e=>{
+   if(!live?.told||job!==request)throw e
+   return {failed:err(e)}
+  })
   if(job!==request)return
-  const turn=Object.assign(live.turn,{answer:reply.answer||''})
+  const turn=Object.assign(live.turn,{answer:live.told||reply.answer||''})
+  if(reply.failed){replaceCanvas();notice('The drawing did not work this time. '+reply.failed,8000)}
   if(reply.unit){
    turn.unit=reply.unit
    if(reply.boardRequest)turn.boardRequest=reply.boardRequest
@@ -438,21 +467,23 @@ async function submit(question,session=doc,{visual=false}={}){
    if(reply.unit.drawing||doc.turns.length===1){
     shown=doc.turns.length-1
     showTurn(shown)
-    if(reply.unit.drawing)setTimeout(()=>speakBoard(turn,language),250)
+    if(folded)showFinished()
+    else if(reply.unit.drawing)setTimeout(()=>speakBoard(turn,language),250)
     else if(turn.answer)narrate(turn.answer,language)
-   }else{talk();if(turn.answer)narrate(turn.answer,language)}
+   }else{talk();if(turn.answer&&!folded)narrate(turn.answer,language)}
   }else if(reply.lesson){
    shown=doc.turns.length-1
    if(!block){showTurn(shown);setTimeout(()=>listenTo(chart.querySelector('.scene'),language),500)}else talk()
-  }else{talk();if(turn.answer)narrate(turn.answer,language)}
+  }else{talk();if(turn.answer&&!folded&&!reply.failed)narrate(turn.answer,language)}
   menus()
   if(activeCall)provideContext(activeCall)
   try{await native('save',doc)}catch(e){notice('Could not save this lesson. '+err(e),8000)}
  }catch(e){
   if(job!==request)return
   loading=false;live=null;menus()
+  if(folded&&!doc.turns.length)return foldedProblem(err(e))
   if(doc.turns.length)showTurn(lastLesson());else home()
-  errorPanel(err(e))
+  if(folded)notice(err(e),8000);else errorPanel(err(e))
  }
 }
 function receiveLesson(e){
@@ -473,6 +504,7 @@ $('point').onclick=()=>{if(activeDrawing)return notice(drawingTurn.unit.drawing?
 $('composer').onsubmit=e=>{e.preventDefault();const q=$('question').value.trim();if(q)submit(q);else $('question').focus()}
 $('question').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('composer').requestSubmit()}}
 window.nativeEvent=e=>{
+ if(e.panel){receivePanel(e.panel);return}
  if(e.voice){if(!SketchlingLesson.receiveLessonVoice(e))receiveVoice(e);return}
  if(e.lesson){receiveLesson(e);return}
  if(e.sketch){receiveSketch(e);return}
@@ -483,7 +515,16 @@ window.nativeEvent=e=>{
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&loading&&$('cancel'))$('cancel').click()},true)
 $('veil').addEventListener('pointerdown',e=>{if(e.target===$('veil')&&$('cancel'))$('cancel').click()})
-menus();prepare();connect()
+// The language, model and depth stay as they were last chosen.
+function remember(){native('settings',{lang,model,depth}).catch(()=>{})}
+const settings=native('settings').then(saved=>{
+ if(languages[saved.lang])lang=saved.lang
+ if(levels[saved.depth])depth=saved.depth
+ if(saved.model&&!model&&(saved.model!==QWEN||english(lang)))model=saved.model
+ menus()
+}).catch(()=>{})
+menus();prepare()
+if(folded)foldUp();else connect()
 native('mode').then(m=>{if(m==='board'||m==='chapters'){teachingMode=m;menus()}}).catch(()=>{})
 native('elevenStatus').then(s=>{eleven=s;if(s.ready&&s.chosen)narrator=1;menus()}).catch(()=>{})
 native('localStatus').then(s=>{cloned=s;if(s.voices.includes(s.chosen))narrator=2;menus()}).catch(()=>{})

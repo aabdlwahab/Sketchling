@@ -53,6 +53,47 @@ if CommandLine.arguments.contains("--check-drawing") {
     let unit=(try? object(FileHandle.standardInput.readDataToEndOfFile())) ?? [:]
     print(String(decoding:(try? json(Board.look(at:unit))) ?? Data("[]".utf8),as:UTF8.self));exit(0)
 }
+// What Inky reads around the highlight of a running app, for Tests/highlight.sh.
+if let i=CommandLine.arguments.firstIndex(of:"--read-highlight"),let pid=CommandLine.arguments.dropFirst(i+1).first.flatMap({pid_t($0)}) {
+    do {
+        guard let app=NSRunningApplication(processIdentifier:pid) else {throw Problem("No such app.")}
+        print(String(decoding:try json(PageReader(app).read()),as:UTF8.self));exit(0)
+    } catch {print(error.localizedDescription);exit(1)}
+}
+/// The first window of a test app, and a box in it: x,y,width,height from its top left.
+func testSnip(_ pid:pid_t,_ part:String) throws -> (window:Screenshot.Window,box:CGRect) {
+    let numbers=part.split(separator:",").compactMap {Double($0)}
+    guard let window=Screenshot.windows().first(where:{$0.pid==pid}),numbers.count==4 || part=="all" else {throw Problem("No such window.")}
+    return (window,part=="all" ? window.frame:CGRect(x:window.frame.minX+numbers[0],y:window.frame.minY+numbers[1],width:numbers[2],height:numbers[3]))
+}
+/// Taken from that window alone, so nothing else on the screen gets into a test.
+/// The test app can also draw the picture itself, for when the screen is locked.
+func testPictures(_ window:Screenshot.Window,_ box:CGRect) async throws -> (part:CGImage,all:CGImage) {
+    guard let file=ProcessInfo.processInfo.environment["SKETCHLING_TEST_PICTURE"] else {
+        return try await (Screenshot.window(window.id,part:box),Screenshot.window(window.id))
+    }
+    guard let all=NSImage(contentsOfFile:file)?.cgImage(forProposedRect:nil,context:nil,hints:nil) else {throw Problem("No picture.")}
+    let scale=Double(all.width)/window.frame.width
+    let cut=box.offsetBy(dx:-window.frame.minX,dy:-window.frame.minY).applying(CGAffineTransform(scaleX:scale,y:scale))
+    guard let part=all.cropping(to:cut) else {throw Problem("Not in the window.")}
+    return (part,all)
+}
+// What Inky reads around a part of a window, for Tests/snip.sh.
+if let i=CommandLine.arguments.firstIndex(of:"--read-snip"),CommandLine.arguments.count>i+2,let pid=pid_t(CommandLine.arguments[i+1]) {
+    let part=CommandLine.arguments[i+2],done=DispatchSemaphore(value:0)
+    Task.detached {
+        do {
+            let (window,box)=try testSnip(pid,part)
+            let (picture,all)=try await testPictures(window,box),began=Date()
+            var found=try SnipReader(box:box,window:window,picture:picture,surroundings:all).read()
+            if CommandLine.arguments.count>i+3,let image=found["image"] as? String,let data=Data(base64Encoded:String(image.dropFirst(23))) {try data.write(to:URL(fileURLWithPath:CommandLine.arguments[i+3]))}
+            found["image"]="\(picture.width)x\(picture.height)"
+            found["seconds"]=Date().timeIntervalSince(began)
+            print(String(decoding:try json(found),as:UTF8.self));exit(0)
+        } catch {print(error.localizedDescription);exit(1)}
+    }
+    done.wait()
+}
 if CommandLine.arguments.contains("--verify-board-qwen") {
     do {try verifyBoardQwen();exit(0)} catch {print(error.localizedDescription);exit(1)}
 }
@@ -73,6 +114,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
     private let imports=DispatchQueue(label:"app.sketchling.import",qos:.userInitiated)
     private let speech=AVSpeechSynthesizer()
     var testing=false
+    /// Set while the page is in the small panel: height, drag, close, expand, allow.
+    var panel:((String,Object)->Void)?
+    var onReady:(()->Void)?
     func stop() {for job in jobs.values {job.cancel("Cancelled.")};speech.stopSpeaking(at:.immediate)}
     func webView(_ webView:WKWebView, decidePolicyFor navigationAction:WKNavigationAction, decisionHandler:@escaping(WKNavigationActionPolicy)->Void){
         decisionHandler(navigationAction.request.url?.standardizedFileURL == Bundle.main.url(forResource:"index",withExtension:"html")?.standardizedFileURL ? .allow:.cancel)
@@ -109,15 +153,32 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
         case "openReference":
             guard let url=OnlineLookup.link(body) else {replyHandler(nil,"Invalid source.");return}
             replyHandler(testing || NSWorkspace.shared.open(url),nil)
-        case "account","login","teach","voice":
-            let key=command=="login" ? "account":command
+        case "panel":
+            panel?(body["do"] as? String ?? "",body)
+            replyHandler(true,nil)
+        case "settings":
+            // What a lesson last used, so the panel teaches the same way.
+            if let lang=body["lang"] as? Int,let model=body["model"] as? String,let depth=body["depth"] as? Int {
+                if !testing {UserDefaults.standard.set(["lang":lang,"model":model,"depth":depth] as Object,forKey:"lessonSettings")}
+                replyHandler(true,nil);return
+            }
+            if testing {replyHandler([:],nil);return}
+            if let saved=UserDefaults.standard.dictionary(forKey:"lessonSettings") {replyHandler(saved,nil);return}
+            storage.async {
+                let library=try? Library(),newest=(try? library?.list())?.first?["id"] as? String
+                let lesson=newest.flatMap {try? library?.load($0)} ?? [:]
+                let found=lesson.filter {["lang","model","depth"].contains($0.key)}
+                DispatchQueue.main.async {replyHandler(found,nil)}
+            }
+        case "account","login","teach","explain","voice":
+            let key=command=="login" ? "account":command=="explain" ? "teach":command
             jobs[key]?.cancel("Cancelled.")
-            if command=="teach",body["model"] as? String==Qwen.name {
+            if key=="teach",body["model"] as? String==Qwen.name {
                 let qwen=Qwen(),token=body["token"] as? String ?? "",boardMode=body["mode"] as? String=="board" || body["plan"] as? Bool == true
                 jobs[key]=qwen
                 DispatchQueue.global(qos:.userInitiated).async {
                     defer {qwen.finish()}
-                    let result=Result {boardMode ? try qwen.teachBoard(body) : try qwen.teach(body){lesson in
+                    let result=Result {command=="explain" ? try qwen.explain(body) : boardMode ? try qwen.teachBoard(body) : try qwen.teach(body){lesson in
                         DispatchQueue.main.async {if self.jobs[key] === qwen {self.emit(["lesson":lesson,"token":token])}}
                     }}
                     DispatchQueue.main.async {
@@ -139,6 +200,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
                     try rpc.start(seconds:command=="account" ? 35:900)
                     let output:Object
                     switch command {
+                    case "explain":output=try rpc.explain(body)
                     case "teach":
                         let token=body["token"] as? String ?? "",boardMode=body["mode"] as? String=="board" || body["plan"] as? Bool == true
                         output=boardMode ? try rpc.teachBoard(body) : try rpc.teach(body){lesson in
@@ -296,6 +358,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
             }
         case "ready":
             if testing {runSmokeTest()}
+            onReady?();onReady=nil
             replyHandler(true,nil)
         default:replyHandler(nil,"Unknown action.")
         }
@@ -323,30 +386,23 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
 }
 
 final class App: NSObject,NSApplicationDelegate,NSWindowDelegate {
-    var window:NSWindow!
-    let bridge=Bridge()
+    private let testing=CommandLine.arguments.contains("--test-window")
+    private var windows:[(window:NSWindow,surface:Surface)]=[]
+    private lazy var anywhere=Anywhere(self)
+    private static let frameName="SketchlingWindow"
+
     func applicationDidFinishLaunching(_ notification:Notification){
-        bridge.testing=CommandLine.arguments.contains("--test-window")
-        let config=WKWebViewConfiguration()
-        config.websiteDataStore = .nonPersistent()
-        config.mediaTypesRequiringUserActionForPlayback=[]
-        // A hidden or background window must not pause a voice call or a lesson.
-        config.preferences.inactiveSchedulingPolicy = .none
-        config.userContentController.addScriptMessageHandler(bridge, contentWorld:.page,name:"sketchling")
-        let web=WKWebView(frame:.zero, configuration:config)
-        bridge.web=web
-        web.navigationDelegate=bridge;web.uiDelegate=bridge
-        let screen=NSScreen.main?.visibleFrame.size ?? NSSize(width:1280,height:900)
-        let size=NSSize(width:min(1240,screen.width-50),height:min(825,screen.height-48))
-        window=NSWindow(contentRect:NSRect(origin:.zero,size:size),styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],backing:.buffered,defer:false)
-        window.title=Library.app
-        window.titleVisibility = .hidden
-        window.titlebarAppearsTransparent=true
-        window.minSize=NSSize(width:820,height:565)
-        window.contentView=web
-        window.delegate=self
-        window.center()
-        if !bridge.testing {window.setFrameAutosaveName("SketchlingWindow")}
+        let event=NSAppleEventManager.shared().currentAppleEvent
+        let atLogin=event?.eventID==kAEOpenApplication && event?.paramDescriptor(forKeyword:keyAEPropData)?.enumCodeValue==keyAELaunchedAsLogInItem
+        menus()
+        if testing {return startTest()}
+        anywhere.start()
+        // macOS prepares its text recognition the first time an app uses it,
+        // which can take a minute. The first snip should not wait for that.
+        DispatchQueue.global(qos:.utility).asyncAfter(deadline:.now()+3) {Reader.prepare()}
+        if atLogin {NSApp.setActivationPolicy(.accessory)} else {show()}
+    }
+    private func menus(){
         let menubar=NSMenu(),item=NSMenuItem(),edit=NSMenuItem(),file=NSMenuItem()
         menubar.addItem(item);menubar.addItem(file);menubar.addItem(edit)
         let appMenu=NSMenu(),editMenu=NSMenu(title:"Edit"),fileMenu=NSMenu(title:"File")
@@ -362,27 +418,124 @@ final class App: NSObject,NSApplicationDelegate,NSWindowDelegate {
             editMenu.addItem(withTitle:name,action:Selector(selector),keyEquivalent:key)
         }
         NSApp.mainMenu=menubar
-        guard let url=Bundle.main.url(forResource:"index",withExtension:"html") else {fatalError("Missing interface resources.")}
-        web.loadFileURL(url,allowingReadAccessTo:url.deletingLastPathComponent())
-        if bridge.testing {
-            if ProcessInfo.processInfo.environment["SKETCHLING_TEST_VISIBLE"] != nil {window.orderFrontRegardless()} else {window.orderBack(nil)}
-            DispatchQueue.main.asyncAfter(deadline:.now()+(Double(ProcessInfo.processInfo.environment["SKETCHLING_TEST_SECONDS"] ?? "") ?? 210)){print("Window test timed out.");self.bridge.stop();exit(2)}
-        } else {window.makeKeyAndOrderFront(nil);NSApp.activate(ignoringOtherApps:true)}
-        alignButtons()
     }
-    func alignButtons(){
+    /// The full window. Its page is a new one, or the one the panel had.
+    private func window(for surface:Surface)->NSWindow {
+        let screen=NSScreen.main?.visibleFrame.size ?? NSSize(width:1280,height:900)
+        let size=NSSize(width:min(1240,screen.width-50),height:min(825,screen.height-48))
+        let window=NSWindow(contentRect:NSRect(origin:.zero,size:size),styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],backing:.buffered,defer:false)
+        window.isReleasedWhenClosed=false
+        window.title=Library.app
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent=true
+        window.backgroundColor=NSColor(red:1,green:0.996,blue:0.973,alpha:1)
+        window.minSize=NSSize(width:820,height:565)
+        window.contentView=surface.web
+        window.delegate=self
+        window.center()
+        windows.append((window,surface))
+        return window
+    }
+    private func front(_ window:NSWindow){
+        NSApp.setActivationPolicy(.regular)
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps:true)
+        alignButtons(window)
+    }
+    /// Brings the app forward, with a new window when none is open.
+    @discardableResult func show()->Surface {
+        if let open=windows.last(where:{$0.window.isKeyWindow}) ?? windows.last {
+            if open.window.isMiniaturized {open.window.deminiaturize(nil)}
+            front(open.window)
+            return open.surface
+        }
+        let surface=Surface(),window=window(for:surface)
+        window.setFrameAutosaveName(Self.frameName)
+        front(window)
+        return surface
+    }
+    /// Turns the small panel into a window. Windows with a lesson stay open;
+    /// one that only shows the start page makes room.
+    func adopt(_ surface:Surface,from start:NSRect){
+        let others=windows,window=window(for:surface)
+        window.setFrameUsingName(Self.frameName)
+        let goal=window.frame
+        window.setFrame(start,display:false)
+        front(window)
+        window.setFrame(goal,display:true,animate:!NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
+        alignButtons(window)
+        if others.isEmpty {window.setFrameAutosaveName(Self.frameName)}
+        for other in others {
+            other.surface.web.callAsyncJavaScript("return untouched()",arguments:[:],in:nil,in:.page){result in
+                if case .success(let value)=result,value as? Bool==true {other.window.close()}
+            }
+        }
+    }
+    private func alignButtons(_ window:NSWindow){
         for (i,kind) in [NSWindow.ButtonType.closeButton,.miniaturizeButton,.zoomButton].enumerated(){
             guard let button=window.standardWindowButton(kind),let host=button.superview else {continue}
             let y=host.isFlipped ? 23.0 : host.bounds.height-37
             button.setFrameOrigin(NSPoint(x:18+i*20,y:Int(y)))
         }
     }
-    func windowDidResize(_ notification:Notification){alignButtons()}
-    @objc func newDocument(){bridge.emit(["command":"new"])}
-    @objc func openDocument(){bridge.emit(["command":"open"])}
-    @objc func showLibrary(){bridge.emit(["command":"library"])}
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool {true}
-    func applicationWillTerminate(_ notification:Notification){bridge.stop()}
+    func windowDidResize(_ notification:Notification){if let window=notification.object as? NSWindow {alignButtons(window)}}
+    func windowWillClose(_ notification:Notification){
+        guard let i=windows.firstIndex(where:{$0.window===notification.object as? NSWindow}) else {return}
+        let closed=windows.remove(at:i)
+        closed.surface.close()
+        // Inky stays in the menu bar, ready for a highlight, without a Dock icon.
+        if windows.isEmpty,!testing {NSApp.setActivationPolicy(.accessory)}
+    }
+    private func command(_ name:String){
+        let isNew=windows.isEmpty,surface=show()
+        if isNew {surface.bridge.onReady={surface.bridge.emit(["command":name])}} else {surface.bridge.emit(["command":name])}
+    }
+    @objc func newDocument(){command("new")}
+    @objc func openDocument(){command("open")}
+    @objc func showLibrary(){command("library")}
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender:NSApplication)->Bool {testing && !anywhere.testing}
+    func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows:Bool)->Bool {show();return false}
+    func applicationWillTerminate(_ notification:Notification){
+        anywhere.close()
+        for open in windows {open.surface.bridge.stop()}
+    }
+
+    private func startTest(){
+        let environment=ProcessInfo.processInfo.environment
+        let seconds=Double(environment["SKETCHLING_TEST_SECONDS"] ?? "") ?? 210
+        anywhere.testing=true
+        if let part=environment["SKETCHLING_TEST_DRAG"] {
+            // The shortcut's own path: the sheet, a box drawn on it, and a real picture of the screen.
+            anywhere.snipScreen()
+            DispatchQueue.main.asyncAfter(deadline:.now()+0.3) {
+                guard let board=self.anywhere.overlay?.boards.first,let sheet=board.window,
+                      let box=(try? testSnip(pid_t(environment["SKETCHLING_TEST_READ"] ?? "") ?? 0,part))?.box else {print("No sheet or window.");exit(1)}
+                let top=board.bounds.height
+                for (kind,x,y) in [(NSEvent.EventType.leftMouseDown,box.minX,box.minY),(.leftMouseDragged,box.maxX,box.maxY),(.leftMouseUp,box.maxX,box.maxY)] {
+                    guard let event=NSEvent.mouseEvent(with:kind,location:NSPoint(x:x,y:top-y),modifierFlags:[],timestamp:0,windowNumber:sheet.windowNumber,context:nil,eventNumber:0,clickCount:1,pressure:1) else {exit(1)}
+                    switch kind {case .leftMouseDown:board.mouseDown(with:event);case .leftMouseDragged:board.mouseDragged(with:event);default:board.mouseUp(with:event)}
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline:.now()+seconds){print("Snip test timed out.");exit(1)}
+            return
+        }
+        if let app=environment["SKETCHLING_TEST_READ"].flatMap({pid_t($0)}).flatMap({NSRunningApplication(processIdentifier:$0)}) {
+            // The whole way: read that app's highlight, or a snip of its window, and explain it in a real panel.
+            if let part=environment["SKETCHLING_TEST_SNIP"] {
+                guard let (window,box)=try? testSnip(app.processIdentifier,part) else {print("No such window.");exit(1)}
+                Task {
+                    do {anywhere.explain(box,in:window,taken:try await testPictures(window,box))}
+                    catch {print(error.localizedDescription);exit(1)}
+                }
+            } else {anywhere.explain(app)}
+            DispatchQueue.main.asyncAfter(deadline:.now()+seconds){print("Panel test timed out.");exit(1)}
+            return
+        }
+        let surface=Surface(testing:true),window=window(for:surface)
+        if environment["SKETCHLING_TEST_VISIBLE"] != nil {window.orderFrontRegardless()} else {window.orderBack(nil)}
+        alignButtons(window)
+        DispatchQueue.main.asyncAfter(deadline:.now()+seconds){print("Window test timed out.");surface.bridge.stop();exit(1)}
+    }
 }
 let application=NSApplication.shared
 let delegate=App()

@@ -214,7 +214,7 @@ async function speakBoard(turn,language=turn?.lang??lang){
 }
 function showDrawing(turn,autoplay=false){
  SketchlingLesson.stopLessonVoice();stopEleven();stopSketches()
- const root=document.createElement('div');root.className='library-player'
+ const root=document.createElement('div');root.className='library-player'+(folded?' folded':'')
  replaceCanvas(root);chart.scrollTop=0
  const id=turn.exampleId, sample=SketchlingExamples.examples[id]
  const isBoard=turn.unit?.drawing?.composition==='board@1'

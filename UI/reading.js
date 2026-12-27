@@ -85,7 +85,7 @@ const documentReading=(()=>{
  }
  // Prefer the planner's section, plus distinctive words in the question
  // and goal. Explicit page references override the current topic.
- function select(source,question,topic,shownPage){
+ function select(source,question,topic,shownPage,mark){
   const query=(question||'').toLowerCase()
   const context=[topic?.question,topic?.goal].filter(Boolean).join(' ').toLowerCase()
   const references=text=>new Set([...text.matchAll(/(?:\bpage|\bp\.|صفحة)\s*(\d+)/giu)].map(m=>Number(m[1])-1))
@@ -108,6 +108,9 @@ const documentReading=(()=>{
    if(span&&part.i>=span[0]&&part.i<=span[1])row.score+=4
    if(part.p===shownPage-1)row.score+=1
    if(pages.has(part.p))row.score+=1000
+   // The passage the reader highlighted is always in, with its neighbors.
+   if(mark?.start!=null&&part.p===mark.page&&part.start<mark.start+mark.length&&part.end>mark.start)row.score+=5000
+   if(mark?.own===part.p)row.score+=4000
    if(topic?.intro&&(part.i===0||part.i===ranked.length-1))row.score+=500
   }
   ranked.sort((a,b)=>b.score-a.score)
