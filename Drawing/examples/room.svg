@@ -1,0 +1,136 @@
+<svg id="canvas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 314" role="img" aria-labelledby="scene-desc">
+<title id="scene-desc">One cat could be on the sofa or under the table.</title>
+<defs>
+<!-- Adapted from a Sketchling Qwen drawing. One shared cat, two possible placements. -->
+<g id="cat-curl">
+    <ellipse cx="0" cy="0" rx="28" ry="18" fill="#FF6047"/>
+    <ellipse cx="0" cy="0" rx="26" ry="16" fill="#FF8060"/>
+    <ellipse cx="-18" cy="-8" rx="12" ry="10" fill="#FF6047"/>
+    <ellipse cx="-18" cy="-8" rx="10" ry="8" fill="#FF8060"/>
+    <polygon points="-26,-16 -22,-26 -18,-16" fill="#FF6047"/>
+    <polygon points="-25,-16 -22,-24 -19,-16" fill="#FFB0A0"/>
+    <polygon points="-14,-16 -10,-26 -6,-16" fill="#FF6047"/>
+    <polygon points="-13,-16 -10,-24 -7,-16" fill="#FFB0A0"/>
+    <path d="M-22,-8 Q-20,-6 -18,-8" stroke="#191B40" stroke-width="1.5" fill="none"/>
+    <path d="M-16,-8 Q-14,-6 -12,-8" stroke="#191B40" stroke-width="1.5" fill="none"/>
+    <ellipse cx="-17" cy="-5" rx="1.5" ry="1" fill="#FF6047"/>
+    <path d="M24,0 Q32,-8 28,-16 Q24,-22 16,-18 Q10,-14 14,-8" stroke="#FF6047" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M-4,-14 Q0,-10 4,-14" stroke="#E04030" stroke-width="1.5" fill="none"/>
+    <path d="M4,-14 Q8,-10 12,-14" stroke="#E04030" stroke-width="1.5" fill="none"/>
+    <path d="M-2,12 Q2,16 6,12" stroke="#E04030" stroke-width="1.5" fill="none"/>
+    <ellipse cx="-20" cy="4" rx="5" ry="3" fill="#FF8060"/>
+    <ellipse cx="-10" cy="6" rx="4" ry="3" fill="#FF8060"/>
+  </g>
+<g id="sofa">
+    <rect x="-50" y="-30" width="100" height="30" rx="8" fill="#4FB286"/>
+    <rect x="-46" y="-27" width="92" height="24" rx="6" fill="#5DC496"/>
+    <rect x="-55" y="0" width="110" height="25" rx="6" fill="#4FB286"/>
+    <rect x="-50" y="3" width="100" height="18" rx="4" fill="#5DC496"/>
+    <rect x="-60" y="-20" width="14" height="45" rx="7" fill="#3D9A70"/>
+    <rect x="46" y="-20" width="14" height="45" rx="7" fill="#3D9A70"/>
+    <rect x="-52" y="25" width="6" height="8" rx="2" fill="#3D9A70"/>
+    <rect x="46" y="25" width="6" height="8" rx="2" fill="#3D9A70"/>
+    <line x1="-15" y1="5" x2="-15" y2="19" stroke="#4FB286" stroke-width="1.5"/>
+    <line x1="15" y1="5" x2="15" y2="19" stroke="#4FB286" stroke-width="1.5"/>
+  </g>
+<g id="table">
+    <rect x="-45" y="-5" width="90" height="8" rx="3" fill="#C4956A"/>
+    <rect x="-42" y="-3" width="84" height="4" rx="2" fill="#D4A87A"/>
+    <rect x="-38" y="3" width="6" height="35" rx="2" fill="#A07850"/>
+    <rect x="32" y="3" width="6" height="35" rx="2" fill="#A07850"/>
+  </g>
+<g id="cat">
+  <use href="#cat-curl"/>
+  <path d="M-22 -4l-10 -3m10 5h-9m18 -2 6 -2m-6 4h6" stroke="#aa422f" stroke-width=".8" stroke-linecap="round"/>
+  <path d="M-29 -5q1 11 14 9M-20 8q-6 -2 -1 -4m9 5q-6 -1 -2 -5" fill="none" stroke="#e65c42" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M-20 -5q1 2 2 1t2 0" fill="none" stroke="#a34234" stroke-width=".75" stroke-linecap="round"/>
+</g>
+<g id="star"><path d="M0 -12Q1 -1 10 0Q1 1 0 12Q-1 1 -10 0Q-1 -1 0 -12Z"/></g>
+<mask id="paperCat" mask-type="alpha" maskUnits="userSpaceOnUse" x="-36" y="-30" width="72" height="52"><use href="#cat"/></mask>
+<g id="sleep" fill="none" stroke="#191b40" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M0 0h6l-6 6h6m3 -17h9l-9 9h9"/></g>
+<pattern id="wall" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r="1" fill="#e1caa2" opacity=".4"/></pattern>
+</defs>
+<path fill="#fff9eb" d="M0 0h640v245H0z"/><path fill="url(#wall)" d="M0 0h640v245H0z"/>
+<path fill="#f8eacf" d="M0 245h640v69H0z"/>
+<path d="M0 236H640M0 245H640" stroke="#ecdbb9" stroke-width="2"/>
+<path d="M0 272h640M0 303h640M22 245l-29 27m190 -27 -19 27m314 -27 18 27m70 0 30 31M65 272l-31 31" stroke="#eddbb9" stroke-width="1.4"/>
+<ellipse cx="323" cy="278" rx="261" ry="27" fill="#f6c66a"/>
+<ellipse cx="323" cy="276" rx="262" ry="26" fill="#ffda87"/>
+<ellipse cx="323" cy="276" rx="246" ry="20" fill="none" stroke="#fff0bd" stroke-width="2" stroke-dasharray="6 4"/>
+<!-- Small framed landscape and wall pendant -->
+<g transform="translate(320 71) rotate(-4)">
+  <path d="M-29 -17 0 -44 29 -17" fill="none" stroke="#caa27a" stroke-width="2"/>
+  <circle cy="-43" r="3" fill="#8d6142"/>
+  <rect x="-43" y="-28" width="86" height="65" rx="4" fill="#efddbb"/>
+  <rect x="-43" y="-32" width="86" height="65" rx="4" fill="#c69063"/>
+  <rect x="-39" y="-28" width="78" height="57" rx="2" fill="#fffef5"/>
+  <rect x="-33" y="-22" width="66" height="45" fill="#ced9ff"/>
+  <circle cx="14" cy="-9" r="8" fill="#fff2a7"/>
+  <path d="M-33 5Q-14 -9 4 8L33 22V23H-33Z" fill="#7184ed"/><path d="M-33 21Q-7 15 8 7T33 2V23H-33Z" fill="#465ec6"/>
+  <path d="M-22 -11q3 -2 6 2 2 -4 6 -3" stroke="#fff" stroke-width="1.7" fill="none"/>
+</g>
+<g transform="translate(47 0)">
+  <path d="M0 0V90" fill="none" stroke="#8d7161" stroke-width="3"/>
+  <path d="M-25 126l-19 82H48l-24 -82Z" fill="#ffe59c" opacity=".24"/>
+  <circle cy="128" r="10" fill="#ffd561"/><rect x="-8" y="84" width="16" height="16" rx="4" fill="#ad7150"/>
+  <path d="M-29 127 -14 96Q-13 93 -9 93H9Q13 93 14 96L29 127Z" fill="#ffc453"/>
+  <path d="M-17 123 -9 99" stroke="#ffe59a" stroke-linecap="round" stroke-width="5"/>
+  <path d="M-29 127H29" fill="none" stroke="#df8b40" stroke-linecap="round" stroke-width="4"/>
+</g>
+<!-- Furniture remains fixed for all five cues. -->
+<ellipse cx="161" cy="269" rx="113" ry="8" fill="#ae7d3b" opacity=".2"/>
+<use href="#sofa" transform="translate(161 206) scale(1.86)"/>
+<g transform="translate(94 181) rotate(-12)">
+  <rect x="-15" y="-18" width="31" height="37" rx="6" fill="#f9be4c"/>
+  <path d="M-12 -10q13 5 23 -2M-11 8q13 5 23 -2" stroke="#ffe894" stroke-width="3" fill="none"/>
+</g>
+<path d="M84 215H237" stroke="#82d5ae" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="479" cy="269" rx="99" ry="8" fill="#ae7d3b" opacity=".18"/>
+<use href="#table" transform="translate(479 185) scale(2.17)"/>
+<g transform="translate(413 173)">
+  <rect x="-15" y="-9" width="57" height="10" rx="3" fill="#495df3"/><path d="M-14 -4H33" stroke="#fffaf3" stroke-width="4"/>
+  <rect x="-9" y="-19" width="45" height="10" rx="3" fill="#ff7756"/><path d="M-4 -14H35" stroke="#fffaf3" stroke-width="4"/>
+</g>
+<g transform="translate(552 174) scale(.76 .55)">
+  <g fill="none" stroke="#358365" stroke-width="2.4" stroke-linecap="round">
+    <path d="M2 -16 Q3 -42 -10 -59 M1 -19Q5 -48 19 -51M0 -14Q-1 -29 -19 -36"/>
+  </g>
+  <path d="M-4 -44Q-27 -48 -21 -72Q-4 -71 -4 -44M6 -34Q7 -63 33 -60Q30 -37 6 -34" fill="#4fb286"/>
+  <path d="M-6 -25Q-25 -23 -34 -42Q-11 -47 -6 -25M4 -24Q10 -40 28 -31Q18 -18 4 -24" fill="#72c7a3"/>
+  <path d="M-18 -25H18L14 -4Q13 0 8 0H-8Q-13 0 -14 -4Z" fill="#697df0"/>
+  <rect x="-20" y="-30" width="40" height="8" rx="3" fill="#495df3"/>
+  <path d="M-10 -18l1 10" stroke="#b2bdff" stroke-linecap="round" stroke-width="3"/>
+</g>
+<g id="halo" fill="#ffde61" opacity="0"><ellipse cx="479" cy="230" rx="65" ry="40" opacity=".3"/><use href="#star" transform="translate(426 222) scale(.9)" fill="#ffa432"/><use href="#star" transform="translate(531 236) scale(.65)" fill="#ff8549"/><use href="#star" transform="translate(511 205) scale(.7)" fill="#fbac35"/></g>
+<rect id="sofaCatUnder" transform="translate(161 182) scale(1.38)" mask="url(#paperCat)" x="-36" y="-30" width="72" height="52" fill="#fffef5"/>
+<g id="sofaCat" transform="translate(161 182) scale(1.38)">
+  <ellipse cx="0" cy="16" rx="31" ry="3" fill="#347e64" opacity=".5"/><use href="#cat"/>
+</g>
+<rect id="tableCatUnder" transform="translate(479 242) scale(1.38)" mask="url(#paperCat)" x="-36" y="-30" width="72" height="52" fill="#fffef5"/>
+<g id="tableCat" transform="translate(479 242) scale(1.38)">
+  <ellipse cx="0" cy="16" rx="31" ry="3" fill="#946239" opacity=".35"/><use href="#cat"/>
+</g>
+<use id="snooze" href="#sleep" transform="translate(431 211) rotate(-10)" opacity="0"/>
+<g fill="#191b40" text-anchor="middle" font-size="21" font-weight="720">
+  <g id="left" transform="translate(161 61)">
+    <text y="65">On the sofa</text>
+    <g class="dial"><circle r="35" fill="#fffef5" stroke="#e4def1" stroke-width="6"/>
+    <circle class="arc" r="35" stroke="#495df3" stroke-width="6" fill="none" transform="rotate(-90)" pathLength="100"/>
+    <text class="number" y="8" font-size="24" font-weight="800">?</text></g>
+  </g>
+  <g id="right" transform="translate(479 61)">
+    <text y="65">Under the table</text>
+    <g class="dial"><circle r="35" fill="#fffef5" stroke="#e4def1" stroke-width="6"/>
+    <circle class="arc" r="35" stroke="#495df3" stroke-width="6" fill="none" transform="rotate(-90)" pathLength="100"/>
+    <text class="number" y="8" font-size="24" font-weight="800">?</text></g>
+  </g>
+</g>
+<g id="found" transform="translate(479 61)" opacity="0">
+  <circle r="35" fill="#257f60"/><path d="M-15 0 -5 10 16 -12" stroke="#fffef5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+</g>
+<g id="look" opacity="0">
+  <circle r="30" fill="#fffef5" stroke="#191b40" stroke-width="4"/>
+  <path d="M22 22 45 45" stroke="#191b40" stroke-width="10" stroke-linecap="round"/>
+  <path d="M-19 0Q0 -23 19 0Q0 23 -19 0Z" fill="#dfe4ff" stroke="#495df3" stroke-width="2.6"/><circle r="7" fill="#191b40"/><circle cx="3" cy="-3" r="2" fill="white"/>
+</g>
+</svg>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; media-src blob:; base-uri 'none'; form-action 'none'">
+<title>Sketchling · Drawing library</title>
+<!--license-->
+<style>
+@font-face{font-family:Fig;src:url(data:font/woff2;base64,@@font@@) format('woff2');font-weight:100 900}
+body{margin:0;background:radial-gradient(#d7d8e0 1px,transparent 1.2px) 0 0/22px 22px,#f4f4fa;color:#191b40;font:600 15px Fig,system-ui,sans-serif}
+main{width:min(100% - 32px,960px);margin:0 auto 32px}
+header{display:flex;align-items:center;gap:15px;padding:22px 5px 16px}
+header svg{display:block;width:139px}
+header span{font-weight:650;font-size:15px;color:#595e7b;padding-left:15px;border-left:1px solid #bec0d3}
+#player{border-radius:24px;padding:22px clamp(14px,3vw,36px);background:#fffef6;border:1px solid #e3e2d9;box-shadow:0 8px 36px #191b4009}
+@media(max-width:550px){main{width:calc(100% - 16px)}header{padding:14px 8px}header svg{width:112px}header span{font-size:13px}#player{padding:12px}}
+</style>
+</head>
+<body>
+<main>
+<header><div aria-label="Sketchling"><!--brand--></div><span>Drawing library</span></header>
+<div id="player"></div>
+</main>
+<script>
+/* library */
+let player;
+function openExample(id){
+  player?.destroy();
+  player=SketchlingPlayer.mount(document.getElementById('player'),SketchlingExamples.examples[id],
+    SketchlingExamples,{id,download:true,onExample:key=>{location.hash=key}});
+}
+function openLinkedExample(){
+  const id=location.hash.slice(1);
+  openExample(Object.hasOwn(SketchlingExamples.examples,id)?id:'area');
+}
+window.addEventListener('hashchange',openLinkedExample);
+openLinkedExample();
+</script>
+</body></html>

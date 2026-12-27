@@ -1,0 +1,461 @@
+// Shared by the browser export and the WKWebView. All positions are in media time.
+const SketchlingPlayer = (() => {
+  'use strict';
+  let serial = 0;
+  const icons = {
+    play:'M7 4.5 20 12 7 19.5Z', pause:'M7 5h3v14H7ZM14 5h3v14h-3Z',
+    next:'M6 5l9 7-9 7ZM18 5v14', prev:'M18 5l-9 7 9 7ZM6 5v14',
+    save:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+    sound:'M3 10v4m4-7v10m5-14v18m5-14v10m4-7v4'
+  };
+  const icon=name=>`<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="${['play','pause'].includes(name)?'currentColor':'none'}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
+  const clock=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
+
+  // For an author-supplied drawing without recorded speech, expose the same
+  // small media interface that the effects player consumes.
+  class MotionClock extends EventTarget {
+    paused=true; readyState=4; origin=0; position=0; rate=1;
+    constructor(seconds){super();this.duration=seconds;}
+    get currentTime(){
+      return this.paused?this.position:Math.min(this.duration,this.position+(performance.now()-this.origin)*this.rate/1000);
+    }
+    set currentTime(t){
+      this.emit('seeking');this.position=t;this.origin=performance.now();this.emit('seeked');
+    }
+    get playbackRate(){return this.rate}
+    set playbackRate(rate){
+      this.position=this.currentTime;this.origin=performance.now();this.rate=rate;this.emit('ratechange');
+    }
+    emit(type){this.dispatchEvent(new Event(type))}
+    async play(){this.origin=performance.now();this.paused=false;this.emit('playing')}
+    pause(){this.position=this.currentTime;this.paused=true;this.emit('pause')}
+  }
+  function mount(root,example,resources,options={}) {
+    const {unit,track,audio,title}=example;
+    const plan=SketchlingDrawing.prepare(unit,track);
+    const prefix='drawing'+(++serial);
+    const {bank,room,art,css,examples}=resources;
+    const shadow=root.shadowRoot||root.attachShadow({mode:'open'});
+    const $=id=>shadow.getElementById(id);
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    shadow.innerHTML=`<style>${css}</style>
+      <section>
+        <nav aria-label="Drawing examples"></nav>
+        <h1 dir="auto"></h1>
+        <div id="stage"></div>
+        <div id="illustrator" hidden>
+          <div id="artPreview" hidden></div>
+          <div><span id="brief" dir="auto"></span>
+          <button id="illustrate">Draw with Qwen</button>
+          <button id="keepArt" hidden>Use in lesson</button>
+          <button id="discardArt" hidden>Discard</button></div>
+        </div>
+        <div id="explore">
+          <label id="sideControl">Side <input id="side" type="range"><output id="length" for="side"></output></label>
+          <button id="back">Return to lesson</button>
+          <button id="browse" hidden aria-expanded="false" aria-controls="catalog">Asset library</button>
+          <button id="save" title="Save the current frame as SVG">${icon('save')} Save SVG</button>
+        </div>
+        <div id="catalog" hidden></div>
+        <div id="info" role="status"></div>
+        <footer>
+          <div id="speech"><span aria-hidden="true" id="inky"></span><div id="caption" dir="auto"></div></div>
+          <div id="controls">
+            <button id="play"></button>
+            <button id="prev" aria-label="Previous step" title="Previous step">${icon('prev')}</button>
+            <button id="next" aria-label="Next step" title="Next step">${icon('next')}</button>
+            <input id="seek" type="range" min="0" step="1" aria-label="Lesson position">
+            <span id="time"></span>
+            <select id="speed" aria-label="Playback speed">
+              <option value=".75">0.75×</option><option selected value="1">1×</option>
+              <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+            </select>
+            <button id="effects" aria-pressed="true" aria-label="Sound effects" title="Sound effects">${icon('sound')} <span>Effects</span></button>
+          </div>
+          <p role="alert" hidden id="error"></p>
+        </footer>
+      </section>`;
+    const stage=$('stage'),nav=shadow.querySelector('nav');
+    shadow.querySelector('h1').textContent=title;
+    nav.hidden=!options.onExample;
+    if(options.onExample)for(const [key,sample] of Object.entries(examples)){
+      const button=document.createElement('button');
+      button.textContent=sample.label;button.dataset.example=key;
+      button.setAttribute('aria-pressed',key===options.id);
+      button.onclick=()=>{if(key!==options.id)options.onExample(key)};
+      nav.append(button);
+    }
+    // On a narrow window the row scrolls, so bring the open example into view.
+    const open=nav.querySelector('[aria-pressed=true]');
+    if(open)requestAnimationFrame(()=>{nav.scrollLeft=open.offsetLeft-nav.offsetLeft-(nav.clientWidth-open.offsetWidth)/2});
+    const source=unit.source;
+    if(!unit.drawing){
+      stage.innerHTML='<article dir="auto"><strong></strong><h2></h2><p></p></article>';
+      stage.querySelector('strong').textContent=unit.answer;
+      if(source){
+        const {page,text,quote}=source;
+        const index=text.indexOf(quote),mark=document.createElement('mark');
+        mark.textContent=quote;
+        stage.querySelector('h2').textContent='Source · Page '+page;
+        stage.querySelector('p').append(text.slice(0,index),mark,text.slice(index+quote.length));
+      } else {
+        stage.querySelector('h2').hidden=true;
+        stage.querySelector('p').hidden=true;
+      }
+    }
+    const fail=message=>{ $('error').hidden=false;$('error').textContent=message };
+    let artwork=options.artwork;
+    const picture=Object.values(plan.views).find(v=>v.kind==='picture@1');
+    $('browse').hidden=!picture&&!Object.values(plan.views).some(v=>v.kind==='assembly@1');
+    $('browse').onclick=()=>{
+      const list=$('catalog');
+      if(!list.hasChildNodes())SketchlingAssets.browse(list);
+      list.hidden=!list.hidden;
+      $('browse').setAttribute('aria-expanded',String(!list.hidden));
+      if(!list.hidden){pause();list.scrollIntoView({block:'nearest'})}
+    };
+    const missing=picture&&SketchlingAssets.missing(picture);
+    if(missing&&!artwork&&options.onIllustrate){
+      const brief=SketchlingAssets.description(missing,picture);
+      $('illustrator').hidden=false;
+      $('brief').textContent=brief;
+      const action=$('illustrate'),preview=$('artPreview');
+      let candidate;
+      function review(result){
+        preview.innerHTML=result?SketchlingAssets.preview(result):'';
+        candidate=result;
+        preview.hidden=$('keepArt').hidden=$('discardArt').hidden=!result;
+        action.textContent=result?'Redraw with Qwen':'Draw with Qwen';
+      }
+      action.title='Send only this object description to your Qwen server';
+      action.onclick=async()=>{
+        pause();review();
+        action.disabled=true;action.textContent='Drawing…';clearFail();
+        try{
+          const result=await options.onIllustrate(brief);
+          if(disposed)return;
+          action.disabled=false;review(result);
+        }catch(e){
+          if(disposed)return;
+          action.disabled=false;action.textContent='Retry with Qwen';
+          fail(e.message||'Could not draw this object. The lesson is still available.');
+        }
+      };
+      $('discardArt').onclick=()=>review();
+      $('keepArt').onclick=()=>{
+        if(!candidate)return;
+        artwork=candidate;review();
+        $('illustrator').hidden=true;
+        render(true);
+        options.onKeep?.(brief,artwork);
+      };
+    }
+    const clearFail=()=>{ $('error').hidden=true;$('error').textContent='' };
+    const toBlobUrl=(data,mime='audio/mpeg')=>{
+      if(!data)return null;
+      if(typeof data==='string'&&data.startsWith('blob:'))return data;
+      if(data instanceof Blob)return URL.createObjectURL(data);
+      return URL.createObjectURL(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:mime}));
+    };
+    if(options.dir)$('caption').dir=options.dir;
+    let activePlan=plan,statusOverride='';
+    let url=toBlobUrl(audio,example.mime||'audio/mpeg');
+    let ownsUrl=!!url&&!(typeof audio==='string'&&audio.startsWith('blob:'));
+    let hasAudio=!!url;
+    let media=hasAudio?new Audio(url):new MotionClock(activePlan.ms/1000);
+    const effects=unit.drawing?.effects||[];
+    const fx=effects.length?SketchlingEffects.create(bank,{onError:fail}):null;
+    fx?.bind(media,activePlan.times,effects);
+    $('effects').hidden=!fx;
+    const playback=options.playback;
+    if(playback){
+      if(playback.speed)$('speed').value=playback.speed;
+      media.playbackRate=Number($('speed').value)||1;
+      if(playback.muted){$('effects').setAttribute('aria-pressed','false');fx?.setMuted(true)}
+    }
+    $('controls').hidden=!hasAudio&&!activePlan.events.length&&!(activePlan.isBoard&&activePlan.words.length);
+    const side=!activePlan.isBoard?activePlan.nodes.s:null;
+    $('sideControl').hidden=!side;
+    if(side)Object.assign($('side'),{min:side.range[0],max:side.range[1],step:side.initial/100});
+    // Board exploration sliders for derived-formula inputs.
+    const boardInputs=activePlan.isBoard?Object.values(activePlan.nodes).filter(n=>n.kind==='input'&&n.explore).slice(0,3):[];
+    const boardSliders=new Map();
+    for(const inp of boardInputs){
+      const lbl=document.createElement('label');lbl.className='board-slider';
+      const title=document.createElement('span');title.textContent=inp.label;
+      const range=document.createElement('input');range.type='range';
+      range.min=inp.range[0];range.max=inp.range[1];range.step=inp.step||((inp.range[1]-inp.range[0])/100);
+      range.value=inp.initial;range.setAttribute('aria-label',inp.label);
+      const out=document.createElement('output');
+      out.textContent=Number(inp.initial.toPrecision(5))+(inp.unit?' '+inp.unit:'');
+      lbl.append(title,range,out);
+      $('explore').insertBefore(lbl,$('back'));
+      boardSliders.set(inp.id,{range,out,node:inp});
+    }
+    $('save').hidden=!options.download||!unit.drawing;
+    $('info').hidden=!unit.drawing;
+    let steps=[];
+    let words=[];
+    let raf=0,ms=0,frame,lastKey,prevWord=-2,prevStep=-1,lastPose,selected='',overrides={},disposed=false,liveVoice=false;
+
+    function rebuildTimeline(){
+      $('seek').max=activePlan.ms;
+      if(activePlan.isBoard&&activePlan.stepTimes?.length){
+        steps=[...new Set([0,...activePlan.stepTimes.map(s=>s.start),activePlan.ms])].sort((a,b)=>a-b);
+      } else {
+        steps=[0,...new Set(Object.values(activePlan.times).flatMap(t=>[t.start,t.stop]).filter(t=>t>0)),activePlan.ms];
+      }
+      $('caption').replaceChildren();
+      prevWord=-2;prevStep=-1;
+      if(activePlan.isBoard&&activePlan.stepTimes?.length>1){
+        // Group words per step so only the active step's sentence sits in the footer.
+        words=new Array(activePlan.words.length);
+        activePlan.stepTimes.forEach((st,si)=>{
+          const wrap=document.createElement('span');wrap.className='step-line';wrap.dataset.step=si;
+          wrap.dir='auto';
+          if(si>0)wrap.hidden=true;
+          if(activePlan.stepTimes.length>1){
+            const badge=document.createElement('em');badge.className='step-num';
+            badge.textContent=(si+1)+'/'+activePlan.stepTimes.length;
+            wrap.append(badge,' ');
+          }
+          for(let i=st.fromWord;i<=st.toWord;i++){
+            const [t,word]=activePlan.words[i];
+            const b=document.createElement('button');b.textContent=word;
+            b.onclick=()=>seek(t);
+            wrap.append(b,document.createTextNode(' '));
+            words[i]=b;
+          }
+          $('caption').append(wrap);
+        });
+      } else {
+        words=activePlan.words.map(([t,word],i)=>{
+          const b=document.createElement('button');b.textContent=word;
+          b.onclick=()=>seek(t);
+          $('caption').append(b,document.createTextNode(' '));
+          if(i&&!activePlan.events.length && /[.?!]$/.test(activePlan.words[i-1][1]))steps.splice(-1,0,t);
+          return b;
+        });
+      }
+      if(!words.length)$('caption').textContent=unit.answer;
+      $('speech').hidden=!words.length&&!unit.drawing;
+    }
+    rebuildTimeline();
+
+    function pose(){
+      const next=liveVoice?'draw':ms>=activePlan.ms?'aha':media.paused?'listen':'draw';
+      if(next!==lastPose){$('inky').innerHTML=art[next];lastPose=next}
+    }
+    function status(){
+      const verb=liveVoice?'Live':media.paused?(ms>=activePlan.ms?'Replay':'Play'):'Pause';
+      $('play').innerHTML=icon(liveVoice||!media.paused?'pause':'play')+'<span>'+verb+'</span>';
+      $('play').setAttribute('aria-label',verb);
+      pose();
+    }
+    function hasOverrides(){return Object.keys(overrides).length>0}
+    function render(force=false){
+      const state=SketchlingDrawing.stateAt(activePlan,ms,overrides,reduced.matches);
+      const compact=stage.clientWidth<480;
+      const sendSig=state.board?.sends?.length?state.board.sends.map(s=>s.id+':'+s.progress.toFixed(2)).join(','):'';
+      const ovSig=hasOverrides()?JSON.stringify(overrides):'';
+      // Only rebuild SVG during motion, a discrete change, resize or exploration.
+      const motion=state.board?JSON.stringify([state.board.draw,state.values]):'';
+      const key=[state.cue,state.progress,sendSig,compact,selected,ovSig,motion].join('|');
+      if(force||key!==lastKey){
+        frame=SketchlingViews.render(activePlan,state,{room,artwork,compact,selected,prefix});
+        if(frame.svg){
+          const focus=shadow.activeElement?.dataset?.part;
+          stage.innerHTML=frame.svg;
+          if(focus)stage.querySelector(`[data-part="${CSS.escape(focus)}"]`)?.focus({preventScroll:true});
+        }
+        lastKey=key;
+      }else{
+        // Preserve the exact playhead for a click on an otherwise unchanged frame.
+        frame.state=state;
+      }
+      if(side){
+        $('side').value=state.values.s;
+        $('length').textContent=Number(state.values.s.toPrecision(5))+' '+side.unit;
+      }
+      for(const [id,{range,out,node}] of boardSliders){
+        const val=state.values[id];
+        if(Number.isFinite(val)){
+          range.value=val;
+          out.textContent=Number(val.toPrecision(5))+(node.unit?' '+node.unit:'');
+        }
+      }
+      if(activePlan.isBoard&&activePlan.stepTimes?.length>1){
+        const curStep=state.step??0;
+        if(curStep!==prevStep){
+          $('caption').querySelectorAll('.step-line').forEach((el,si)=>{el.hidden=si!==curStep});
+          prevStep=curStep;
+        }
+      }
+      if(prevWord!==state.word){
+        if(words[prevWord])words[prevWord].removeAttribute('aria-current');
+        if(words[state.word])words[state.word].setAttribute('aria-current','true');
+        prevWord=state.word;
+      }
+      $('seek').value=ms;$('time').textContent=clock(ms)+' / '+clock(activePlan.ms);
+      $('seek').setAttribute('aria-valuetext',$('time').textContent);
+      $('prev').disabled=ms<=0;$('next').disabled=ms>=activePlan.ms;
+      $('back').hidden=!selected&&!hasOverrides();
+      $('explore').hidden=!side&&!boardSliders.size&&$('save').hidden&&$('back').hidden;
+      if(unit.drawing){
+        const label=frame.parts.get(selected)?.label;
+        const info=statusOverride||label||(overrides.s!=null&&activePlan.nodes.A?`Area · ${Number(state.values.A.toPrecision(6))} ${activePlan.nodes.A.unit}`:
+          hasOverrides()?'Adjust sliders to explore, or return to the lesson.':
+          side?'Drag the side length or select a part to explore.':
+          boardSliders.size?'Drag a slider or select any part of the board to explore.':'Select a part of the drawing to inspect it.');
+        if($('info').textContent!==info)$('info').textContent=info;
+      }
+      pose();
+    }
+    function clear(){
+      if(selected||hasOverrides())options.onSelect?.(null);
+      selected='';overrides={};
+    }
+    // WebKit can fire ended after seeking a paused recording to its last
+    // frame, including when restoring a saved position. Only playing advances.
+    let advancing=false
+    function pause(){
+      advancing=false
+      cancelAnimationFrame(raf);
+      media.pause();status();
+    }
+    function seek(t){
+      if(liveVoice)options.onStopVoice?.();
+      pause();clear();
+      ms=Math.max(0,Math.min(activePlan.ms,t));
+      media.currentTime=ms/1000;render();status();
+    }
+    function finish(){if(disposed||!advancing)return;pause();ms=activePlan.ms;render();status();options.onEnded?.()}
+    function tick(){
+      if(disposed||media.paused)return;
+      ms=Math.min(activePlan.ms,media.currentTime*1000);
+      fx?.advance();
+      if(ms>=activePlan.ms&&!hasAudio)return finish();
+      render();raf=requestAnimationFrame(tick);
+    }
+    async function play(){
+      if(liveVoice){options.onStopVoice?.();return}
+      if(!hasAudio&&options.onNeedAudio){
+        const started=await options.onNeedAudio();
+        if(started)return;
+      }
+      if(ms>=activePlan.ms)seek(0);
+      clear();render();
+      options.onPlay?.();
+      if($('effects').getAttribute('aria-pressed')==='true')fx?.unlock();
+      try{
+        advancing=true;
+        await media.play();
+        if(disposed||media.paused)return;
+        cancelAnimationFrame(raf);status();tick();options.onPlaying?.();
+      }catch(e){
+        if(!disposed&&e.name!=='AbortError')fail('Playback unavailable. Use the timeline to step through the lesson.');
+      }
+    }
+    function select(key){
+      const part=SketchlingViews.pick(frame,key);
+      if(!part)return;
+      pause();
+      if(part.subpart.startsWith('sample-'))overrides={s:part.value};
+      selected=key;render(true);
+      options.onSelect?.(SketchlingViews.pick(frame,key));
+    }
+    function bindMediaEvents(el){
+      el.addEventListener('ended',finish);
+      el.addEventListener('pause',status);
+    }
+    function unbindMediaEvents(el){
+      el.removeEventListener('ended',finish);
+      el.removeEventListener('pause',status);
+    }
+    function setAudio(audioData,newTrack,mime='audio/mpeg',autoPlay=false){
+      if(disposed)return;
+      pause();clearFail();statusOverride='';
+      unbindMediaEvents(media);
+      if(url){media.removeAttribute('src');media.load();if(ownsUrl)URL.revokeObjectURL(url);url=null;ownsUrl=false;}
+      activePlan=SketchlingDrawing.prepare(unit,newTrack);
+      url=toBlobUrl(audioData,mime);
+      ownsUrl=!!url&&!(typeof audioData==='string'&&audioData.startsWith('blob:'));
+      hasAudio=!!url;
+      media=hasAudio?new Audio(url):new MotionClock(activePlan.ms/1000);
+      media.playbackRate=Number($('speed').value)||1;
+      bindMediaEvents(media);
+      fx?.bind(media,activePlan.times,effects);
+      $('controls').hidden=false;
+      rebuildTimeline();
+      ms=0;lastKey='';render(true);status();
+      if(autoPlay)play();
+    }
+    stage.addEventListener('click',e=>select(e.target.closest('[data-part]')?.dataset.part));
+    stage.addEventListener('keydown',e=>{
+      if((e.key==='Enter'||e.key===' ')&&e.target.dataset.part){
+        e.preventDefault();select(e.target.dataset.part);
+      }
+    });
+    $('side').oninput=e=>{
+      pause();selected='';overrides={s:Number(e.target.value)};render();
+      options.onSelect?.({drawingId:unit.drawing.id,entityId:'s',value:overrides.s,unit:side.unit,
+        mediaMs:ms,cueId:frame.state.cue,label:'Side · '+$('length').textContent+' · '+$('info').textContent});
+    };
+    for(const [id,{range,out,node}] of boardSliders){
+      range.oninput=e=>{
+        pause();selected='';overrides={...overrides,[id]:Number(e.target.value)};render();
+        options.onSelect?.({drawingId:unit.drawing.id,entityId:id,value:overrides[id],unit:node.unit||'',
+          mediaMs:ms,cueId:frame.state.cue,label:`${node.label} · ${out.textContent}`});
+      };
+    }
+    $('back').onclick=()=>{clear();render()};
+    $('seek').oninput=e=>seek(Number(e.target.value));
+    $('play').onclick=()=>liveVoice?options.onStopVoice?.():media.paused?play():pause();
+    $('prev').onclick=()=>seek(steps.findLast(t=>t<ms)??0);
+    $('next').onclick=()=>seek(steps.find(t=>t>ms)??activePlan.ms);
+    $('speed').onchange=e=>{media.playbackRate=Number(e.target.value);if(playback)playback.speed=e.target.value};
+    $('effects').onclick=()=>{
+      const wasOn=$('effects').getAttribute('aria-pressed')==='true';
+      $('effects').setAttribute('aria-pressed',!wasOn);fx.setMuted(wasOn);
+      if(playback)playback.muted=wasOn;
+      if(!wasOn&&!media.paused)fx.unlock();
+    };
+    $('save').onclick=()=>{
+      pause();
+      if(options.onSave)return options.onSave(SketchlingViews.snapshot(frame));
+      const link=document.createElement('a');
+      link.href=URL.createObjectURL(new Blob([SketchlingViews.snapshot(frame)],{type:'image/svg+xml'}));
+      link.download='Sketchling-'+unit.drawing.id+'.svg';link.click();
+      setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+    };
+    const resize=()=>render(true);
+    const observer=new ResizeObserver(()=>{if(!disposed)render()});
+    observer.observe(stage);reduced.addEventListener('change',resize);
+    bindMediaEvents(media);
+    render();status();
+    return {
+      pause,play,seek,select,setAudio,
+      playing:()=>!disposed&&!media.paused,
+      hasAudio:()=>hasAudio,
+      plan:()=>activePlan,
+      setStatus(text){statusOverride=text||'';if(text)$('info').textContent=text;else render(true)},
+      enterLiveVoice(){pause();liveVoice=true;clearFail();status()},
+      leaveLiveVoice(){liveVoice=false;statusOverride='';render(true);status()},
+      spokenWord(stepIdx,wordIdx){
+        if(disposed)return;
+        const hit=activePlan.words.find(w=>w[2]===stepIdx&&w[3]===wordIdx);
+        if(hit){ms=hit[0];render();}
+      },
+      clearSelection(){clear();render()},
+      state:()=>frame.state,snapshot:()=>SketchlingViews.snapshot(frame),
+      destroy(){
+        disposed=true;pause();observer.disconnect();reduced.removeEventListener('change',resize);
+        unbindMediaEvents(media);
+        fx?.dispose();
+        if(url){media.removeAttribute('src');media.load();if(ownsUrl)URL.revokeObjectURL(url)}
+        shadow.replaceChildren();
+      }
+    };
+  }
+  return {mount};
+})();
