@@ -1,0 +1,18 @@
+# Builds
+/Sketchling.app/
+/Engine/target/
+/Previous/
+/*.zip
+.DS_Store
+__pycache__/
+
+# Addresses and settings of this Mac, see local.env.example
+/local.env
+
+# Written by Tests/test.sh
+/Tests/*.js.png
+
+# Tests that hold lessons made from private documents
+/Tests/chapters.js
+/Tests/rtcdiag.js
+/Tests/user-doc.json
