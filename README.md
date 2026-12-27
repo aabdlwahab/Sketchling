@@ -30,6 +30,15 @@ Ask more in the panel, or click it to open the full lesson. Closing the window l
 - The page, and the picture you snipped, go to the teacher you picked, and the panel says which. Nothing is saved until you open it in the app.
 - When the page or file could not be read, the panel says what Inky did read: the window's words, or only your highlight or snip.
 
+### Look for a picture on the web
+
+When Inky does not know what a snipped photo, artwork or object is, it asks whether to look for it on the web. You can also ask for a search yourself. Inky then says what the picture is and shows the pages it is on.
+
+- It needs your own [Google Cloud Vision](https://cloud.google.com/vision/docs/detecting-web) key. Paste it under **Online references**. It is kept in the Keychain.
+- Inky asks before every search. Only a small copy of the picture goes to Google, never the page, its name or your question.
+- Google's first 1,000 searches a month are free. Inky counts the ones it makes on this Mac, and after 1,000 it shows the price before you agree to more.
+- Draw the box right along the picture's edges. A box that cuts into a lesser known picture often finds nothing.
+
 macOS ties these permissions to the app's signature. Run `./make-certificate.sh` once and later builds keep it.
 
 ## Teachers and voices
@@ -40,7 +49,7 @@ macOS ties these permissions to the app's signature. Run `./make-certificate.sh`
 | Qwen 4 | Your own server, at the address in `local.env` |
 | Voice | Codex voice, ElevenLabs with your own key (kept in the Keychain), or a local voice program in `~/.local/share/phonon` |
 
-The document goes to the teacher you pick. Looking things up online is off until you turn it on.
+The document goes to the teacher you pick. Looking things up online is off until you turn it on, and a picture is searched for only after you say yes.
 
 ## Where things are
 
@@ -65,6 +74,8 @@ for name in drawing assets reading walkthrough lookup snip; do bash Tests/test.s
 `bash Tests/highlight.sh` reads highlights from a web page, a text file and a PDF. `bash Tests/panel.sh <page.html> "<words>" [panel-open-window]` runs the real panel; both need a terminal that is allowed under Accessibility. The words must be inside an element with `data-pick`.
 
 `bash Tests/snip-words.sh` checks the snipping sheet and how words are found again, without any permission. `bash Tests/snip.sh` checks what is read around a snip, and `bash Tests/snip-drag.sh` does the whole way with a real picture of the screen. Those two need the permissions and an unlocked screen.
+
+`bash Tests/picture.sh` checks picture search against a stand-in for Google that fails when anything but the small picture is sent. It needs no key and no network.
 
 `board-window`, `panel-window`, `snip-drag` and `Tests/evaluate-boards.cjs` call the real teachers. The [drawing guide](Drawing/README.md#build-and-check) has the rest.
 

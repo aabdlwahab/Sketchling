@@ -100,18 +100,24 @@ html,body,main,#app{width:100%;height:100%;max-width:none;margin:0}
 .lookup.enabled,.lookup:hover{color:#3546bf;background:#edf0ff}
 .chathead .lookup{font-size:12px;white-space:nowrap;flex:none}
 #lookupModes{display:grid;gap:8px;margin-block:18px}
-#lookupModes button{display:grid;text-align:start;gap:4px;white-space:normal;padding:13px 14px;border-radius:12px;border:1px solid #d8dae8}
+#lookupModes button{display:grid;justify-content:start;text-align:start;gap:4px;white-space:normal;padding:13px 14px;border-radius:12px;border:1px solid #d8dae8}
 #lookupModes button[aria-pressed=true]{background:#eef0ff;border-color:#495df3;color:#3546bf}
-#lookupModes small,.askLookup small,#referenceList small{display:block;font-size:13px;line-height:1.4;color:#646989}
+#lookupModes small,.askLookup small,#referenceList small,#foundList small{display:block;font-size:13px;line-height:1.4;color:#646989}
 .askLookup{background:#f4f5ff;border-radius:12px;padding:12px;line-height:1.45;margin-top:8px;font-size:14px;overflow-wrap:anywhere}
 .askLookup small{margin:6px 0 10px}
-.askLookup button,#referenceList button{font-size:13px;padding:7px 12px}
-#referenceList{max-height:52vh;overflow:auto}
-#referenceList article{border-top:1px solid #e0e3ef;padding:12px 4px}
-#referenceList strong{display:block;margin:6px 0}
+.askLookup button,#referenceList button,#foundList button{font-size:13px;padding:7px 12px}
+#referenceList,#foundList{max-height:52vh;overflow:auto}
+#foundList article,#referenceList article{border-top:1px solid #e0e3ef;padding:12px 4px}
+#foundList strong,#referenceList strong{display:block;margin:6px 0}
 #referenceList p{font-size:14px;line-height:1.55}
-#referenceList button{background:#eef0ff;color:#3546bf}
+#foundList button,#referenceList button{background:#eef0ff;color:#3546bf}
 @media(max-width:1100px){.chathead{gap:4px;padding:0 10px}.chathead #chatSymbol{display:none}.chathead .lookup{padding:6px 4px}}
 #referenceList details{font-size:13px;margin:10px 0;color:#41466b}
 #referenceList summary{color:#3546bf;cursor:pointer}
 #referenceList details p{max-height:24vh;overflow:auto;padding-inline-end:8px}
+.askPicture{margin:12px 0 4px}.askPicture button{margin-inline-end:7px}
+.foundOn{display:flex;flex-wrap:wrap;align-items:center;gap:5px 6px;font-size:13px;color:#646989;margin-top:8px}
+.foundOn .source{margin:0}
+.pictureSettings{border-top:1px solid #e0e3ef;margin-top:16px;padding-top:14px}
+.pictureSettings .sub{margin:6px 0 10px}
+.pictureSettings button{font-size:13px;padding:9px 13px}.pictureSettings #googleRemove{border:1px solid #d8dae8;margin-inline-start:7px}

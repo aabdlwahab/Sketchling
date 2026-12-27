@@ -89,10 +89,13 @@ function showActions(){
  $('tabHear').hidden=!turn
  $('tabHear').disabled=hearing
  const playing=!!activeDrawing?.playing()
+ $('tabFind').hidden=!canFindPicture()
  $('tabHear').innerHTML=ic(playing?'pause':'play')+(hearing?'Getting the voice…':playing?'Pause':'Hear it')
 }
 $('composer').insertAdjacentHTML('beforebegin','<div id="tabActions" hidden><button id="tabHear" class="primary" hidden></button></div>')
 $('tabActions').append($('tabOpen'))
+$('tabActions').insertAdjacentHTML('beforeend','<button id="tabFind" title="Look for this picture on the web" aria-label="Look for this picture on the web" hidden>'+ic('globe')+'</button>')
+$('tabFind').onclick=()=>offerPicture()
 $('tabHear').onclick=async()=>{
  const turn=doc.turns.at(-1)
  if(!activeDrawing)return narrate(turn.answer,turn.lang)

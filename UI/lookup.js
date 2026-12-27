@@ -27,6 +27,7 @@ function lookupSettings(){
   b.onclick=()=>{chooseLookup(id);closePanel()}
   $('lookupModes').append(b)
  }
+ $('panel').append(pictureSettings())
 }
 for(const id of ['lookupHome','lookupLesson'])$(id).onclick=lookupSettings
 chooseLookup('off')

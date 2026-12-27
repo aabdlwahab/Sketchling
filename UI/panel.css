@@ -32,7 +32,9 @@ html:has(.folded),body:has(.folded),main:has(.folded){height:auto;background:#ff
 .folded .respond{padding:10px 14px 12px;cursor:default}
 #tabActions{display:flex;gap:8px;margin-bottom:10px}
 #tabActions button{font-size:13px;padding:7px 12px;border-radius:9px}
-#tabHear .ic{width:14px;height:14px}
+#tabHear .ic,#tabFind .ic{width:14px;height:14px}
+#tabFind{border:1px solid #d3d6e6;background:white;margin-inline-start:auto}
+#tabFind[hidden]{display:none}
 #tabOpen{border:1px solid #d3d6e6;background:white}
 .folded .composer{flex-direction:row;align-items:center;padding:5px 6px 5px 10px;border-radius:12px;gap:6px}
 .folded #question{height:28px;font-size:14px;padding:3px 0}

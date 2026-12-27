@@ -350,6 +350,11 @@ function talk(){
    el.querySelector('.links').append(note)
   }
   addReferences(el,turn.background)
+  addFound(el,turn.picture)
+  if(i===0&&canFindPicture()&&!pictureAsk){
+   const find=document.createElement('button');find.className='source';find.innerHTML=ic('globe')+' Look for this picture on the web'
+   find.onclick=()=>offerPicture();el.querySelector('.links').append(find)
+  }
   const from=turn.unit?.source||turn.lesson?.scenes?.find(s=>s.source)?.source
   if(from){
    const link=document.createElement('button');link.className='source';link.innerHTML=ic('book')+' '+safe(pageName(from.page))
@@ -365,6 +370,7 @@ function talk(){
   askLookup(el)
   if(live.course&&courseParts(live.course).length)$('cancel').textContent='Stop preparing topics'
  }
+ askPicture()
  $('suggestions').replaceChildren()
  if(!live&&!doc.turns.some(t=>t.courseId)&&!pictureOnly(doc)&&needsPlan(doc.pages)){
   const all=document.createElement('button')
@@ -402,7 +408,7 @@ function highlightOf(session){
  const around=page.slice(Math.max(0,mark.start-240),mark.start)+'[['+page.slice(mark.start,end).slice(0,600)+']]'+page.slice(end,end+240)
  return {...mark,around}
 }
-async function submit(question,session=doc,{visual=false}={}){
+async function submit(question,session=doc,{visual=false,picture=null}={}){
  if(live?.course&&courseParts(live.course).length)live.abort()
  if(loading)return
  if(!model||(model!==QWEN&&!account.signedIn))return profile()
@@ -419,6 +425,8 @@ async function submit(question,session=doc,{visual=false}={}){
  }
  if(session.image)input.image=session.image
  if(session.highlight)input.highlight=highlightOf(session)
+ if(session.turns.some(t=>t.picture))input.picture=foundPicture(session)
+ if(picture)input.question='What is this picture? Use what the web search found.'
  if(folded)input.small=true
  const source=documentReading.index(session.pages)
  if(source){
@@ -428,30 +436,41 @@ async function submit(question,session=doc,{visual=false}={}){
   Object.assign(input,documentReading.select(source,question,topic,page,followUp?null:session.highlight))
  }
  loading=true;menus();endCall();SketchlingLesson.stopLessonVoice();pauseLesson()
- const abort=()=>{if(request!==job)return;request++;loading=false;live=null;menus();cancelLookup();native('stop',{job:'lookup'});native('stop',{job:'teach'});stopSketches();if(doc?.turns.length)showTurn(lastLesson());else home()}
+ const abort=()=>{if(request!==job)return;request++;loading=false;live=null;menus();cancelLookup();native('stop',{job:'lookup'});native('stop',{job:'picture'});native('stop',{job:'teach'});stopSketches();if(doc?.turns.length)showTurn(lastLesson());else home()}
  // A new document opens the canvas at once; chapters arrive as Inky draws them.
  doc=session;$('home').hidden=true;work.hidden=false;menus()
  if(!followUp){replaceCanvas();chart.innerHTML='<div class="oldlesson">'+art('listening')+'<p>'+(boardMode?'Inky is reading your document and building the board…':'Inky is reading your document and planning the chapters…')+'</p></div>';$('source').innerHTML=ic('pdf')+'<span class="short" dir="auto">'+safe(session.name)+'</span>'}
  live={job,token:input.token,block:null,turn:{question,lang:language,audio:[],...(model===QWEN&&!boardMode?{sketch:true}:{})},language,question,status:followUp?'Thinking about your question…':(boardMode?'Reading and building the board…':'Reading and planning the chapters…'),abort}
  if(question){$('question').value='';clearSelected()}
+ if(picture)live.status='Looking for this picture on the web…'
+ pictureAsk=null
  talk()
  if(narrator===2&&reader(language))native('localWarm').catch(()=>{})
  try{
-  const background=await backgroundFor(input,()=>request===job)
+  if(picture){
+   input.picture=live.turn.picture=await native('pictureSearch',{image:session.image,paid:picture.paid}).finally(pictureStatus)
+   if(job!==request)return
+   live.status='Reading what the web says…';talk()
+  }
+  const background=picture?null:await backgroundFor(input,()=>request===job)
   if(job!==request)return
   if(background){input.background=background;live.turn.background=background}
-  if(session.highlight&&!followUp){
+  let unsure=false
+  if(session.highlight&&(!followUp||picture)){
    // Words first: they answer the question in seconds, the drawing takes longer.
-   const told=(await native('explain',input)).answer
+   const first=await native('explain',input)
    if(job!==request)return
-   input.told=live.told=told;live.status='Drawing it…';talk()
+   input.told=live.told=first.answer;live.status='Drawing it…';talk()
+   // A drawing of something Inky does not know helps nobody. Ask about a search first.
+   unsure=!!first.unsure&&!picture&&pictures.ready
   }
-  const reply=await native('teach',input).catch(e=>{
+  const reply=unsure?{answer:live.told}:await native('teach',input).catch(e=>{
    if(!live?.told||job!==request)throw e
    return {failed:err(e)}
   })
   if(job!==request)return
   const turn=Object.assign(live.turn,{answer:live.told||reply.answer||''})
+  if(unsure){replaceCanvas();pictureAsk={doc:session,unsure}}
   if(reply.failed){replaceCanvas();notice('The drawing did not work this time. '+reply.failed,8000)}
   if(reply.unit){
    turn.unit=reply.unit
@@ -474,7 +493,7 @@ async function submit(question,session=doc,{visual=false}={}){
   }else if(reply.lesson){
    shown=doc.turns.length-1
    if(!block){showTurn(shown);setTimeout(()=>listenTo(chart.querySelector('.scene'),language),500)}else talk()
-  }else{talk();if(turn.answer&&!folded&&!reply.failed)narrate(turn.answer,language)}
+  }else{talk();if(turn.answer&&!folded&&!reply.failed&&!unsure)narrate(turn.answer,language)}
   menus()
   if(activeCall)provideContext(activeCall)
   try{await native('save',doc)}catch(e){notice('Could not save this lesson. '+err(e),8000)}
@@ -527,5 +546,6 @@ menus();prepare()
 if(folded)foldUp();else connect()
 native('mode').then(m=>{if(m==='board'||m==='chapters'){teachingMode=m;menus()}}).catch(()=>{})
 native('elevenStatus').then(s=>{eleven=s;if(s.ready&&s.chosen)narrator=1;menus()}).catch(()=>{})
+pictureStatus()
 native('localStatus').then(s=>{cloned=s;if(s.voices.includes(s.chosen))narrator=2;menus()}).catch(()=>{})
 native('ready')
