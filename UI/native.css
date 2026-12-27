@@ -1,0 +1,117 @@
+html,body,main,#app{width:100%;height:100%;max-width:none;margin:0}
+#app{border:0;border-radius:0;--h:calc(100vh - 60px);--size:14px}
+.top{height:60px;padding-left:88px;gap:9px}.lights{display:none}.top .menu{font-size:13px}.top #model{max-width:205px}.brand{width:119px}.person{display:flex}
+#home{height:var(--h);overflow:auto;display:flex;padding:18px 30px;background:radial-gradient(circle,#e0e0e8 .9px,transparent 1px) 50% 50% / 22px 22px,#fffef8}
+.welcome{max-width:620px;width:100%;margin:auto;text-align:center}.welcome h1{font-size:clamp(30px,3.6vw,44px);line-height:1.12;letter-spacing:-1.7px;margin:10px 0 8px;font-weight:810}
+#hello{width:clamp(112px,19vh,175px);margin:auto}#hello svg{width:100%;transform:translateX(4%)}
+.welcome p{font-size:16px;color:#636680;margin:0 0 22px}
+.inputbox{background:white;box-shadow:0 6px 26px #2024610d,0 2px 4px #20246105;border:1px solid #d8dae8;border-radius:20px;padding:15px;text-align:start}
+.inputbox:focus-within,.dragging .inputbox{box-shadow:0 0 0 3px #dfe4ff;border-color:#8b97f4}
+#paste{margin:0;resize:none;border:0;outline:0;padding:6px 6px 10px;width:100%;height:clamp(85px,15vh,144px);min-height:78px;font:16px/1.65 Fig,Readex,sans-serif}
+.actions{display:flex;align-items:center;gap:12px}.actions #choose{padding:10px 11px;background:#f1f3ff;color:#3544bf}.fine,#count,#connect{font-size:12px;color:#72748d}
+.fine{margin:14px auto 4px}#connect button,.homeLinks button{color:#384bc9;padding:5px 9px}
+.homeLinks{display:flex;justify-content:center;gap:7px;margin-top:12px;font-size:13px}
+#fileinfo{line-height:1.6;padding:18px 10px;overflow-wrap:anywhere;max-height:180px;overflow:auto}#fileinfo img{max-height:80px;border-radius:7px}
+.busy{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px 0}.busy svg:not(.ic){width:136px}
+.busy:after{content:'';display:block;width:75%;height:4px;background:linear-gradient(90deg,#edf0ff 10%,#5569fa 50%,#edf0ff 90%) 0 0/200% 100%;border-radius:8px;animation:working 1.6s linear infinite}
+@keyframes working{to{background-position:200% 0}}
+.warn{color:#ae3826;white-space:pre-wrap;overflow-wrap:anywhere}.busy button{color:#4153d4}
+#menu{overflow-y:auto;max-height:min(390px,75vh)}#history{scrollbar-width:thin}.docbtn{max-width:75%;background:white}.short{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#history .sender:not(:first-child){margin-top:16px}.msg,.bubble{white-space:pre-wrap;overflow-wrap:anywhere}
+.suggestions{max-height:118px;overflow:auto;flex-wrap:wrap;align-items:flex-start}.suggest{white-space:normal;font-size:12px;text-align:start;padding:7px 10px;border-radius:12px;overflow-wrap:anywhere}
+#question{height:48px}.composer{gap:2px}.source{margin:7px 0}.docrow{display:flex;align-items:center;gap:5px}.docrow .line{min-width:0}
+#panel{width:min(510px,100%);overflow-wrap:anywhere}.excerpt{white-space:pre-wrap;max-height:45vh;overflow:auto;line-height:1.75;font-size:15px;padding:16px;background:#fffef7;border:1px solid #e3e4ed;border-radius:12px}
+.excerpt img{max-width:100%}.source-controls{display:flex;justify-content:space-between;align-items:center;margin:14px 0}
+#drawing{inset:0 3%}.board{width:100%;height:100%;padding:1.5% 3%;display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,2vh,24px);container-type:inline-size}
+.headline{display:flex;align-items:center;gap:18px}.headline svg{width:19%;max-height:13vh;flex:none}.headline h1{font-size:clamp(23px,4.6cqw,39px);line-height:1.34;margin:0;letter-spacing:-.5px;overflow-wrap:anywhere}.headline h1 span{background:linear-gradient(transparent 75%,#ffe891 75% 95%,transparent 95%);box-decoration-break:clone}
+.board[dir=rtl] h1{letter-spacing:0;font-family:Readex}.art{display:flex;flex-direction:column;justify-content:center;gap:clamp(5px,1.1vh,12px);min-height:0}
+.art .hot{font-size:clamp(13px,2.5cqw,22px);white-space:normal;overflow-wrap:anywhere;text-align:start;transition:.15s;cursor:pointer}
+.art button.hot{display:flex;position:relative;gap:13px;justify-content:flex-start;padding:clamp(8px,1.8vh,19px);min-height:46px;background:var(--tint);border-radius:16px;box-shadow:0 2px 0 var(--tone);border:1px solid var(--tone)}
+.art .hot:hover,.art .hot.active{outline:3px solid #495df37a;outline-offset:2px}
+.index{border-radius:50%;width:1.8em;height:1.8em;flex:none;display:grid;place-items:center;background:var(--tone);color:white;font:700 15px Fig}.itemtext{display:flex;flex-direction:column;gap:2px;flex:1}
+.note{font-size:.86em;line-height:1.48;font-weight:450;color:#414361}.art.compare{flex-direction:row;align-items:stretch}.art.compare .hot{flex:1;flex-direction:column;text-align:center;justify-content:center;gap:10px;min-height:140px}
+.art.bars{gap:clamp(8px,2vh,25px)}.art.bars .hot{display:grid;background:none;box-shadow:none;border:none;border-radius:8px;padding:0 4px;grid-template-columns:26% 1fr 18%;align-items:center;gap:8px}.barTrack{border-radius:8px;background:#e6e7f066;display:flex;height:clamp(20px,4.6vh,40px)}.barTrack i{background:var(--tone);border-radius:8px;min-width:2px}.value{font-weight:760;direction:ltr;text-align:center;font-size:1.1em;color:var(--tone)}
+.art.sketch svg{width:100%;height:100%;max-height:39vh;min-height:160px}.art.sketch text{font-size:18px;font-weight:620;pointer-events:none}
+.caption{font:500 clamp(14px,2.5cqw,20px)/1.62 Fig,Readex;text-align:center;overflow-wrap:anywhere;max-height:18vh;overflow:auto;padding:4px 1px;color:#40435e}.board[dir=rtl] .caption{font-family:Readex}
+#drawing{overflow:auto;scrollbar-width:thin}.board{min-height:min-content}.art{flex-shrink:0}.work .paper{min-height:0}
+#selected{font-size:12px;white-space:normal;margin:0 4px;padding:6px;background:#edf0ff;border-radius:6px;color:#4052ce;overflow-wrap:anywhere}
+#callbar{padding:9px 13px;background:#eef0ff;color:#2d389d;display:flex;align-items:center;justify-content:space-between;gap:9px;font-size:12px}
+#calltext{max-height:70px;overflow:auto}#callbar button{padding:5px 7px;background:white}
+#app.dragging:after{content:"Drop a document to start a new lesson";pointer-events:none;position:absolute;inset:65px 10px 10px;display:grid;place-items:center;border:2px dashed #495df3;background:#edefffe8;font-size:24px;font-weight:770;border-radius:20px;z-index:100}
+@media(max-height:650px){.welcome h1{font-size:28px;margin-top:0}#hello{width:92px}.welcome p{margin-bottom:11px}.homeLinks{margin-top:4px}.dock{padding-bottom:10px}.board{gap:12px}.art button.hot{padding:9px}.caption{font-size:14px}.art .hot{font-size:15px}}
+.links{display:flex;flex-wrap:wrap;gap:5px}.links .source{margin:7px 0 0}
+#history>div:not(.bubble)+div:not(.bubble){margin-top:17px}
+#history .msg{font-family:Fig,Readex,sans-serif;line-height:1.75}
+#app:not(.full) .work{grid-template-columns:minmax(0,1.85fr) minmax(293px,1fr)}
+.art.plot svg{width:100%;max-height:39vh;min-height:160px}
+.art.plot .legend{font-size:17px}.art.plot .tick{font-size:15px;font-weight:550;fill:#656982}
+.art.plot g.hot:hover circle:last-of-type,.art.plot g.hot.active circle:last-of-type{stroke-width:7}
+.art.flow button:not(:last-child):after{content:'↓';position:absolute;bottom:-16px;left:49%;z-index:2;font-weight:900;color:#191b40;line-height:20px;font-size:23px}
+
+/* Lesson canvas: Yonder's scene player on the paper. */
+#drawing:has(.scene),#drawing:has(.oldlesson){display:block;inset:0;padding:18px clamp(16px,4%,48px) 26px}
+#drawing>.scene{max-width:1000px;margin:0 auto;min-height:100%}
+#drawing .scene button{white-space:normal}
+#drawing .scene .player-button svg{width:18px;height:18px}
+#drawing .scene-viewport{max-height:none}
+.oldlesson{max-width:420px;margin:12vh auto 0;text-align:center;display:grid;justify-items:center;gap:14px;color:#40435e;font-size:15px;line-height:1.6}
+.oldlesson>svg{width:96px;height:auto}
+.drawing-now{margin-top:14px}.drawing-now .msg{color:#686c85}.drawing-now #cancel{margin-top:6px;font-size:12px;color:#686c85;border:1px solid var(--rule);padding:4px 10px}
+.source.on{color:var(--blue);background:#e7eaff}
+.field{display:block;width:100%;margin:10px 0;padding:11px 12px;border:1px solid #d8dae8;border-radius:10px;font:14px Fig,sans-serif;background:white;color:inherit}.field:focus{outline:3px solid #dfe4ff;border-color:#8b97f4}#elevenRemove{margin-left:8px;padding:9px 10px;color:#ae3826}
+@media(max-width:980px){.top{gap:6px}.top #model{max-width:155px}.top #narrator .voicename{display:none}}
+
+/* Pictures Qwen writes as SVG, and the paper they wait on. */
+@font-face{font-family:Figtree;src:url(figtree.woff2) format('woff2');font-weight:300 900}
+.scene-stage[data-kind="illustration"]:has(.sketch,.sketch-wait){background:#FFFDF6;contain:paint}
+.sketch{display:block;aspect-ratio:16/9}
+.sketch-wait{display:grid;place-items:center;aspect-ratio:16/9;margin:0;color:#686c85;font-size:15px;animation:sketch-wait 1.8s ease-in-out infinite}
+@keyframes sketch-wait{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.sketch-wait{animation:none}}
+
+#drawing:has(.library-player){display:block;inset:0;padding:0 16px 18px}
+.library-player{--drawing-height:clamp(260px,100vh - 480px,475px);max-width:980px;margin:auto;background:#fffef6;padding:12px 16px 16px;border:1px solid #e3e2d9;border-radius:18px}
+#editDrawing{font-size:13px;padding:7px 12px;color:#3544bf;background:#edf0ff}
+#drawingRequest{min-height:200px;height:40vh;resize:vertical;font:13px/1.4 ui-monospace,monospace}
+#selected{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.sample-language{color:#656984;align-self:center;font-size:12px;margin-inline:6px}
+
+/* One outline for the whole lesson, with compact navigation in focus mode. */
+#topics{display:flex;align-items:center;margin:0 22px 6px;border-radius:12px;background:#f1f3ff;color:#3546bf;padding:3px 6px;gap:5px}
+#topics[hidden]{display:none}
+#topics button{color:inherit;flex:none}
+#topics button:disabled{opacity:.32}
+#topicPicker{background:transparent;border:0;font:650 14px Fig,Readex,sans-serif;color:inherit;min-width:0;flex:1;text-overflow:ellipsis;cursor:pointer;padding-block:7px}
+#history .outline{margin-block:4px 12px}
+.outline strong{font-size:16px;line-height:1.35;display:block}
+.outline small{font-size:12px;display:block;margin:6px 0 10px;color:#666c83}
+.topicList{max-height:clamp(130px,29vh,350px);overflow:auto;scrollbar-width:thin;display:grid;gap:2px}
+.topicList button{font-size:13px;text-align:start;line-height:1.32;align-items:baseline;display:flex;gap:9px;white-space:normal;padding:7px 8px;border-radius:9px}
+.topicList span{min-width:19px;text-align:center;color:#646a88;font-variant-numeric:tabular-nums}
+.topicList button:disabled{color:#686f88;opacity:.76;cursor:default}
+.topicList button[aria-current]{background:#e7eaff;color:#3546bf;font-weight:650}
+.topicList button[aria-current] span{color:inherit}
+#topics:not([hidden])+#viewport .library-player{--drawing-height:clamp(235px,100vh - 526px,440px)}
+#topics:not([hidden])+#viewport #drawing:has(.library-player){padding-bottom:10px}
+#source{min-width:0}
+
+.lookup{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:#5f637e;padding:7px 8px;border-radius:9px}
+.lookup .ic{width:16px;height:16px}
+.lookup.enabled,.lookup:hover{color:#3546bf;background:#edf0ff}
+.chathead .lookup{font-size:12px;white-space:nowrap;flex:none}
+#lookupModes{display:grid;gap:8px;margin-block:18px}
+#lookupModes button{display:grid;text-align:start;gap:4px;white-space:normal;padding:13px 14px;border-radius:12px;border:1px solid #d8dae8}
+#lookupModes button[aria-pressed=true]{background:#eef0ff;border-color:#495df3;color:#3546bf}
+#lookupModes small,.askLookup small,#referenceList small{display:block;font-size:13px;line-height:1.4;color:#646989}
+.askLookup{background:#f4f5ff;border-radius:12px;padding:12px;line-height:1.45;margin-top:8px;font-size:14px;overflow-wrap:anywhere}
+.askLookup small{margin:6px 0 10px}
+.askLookup button,#referenceList button{font-size:13px;padding:7px 12px}
+#referenceList{max-height:52vh;overflow:auto}
+#referenceList article{border-top:1px solid #e0e3ef;padding:12px 4px}
+#referenceList strong{display:block;margin:6px 0}
+#referenceList p{font-size:14px;line-height:1.55}
+#referenceList button{background:#eef0ff;color:#3546bf}
+@media(max-width:1100px){.chathead{gap:4px;padding:0 10px}.chathead #chatSymbol{display:none}.chathead .lookup{padding:6px 4px}}
+#referenceList details{font-size:13px;margin:10px 0;color:#41466b}
+#referenceList summary{color:#3546bf;cursor:pointer}
+#referenceList details p{max-height:24vh;overflow:auto;padding-inline-end:8px}
