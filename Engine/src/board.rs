@@ -13,6 +13,11 @@ mod tidy;
 /// word, so the form allows half as much again. Text that was cut off is then
 /// always too long here, and never reaches the reader.
 const NOTE: usize = 60;
+/// The 3D models a teacher can ask for. Each name says what it shows, because
+/// models read the name before the guide.
+const SPATIAL: [&str; 6] = [
+    "fault_right_side_down", "fault_right_side_up", "fault_slides_right", "fault_slides_left", "cube_slice", "crank_piston",
+];
 const MESSAGE: usize = 44;
 const LABEL: usize = 44;
 const fn over(most: usize) -> usize {
@@ -20,13 +25,28 @@ const fn over(most: usize) -> usize {
 }
 
 pub const NAME: &str = "board@1";
-pub const ICONS: [&str; 48] = [
+pub const ICONS: [&str; 111] = [
     "none", "person", "people", "doctor", "computer", "phone", "browser", "server", "database",
     "cloud", "document", "folder", "code", "key", "lock", "ticket", "mail", "message", "coin",
     "money", "bank", "card", "house", "building", "factory", "shop", "box", "truck", "clock",
     "calendar", "book", "gear", "battery", "bulb", "magnet", "flask", "scale", "sun", "drop",
     "flame", "snow", "leaf", "cell", "heart", "brain", "atom", "wave", "earth",
+    // From here on every one is a solid object. A map made of these is shown in 3D.
+    "laptop", "cpu", "gpu", "ram", "disk", "router", "robot", "sensor", "antenna", "firewall",
+    "load_balancer", "packet", "program", "function", "api", "container", "virtual_machine",
+    "thread", "kernel", "compiler", "bug", "test", "git_branch", "cache", "message_queue",
+    "data_table", "array", "matrix", "stack", "queue", "linked_list", "tree", "graph",
+    "hash_table", "bits", "logic_gate", "dataset", "image_input", "text_tokens", "tensor",
+    "embedding", "word_position", "conv_layer", "pooling_layer", "flatten_layer",
+    "dense_layer", "activation", "softmax", "attention", "mask", "normalization", "dropout",
+    "recurrent_cell", "lstm_cell", "residual_add", "concat", "upsampling", "encoder", "decoder",
+    "neural_network", "loss", "optimizer", "model",
 ];
+/// Whether a thing belongs to computing. These have a 3D object of their own.
+fn computing(icon: &str) -> bool {
+    matches!(icon, "computer" | "browser" | "server" | "database" | "cloud" | "code")
+        || ICONS.iter().position(|i| *i == icon).is_some_and(|at| at >= 48)
+}
 
 /// What the caller knows about the lesson. Without it (an edited request) the
 /// board is an author's own, so its numbers have no document to agree with.
@@ -140,6 +160,23 @@ enum View {
         page: usize,
         quote: String,
     },
+    Spatial {
+        id: String,
+        model: String,
+        drive: String,
+        labels: [String; 3],
+    },
+    /// A layer or an algorithm that is really carried out. Its steps are counted
+    /// by a number of its own, `<id>_step`, which "set" on the view moves.
+    Simulation {
+        id: String,
+        method: String,
+        values: Vec<Vec<f64>>,
+        #[serde(default)]
+        with: Vec<Vec<f64>>,
+        #[serde(default)]
+        labels: Vec<String>,
+    },
     Assembly {
         id: String,
         drive: String,
@@ -162,6 +199,7 @@ struct Step {
 #[derive(Deserialize)]
 #[serde(tag = "op", rename_all = "lowercase", deny_unknown_fields)]
 enum Change {
+    Pose { on: String, what: String, pose: String },
     Draw { on: String, what: String },
     Show {
         on: String,
@@ -242,6 +280,18 @@ pub fn instructions(depth: &str) -> &'static str {
             "Detailed: 5 to 10 steps. Show the mechanism with one worked example, then what changes when one condition changes."
         }
     }
+}
+
+/// A model once drew a bread roll as a cube, because both are cut.
+fn about_a_cube(ctx: &Context) -> bool {
+    let text = [&ctx.pages.join(" "), &ctx.question, &ctx.seen].map(|t| t.to_lowercase()).join(" ");
+    // Without a document there is nothing to compare it with.
+    text.trim().is_empty() || text.split(|c: char| !c.is_alphanumeric()).any(|w| w.starts_with("cub") || ["die", "dice"].contains(&w) || w.contains("مكعب") || w.contains("نرد"))
+}
+
+/// The number that counts the steps of a simulation.
+fn step_id(view: &str) -> String {
+    view.chars().take(19).collect::<String>() + "_step"
 }
 
 fn normal(word: &str) -> String {
@@ -387,6 +437,103 @@ fn numerals(text: &str, joined: bool) -> Vec<(f64, String, bool)> {
     found
 }
 
+/// Which word looks most at which other one, as in "barked gives most weight to dog".
+fn most_attention(say: &str, labels: &[String]) -> Option<(usize, usize)> {
+    let words: Vec<String> = say.split_whitespace().map(normal).collect();
+    let most = words.iter().position(|w| ["most", "mostly", "mainly", "اكتر", "اكثر", "الاكثر"].contains(&&w[..]))?;
+    // "The dog" is about dog, and "dog gets most weight from barked" is the other way round.
+    let place = |w: &String| labels.iter().position(|l| normal(l) == *w).filter(|_| !["the", "a", "an", "to", "of", "is", "it"].contains(&&w[..]));
+    if words[..most].iter().rev().take(4).any(|w| ["gets", "get", "receives", "gains"].contains(&&w[..])) {
+        return None;
+    }
+    let end = (most..words.len()).find(|i| say.split_whitespace().nth(*i).is_some_and(|w| w.ends_with(['.', ';', '؛', ':']))).map_or(words.len(), |i| i + 1);
+    let from = words[..most].iter().rev().find_map(place)?;
+    let to = words[most + 1..end.max(most + 1)].iter().find_map(place)?;
+    Some((from, to))
+}
+
+/// The one method a reader asks about, when its name has no other meaning.
+fn asked_method(question: &str, title: &str) -> Option<&'static str> {
+    const TERMS: [(&str, &str); 38] = [
+        ("convolution", "convolution"), ("convolutional layer", "convolution"), ("max pooling", "max_pooling"), ("average pooling", "average_pooling"),
+        ("matrix multiplication", "matrix_multiply"), ("backpropagation", "backpropagation"), ("back propagation", "backpropagation"),
+        ("relu", "relu"), ("softmax", "softmax"), ("layer norm", "layer_norm"), ("layer normalization", "layer_norm"),
+        ("self attention", "attention"), ("attention layer", "attention"), ("attention mechanism", "attention"),
+        ("gradient descent", "gradient_descent"), ("k means", "k_means"), ("bubble sort", "bubble_sort"), ("selection sort", "selection_sort"),
+        ("insertion sort", "insertion_sort"), ("merge sort", "merge_sort"), ("mergesort", "merge_sort"), ("quick sort", "quick_sort"),
+        ("quicksort", "quick_sort"), ("linear search", "linear_search"), ("binary search", "binary_search"), ("binary search tree", "binary_search_tree"),
+        ("linked list", "linked_list"), ("hash table", "hash_table"), ("hash map", "hash_table"), ("breadth first search", "breadth_first_search"),
+        ("depth first search", "depth_first_search"), ("bfs", "breadth_first_search"), ("dfs", "depth_first_search"), ("dijkstra", "shortest_path"),
+        ("lru cache", "lru_cache"), ("round robin scheduling", "round_robin"), ("virtual memory", "virtual_memory"), ("two pointers", "two_pointers"),
+    ];
+    const ASKS: [&str; 16] = ["how", "why", "explain", "show", "work", "works", "walk", "teach", "what", "ازاي", "كيف", "ليه", "لماذا", "اشرح", "اشرحلي", "وريني"];
+    let split = |t: &str| t.split(|c: char| !c.is_alphanumeric()).map(normal).filter(|w| !w.is_empty()).collect::<Vec<_>>();
+    let found = |text: &str| -> Vec<&'static str> {
+        let words = split(text);
+        let mut hits: Vec<(usize, usize, &str)> = TERMS.iter().flat_map(|(term, method)| {
+            let term = split(term);
+            words.windows(term.len()).enumerate().filter(|(_, w)| *w == term).map(|(i, w)| (i, i + w.len(), *method)).collect::<Vec<_>>()
+        }).collect();
+        // "Binary search tree" is not a binary search.
+        let all = hits.clone();
+        hits.retain(|a| !all.iter().any(|b| b.0 <= a.0 && b.1 >= a.1 && b.1 - b.0 > a.1 - a.0));
+        let mut methods: Vec<&str> = hits.into_iter().map(|h| h.2).collect();
+        methods.sort();
+        methods.dedup();
+        methods
+    };
+    let asked = found(question);
+    let methods = if asked.is_empty() { found(title) } else if split(question).iter().any(|w| ASKS.contains(&&w[..])) { asked } else { vec![] };
+    if let [one] = methods[..] { Some(one) } else { None }
+}
+
+/// "After five steps" is about step five, and the board waits there.
+fn counts_to(say: &str, step: f64) -> bool {
+    const COUNTS: [&[&str]; 11] = [&["two", "خطوتين"], &["three", "ثلاث", "تلات", "تلت"], &["four", "اربع"], &["five", "خمس"], &["six", "ست"],
+        &["seven", "سبع"], &["eight", "ثمان", "تمن", "ثماني"], &["nine", "تسع"], &["ten", "عشر"], &["eleven"], &["twelve"]];
+    const UNITS: [&str; 16] = ["step", "steps", "pass", "passes", "round", "rounds", "time", "times", "window", "windows", "خطوات", "خطوه", "خطوتين", "مرات", "لفات", "جولات"];
+    let words: Vec<String> = say.split_whitespace().map(normal).collect();
+    (0..words.len()).any(|i| {
+        let number = words[i].parse::<f64>().ok().or_else(|| COUNTS.iter().position(|names| names.contains(&&words[i][..])).map(|n| n as f64 + 2.));
+        number == Some(step) && words[i..words.len().min(i + 3)].iter().any(|w| UNITS.contains(&&w[..]))
+    })
+}
+
+/// The sentence without "3-by-3" and "3 x 3", which say how large something is.
+fn without_sizes(say: &str) -> String {
+    let words: Vec<&str> = say.split_whitespace().collect();
+    let number = |i: usize| words.get(i).is_some_and(|w| w.starts_with(char::is_numeric));
+    let by = |i: usize| i > 0 && number(i - 1) && number(i + 1) && ["by", "x", "×", "في"].contains(&words[i]);
+    let joined = |i: usize| number(i) && (words[i].contains("-by-") || words[i].contains(['x', '×']));
+    (0..words.len()).filter(|i| !by(*i) && !by(i + 1) && !(*i > 0 && by(i - 1)) && !joined(*i)).map(|i| words[i]).collect::<Vec<_>>().join(" ")
+}
+
+/// The result a sentence gives, as in "adds up to 4." or "الناتج 4". A number with
+/// a noun after it ("gives 3 sums") counts something and is not one.
+fn result_said(say: &str) -> Option<(f64, String)> {
+    const RESULT: [&str; 25] = ["get", "gets", "getting", "give", "gives", "giving", "equals", "equal", "makes", "making", "sum", "total", "result",
+        "largest", "maximum", "average", "remainder", "keeps", "leaves", "يساوي", "بيساوي", "يطلع", "الناتج", "النتيجه", "الباقي"];
+    const GOES_ON: [&str; 16] = ["and", "so", "which", "because", "as", "for", "in", "on", "here", "then", "into", "و", "في", "يبقي", "وده", "عشان"];
+    let words: Vec<&str> = say.split_whitespace().collect();
+    let ends = |w: &str| w.ends_with(['.', ',', ';', ':', '!', '،', '؛', '؟', '—']);
+    (0..words.len()).find_map(|i| {
+        let word = normal(words[i]);
+        let named = words[i] == "=" || RESULT.contains(&&word[..]) || word == "to" && i > 0 && normal(words[i - 1]) == "up";
+        // "the sum of 1 and 3" starts with what goes in, "a remainder of 1" does not.
+        let inputs = word != "remainder" && words.get(i + 1).is_some_and(|w| normal(w) == "of");
+        if !named || inputs || ends(words[i]) && !words[i].ends_with(':') {
+            return None;
+        }
+        let reach = (i + 1..words.len().min(i + 5)).take_while(|j| !words[i + 1..*j].iter().any(|w| ends(w)));
+        let at = reach.into_iter().find(|j| !numerals(words[*j], false).is_empty())?;
+        let after = words.get(at + 1).map(|w| normal(w));
+        let last = ends(words[at]) || after.is_none_or(|w| w.is_empty() || GOES_ON.contains(&&w[..]));
+        // A sum that is read out ("the sum is 1 + 0 + 3 = 4") ends at its own result.
+        let sum = words.get(at + 1).is_some_and(|w| ["+", "·", "×", "*", "−", "-", "/", "÷", "="].contains(w));
+        last.then(|| numerals(words[at], false).swap_remove(0)).filter(|_| !sum).map(|n| (n.0, n.1))
+    })
+}
+
 pub fn shown(value: f64) -> String {
     let digits = if value.abs() >= 1000. || value == value.round() {
         0
@@ -446,6 +593,10 @@ pub fn compile(
     tidy::tidy(&mut board);
     let none = Context::default();
     let ctx = context.unwrap_or(&none);
+    if context.is_some() {
+        let given = [&ctx.pages.join(" "), &ctx.question, &ctx.seen].map(|t| numerals(t, true)).concat();
+        tidy::score_what_the_voice_says(&mut board, &given.iter().map(|n| n.0).collect::<Vec<_>>());
+    }
     let mut bad: Vec<String> = Vec::new();
     let some = |text: &Option<String>| {
         text.as_deref()
@@ -480,6 +631,16 @@ pub fn compile(
         let order = std::iter::once(at).chain((0..ctx.pages.len()).filter(|i| *i != at));
         for i in order {
             if let Some(text) = ctx.pages.get(i).and_then(|p| find_quote(p, quote)) {
+                return Some((i + 1, text));
+            }
+        }
+        // The page's own sentence, with something else written after it.
+        for (at, _) in quote.char_indices().rev().filter(|(_, c)| matches!(c, '.' | '!' | '?' | '؟')) {
+            let start = &quote[..at];
+            if start.split_whitespace().count() < 6 {
+                break;
+            }
+            if let Some((i, text)) = ctx.pages.iter().enumerate().find_map(|(i, p)| Some((i, find_quote(p, start)?))) {
                 return Some((i + 1, text));
             }
         }
@@ -573,7 +734,12 @@ pub fn compile(
     }
     for v in &board.views {
         match v {
-            View::Formula { id, .. } | View::Plot { id, .. } | View::Bars { id, .. } => name(&mut bad, id, Kind::View),
+            View::Formula { id, .. } | View::Plot { id, .. } | View::Bars { id, .. }
+            | View::Spatial { id, .. } => name(&mut bad, id, Kind::View),
+            View::Simulation { id, .. } => {
+                name(&mut bad, id, Kind::View);
+                name(&mut bad, &step_id(id), Kind::Input);
+            }
             View::Picture {id,items,..} => {
                 name(&mut bad, id, Kind::View);
                 for item in items { name(&mut bad, &item.id, Kind::Asset); }
@@ -706,11 +872,14 @@ pub fn compile(
     }
     let mut views: Vec<Value> = Vec::new();
     if !board.things.is_empty() {
-        views.push(json!({"id":"map","kind":"map@1","layout":layout,
+        let solid = board.things.iter().filter(|t| t.icon.as_deref().is_some_and(|i| computing(i.trim()))).count() * 2 >= board.things.len();
+        views.push(json!({"id":"map","kind":"map@1","layout":layout,"solid":solid,
             "things":thing_ids,"links":board.links.iter().map(|l| &l.id).collect::<Vec<_>>()}));
     }
     let mut quotes: HashMap<&str, String> = HashMap::new();
     let mut picture = false;
+    let mut sims: Vec<(String, crate::worked::Scene)> = Vec::new();
+    let mut at_rest: Vec<String> = Vec::new();
     for v in &board.views {
         // On the last attempt a view that is still wrong is left out.
         let bad = if lenient { &mut optional } else { &mut bad };
@@ -760,6 +929,49 @@ pub fn compile(
                     quotes.insert(id, text);
                 }
             }
+            View::Spatial { id, model, drive, labels } => {
+                if picture || context.is_some() && !ctx.pictures {
+                    bad.push(format!("view {id}: use at most one available picture, assembly or 3D view"));
+                } else if !SPATIAL.contains(&model.as_str()) {
+                    bad.push(format!("view {id}: the 3D models are {}", SPATIAL.join(", ")));
+                } else if model == "cube_slice" && context.is_some() && !about_a_cube(ctx) {
+                    bad.push(format!("view {id}: cube_slice only draws a cube, and the document has none. Show this shape with things and links, or as bars"));
+                } else if !is(drive, Kind::Input) {
+                    bad.push(format!("view {id}: drive {drive} must name an input in numbers"));
+                } else if labels.iter().any(|s| s.trim().is_empty() || s.chars().count() > 24) {
+                    bad.push(format!("view {id}: give each of the three parts a label of 1 to 24 characters"));
+                } else {
+                    picture = true;
+                    let mut view = json!({"id":id,"kind":"spatial@1","drive":drive,"labels":labels});
+                    match model.as_str() {
+                        "cube_slice" => view["model"] = json!("cube"),
+                        "crank_piston" => view["model"] = json!("crank"),
+                        // The right block moves. Sideways is seen from the other block.
+                        fault => {
+                            view["model"] = json!("fault");
+                            view["slip"] = json!(fault.rsplit('_').next());
+                        }
+                    }
+                    views.push(view);
+                }
+            }
+            View::Simulation { id, method, values, with, labels } => {
+                if labels.len() > 10 || labels.iter().any(|l| l.chars().count() > if lenient { over(24) } else { 24 }) {
+                    bad.push(format!("view {id}: use at most 10 labels of at most 24 characters"));
+                } else if sims.len() == 2 {
+                    bad.push("use at most two simulations".into());
+                } else {
+                    match crate::worked::run(method, values, with, labels) {
+                        Ok(scene) => {
+                            at_rest.push(step_id(id));
+                            views.push(json!({"id":id,"kind":"worked@1","method":method,"drive":step_id(id),
+                                "values":values,"with":with,"labels":labels,"scene":scene.json()}));
+                            sims.push((id.clone(), scene));
+                        }
+                        Err(error) => bad.push(format!("view {id}: {method}: {error}")),
+                    }
+                }
+            }
             View::Assembly { id, drive, parts } => {
                 if picture || context.is_some() && !ctx.pictures || !is(drive,Kind::Input) {
                     bad.push(format!("view {id}: {}", if picture { "use one picture or assembly at most".to_owned() }
@@ -789,6 +1001,12 @@ pub fn compile(
             }
         }
     }
+    // A teacher that works such a method out alone gets it wrong more often than not.
+    if let Some(method) = asked_method(&ctx.question, &board.title).filter(|_| context.is_some() && ctx.pictures && sims.is_empty()) {
+        optional.push(format!("the question is how {} works, and the app can carry that out. Use a simulation view with method \"{method}\" and small values instead of numbers and cards of your own", method.replace('_', " ")));
+    }
+    // Every simulation starts before its first step.
+    values.extend(at_rest.into_iter().map(|id| (id, 0.)));
     // A map of the same parts only repeats the machine above it.
     let named: HashSet<String> = board.views.iter().filter_map(|v| match v {
         View::Assembly { parts, .. } => Some(parts.iter().map(|p| p.label.trim().to_lowercase())),
@@ -854,7 +1072,8 @@ pub fn compile(
         for change in step.changes.iter().take(6) {
             let mut wrong = |text: String| optional.push(format!("step {at}: {text}"));
             let (on, what) = match change {
-                Change::Draw { on, what }
+                Change::Pose { on, what, .. }
+                | Change::Draw { on, what }
                 | Change::Show { on, what }
                 | Change::Remove { on, what }
                 | Change::Send { on, what, .. }
@@ -903,14 +1122,47 @@ pub fn compile(
             if matches!(kind, Kind::View | Kind::Quote | Kind::Table(_)) && !live.contains(root) || absent.contains(root) {
                 continue; // Its own problem is already listed.
             }
-            if what.contains('.') && !matches!((kind, row), (Kind::Table(rows), Some(row)) if (1..=rows).contains(&row)) {
+            // cut.2 is the second labelled part of a 3D model. It can be pointed at.
+            let spatial = views.iter().any(|v| v["id"] == root && v["kind"] == "spatial@1");
+            let on_model = spatial && matches!(row, Some(1..=3));
+            // In a simulation everything belongs to one scene. scan.2 is all of it.
+            let sim = sims.iter().find(|(id, _)| id == root || step_id(id) == root);
+            let (what, root, row) = sim.map_or((what, root, row), |(id, _)| (id.as_str(), id.as_str(), None));
+            let (sim, kind) = (sim.map(|(_, scene)| scene), if sim.is_some() { Kind::View } else { kind });
+            // A part has no rows. bar.1 is the bar.
+            let (what, row) = if matches!(kind, Kind::Asset | Kind::Thing | Kind::Link | Kind::Input | Kind::Derived) { (root, None) } else { (what, row) };
+            if what.contains('.') && !on_model && !matches!((kind, row), (Kind::Table(rows), Some(row)) if (1..=rows).contains(&row)) {
                 wrong(format!("\"{what}\" is not a table row; write the table's id, a dot and the row number"));
                 continue;
             }
             let is_row = what.contains('.');
             let target = if is_row { format!("{root}.{}", row.unwrap()) } else { root.to_owned() };
+            let target = if sim.is_some() && matches!(change, Change::Set { .. }) { step_id(root) } else { target };
             let body = match change {
+                Change::Pose { pose, .. } if spatial && matches!(pose.as_str(), "home" | "front" | "inside") =>
+                    json!({"op":"pose","pose":pose}),
+                Change::Pose { pose, .. } if sim.is_some() || views.iter().any(|v| v["id"] == root && v["solid"] == true) => json!({"op":"pose","pose":if pose == "front" { "front" } else { "home" }}),
+                Change::Note { .. } | Change::Send { .. } | Change::Remove { .. } if sim.is_some() => json!({"op":"focus"}),
+                Change::Set { to, .. } if sim.is_some() => {
+                    let scene = sim.unwrap();
+                    if !(0. ..=scene.last as f64).contains(to) {
+                        wrong(format!("{root} has {} steps, so it cannot go to {}. {}", scene.last, shown(*to), scene.story()));
+                        if !lenient {
+                            continue;
+                        }
+                    }
+                    json!({"op":"set","to":to.round().clamp(0., scene.last as f64)})
+                }
+                Change::Pose { .. } => {
+                    wrong("pose needs a 3D view id and home, front or inside".into());
+                    continue;
+                }
+                _ if on_model => json!({"op":"focus"}),
+                Change::Note { .. } if spatial => json!({"op":"focus"}),
+                Change::Draw { .. } if spatial => json!({"op":"draw"}),
                 Change::Draw { .. } if matches!(kind, Kind::Thing | Kind::Link | Kind::Asset) => json!({"op":"draw"}),
+                // Drawing a whole view means showing it.
+                Change::Draw { .. } if matches!(kind, Kind::View | Kind::Quote) => json!({"op":"show"}),
                 Change::Draw { .. } => {
                     wrong(format!("draw sketches one thing, link, picture object or assembly part, not \"{what}\"; use show for a view"));
                     continue;
@@ -967,7 +1219,7 @@ pub fn compile(
                     json!({"op":"note","text":text.trim()})
                 }
                 // Parts and numbers have no small text. The voice says it anyway.
-                Change::Note { .. } if matches!(kind, Kind::Asset | Kind::Input | Kind::Derived) => json!({"op":"focus"}),
+                Change::Note { .. } if matches!(kind, Kind::Asset | Kind::Input | Kind::Derived | Kind::View) => json!({"op":"focus"}),
                 Change::Note { .. } => {
                     wrong(format!("note changes the small text under a thing, not \"{what}\""));
                     continue;
@@ -1013,19 +1265,83 @@ pub fn compile(
             .min();
         events[i].word = first.unwrap_or(events[i].word);
     }
-    // Setting a number to the value it already has shows nothing. Leave it out,
-    // unless it is all that the step does.
+    // A simulation that nobody moves plays along with the voice.
+    for (id, scene) in &sims {
+        let drive = step_id(id);
+        if events.iter().any(|e| e.body["op"] == "set" && e.body["target"] == drive) {
+            continue;
+        }
+        let from = events.iter().filter(|e| reveals(e) && e.body["target"] == *id).map(|e| e.step).min().unwrap_or(0);
+        let from = if board.steps.len() - from > 1 { from + 1 } else { from };
+        let many = board.steps.len() - from;
+        let mut before = 0;
+        for k in 1..=many {
+            let to = (scene.last * k).div_ceil(many);
+            if to > before {
+                events.push(Event { id: String::new(), step: from + k - 1, word: 0, until: 0, body: json!({"op":"set","to":to,"target":drive}) });
+            }
+            before = to;
+        }
+    }
+    // A lesson does not leave a list half sorted. The end is played where the voice
+    // last speaks about it, unless it gives the result of an earlier step there. A
+    // follow-up may be about one step only.
+    let end = board.steps.len().saturating_sub(1);
+    for (id, scene) in sims.iter().filter(|_| ctx.depth != "follow-up") {
+        let drive = step_id(id);
+        let about = |e: &Event| e.body["target"] == drive || e.body["target"] == *id;
+        let moves = |e: &&mut Event| e.body["op"] == "set" && e.body["target"] == drive;
+        let Some(stop) = events.iter_mut().filter(moves).max_by_key(|e| (e.step, e.word)).map(|e| (e.step, e.body["to"].as_f64().unwrap())) else { continue };
+        if stop.1 >= scene.last as f64 {
+            continue;
+        }
+        let last = if views.len() == 1 && board.things.is_empty() { end } else { events.iter().filter(|e| about(e)).map(|e| e.step).max().unwrap_or(stop.0) };
+        if last > stop.0 {
+            events.push(Event { id: String::new(), step: last, word: 0, until: 0, body: json!({"op":"set","to":scene.last,"target":drive}) });
+        } else if result_said(&board.steps[last].say).is_none() && !counts_to(&board.steps[last].say, stop.1) && !numerals(&without_sizes(&board.steps[last].say), true).iter().any(|n| {
+            // "After three steps w is 2.56" is about this step too.
+            (n.0 > 2. || n.0.fract() != 0.) && scene.results(stop.1 - 1., stop.1).iter().any(|r| (r.abs() - n.0).abs() < 0.006)
+        }) {
+            events.iter_mut().filter(moves).max_by_key(|e| (e.step, e.word)).unwrap().body["to"] = json!(scene.last);
+        }
+    }
+    // Setting a number to the value it already has shows nothing. Leave it out.
+    // When it is all that the step does, point at what the number moves.
     let mut now = values.clone();
     let mut idle: Vec<usize> = Vec::new();
+    let mut point: Vec<(usize, Value)> = Vec::new();
     events.sort_by_key(|e| (e.step, e.word));
     for (i, e) in events.iter().enumerate().filter(|(_, e)| e.body["op"] == "set") {
         let (id, to) = (e.body["target"].as_str().unwrap(), e.body["to"].as_f64().unwrap());
-        if now.insert(id.to_owned(), to) == Some(to) && events.iter().any(|o| o.step == e.step && o.body["op"] != "set") {
-            idle.push(i);
+        if now.insert(id.to_owned(), to) != Some(to) {
+            continue;
         }
+        if events.iter().any(|o| o.step == e.step && o.body["op"] != "set") {
+            idle.push(i);
+        } else if let Some(v) = views.iter().find(|v| v["drive"] == id) {
+            point.push((i, v["id"].clone()));
+        }
+    }
+    for (i, view) in point {
+        events[i].until = events[i].word;
+        events[i].body = json!({"op":"focus","target":view});
     }
     for i in idle.into_iter().rev() {
         events.remove(i);
+    }
+    // A window that slides nine times needs the whole sentence, not two words.
+    for (id, _) in &sims {
+        let drive = step_id(id);
+        let moves: Vec<usize> = (0..events.len()).filter(|i| events[*i].body["op"] == "set" && events[*i].body["target"] == drive).collect();
+        let mut before = 0.;
+        for (k, i) in moves.iter().enumerate() {
+            let to = events[*i].body["to"].as_f64().unwrap();
+            let next = moves.get(k + 1).filter(|n| events[**n].step == events[*i].step).map(|n| events[*n].word);
+            let last = board.steps[events[*i].step].say.split_whitespace().count().saturating_sub(1);
+            events[*i].until = next.map_or(last, |w| w.saturating_sub(1)).max(events[*i].word);
+            events[*i].body["pace"] = json!((to - before).abs().max(1.));
+            before = to;
+        }
     }
     // The voice may point at numbers that no view contains. When they belong
     // together they get bars, and a single result gets its formula.
@@ -1092,6 +1408,7 @@ pub fn compile(
     known.extend(&literals);
     let mut now = values.clone();
     known.extend(now.values());
+    known.extend(sims.iter().flat_map(|(_, scene)| scene.numbers.iter()));
     let mut points: Vec<BTreeMap<String, f64>> = vec![now.clone()];
     for e in &events {
         if e.body["op"] == "set" {
@@ -1119,6 +1436,9 @@ pub fn compile(
         })
         .collect();
     for v in &views {
+        if v["kind"] == "spatial@1" {
+            used.insert(v["drive"].as_str().unwrap().to_owned());
+        }
         if let Some(parts) = v["parts"].as_array() {
             used.insert(v["drive"].as_str().unwrap().to_owned());
             for part in parts {
@@ -1142,13 +1462,36 @@ pub fn compile(
         all.extend(targets.get(&n.id).into_iter().flatten());
         let whole = all.iter().all(|v| v.fract() == 0.) && all.iter().any(|v| v.abs() <= 60. && *v != 0.);
         let motion = views.iter().any(|v|v["kind"]=="assembly@1" && v["drive"]==n.id);
-        let (lo, hi) = if motion {
+        let spatial = views.iter().find(|v| v["kind"] == "spatial@1" && v["drive"] == n.id);
+        let (lo, hi) = if let Some(v) = spatial {
+            // Keep the meaning of a given input independent of the camera and script.
+            let range = match v["model"].as_str() {
+                Some("cube") => {
+                    if !matches!(some(&n.unit).as_deref(), Some("%" | "٪")) {
+                        bad.push(format!("use % for cube tilt {}", n.id));
+                    }
+                    (0., 100.)
+                }
+                Some("crank") => {
+                    if !matches!(some(&n.unit).as_deref(), Some("°" | "deg" | "degrees")) {
+                        bad.push(format!("use ° for crank rotation {}", n.id));
+                    }
+                    (all.iter().copied().fold(0., f64::min).max(-3600.),
+                     all.iter().copied().fold(360., f64::max).min(3600.))
+                }
+                _ => (0., all.iter().copied().reduce(f64::max).filter(|m| *m > 0.).unwrap_or(1.)),
+            };
+            if all.iter().any(|x| *x < range.0 || *x > range.1) {
+                bad.push(format!("3D input {} must stay between {} and {}", n.id, range.0, range.1));
+            }
+            range
+        } else if motion {
             let lo=all.iter().copied().fold(f64::INFINITY,f64::min);
             let hi=all.iter().copied().fold(f64::NEG_INFINITY,f64::max);
             if hi<=lo { bad.push(format!("the assembly never moves: {0} stays at {1}. Add a \"set\" on {0} with a different value, in the step where the machine moves",n.id,shown(value))); }
             (lo,hi)
         } else {span(&all, some(&n.unit).as_deref() == Some("%"), whole)};
-        let step = if whole { 1. } else { nice((hi - lo) / 100.) };
+        let step = if spatial.is_some() { (hi-lo)/200. } else if whole { 1. } else { nice((hi - lo) / 100.) };
         subject.push(json!({"id":n.id,"kind":"input","label":n.label.trim(),"unit":some(&n.unit).unwrap_or_default(),
             "origin":if n.is == Origin::Document {"document"} else {"example"},
             "initial":value,"range":[lo,hi],"step":step,"explore":used.contains(&n.id)}));
@@ -1166,6 +1509,16 @@ pub fn compile(
                     v += 1.;
                 }
             }
+        }
+    }
+    let arabic = |t: &str| t.chars().any(|c| matches!(c, '\u{600}'..='\u{6ff}'));
+    for (id, scene) in &sims {
+        subject.push(json!({"id":step_id(id),"kind":"input","label":if arabic(&board.title) { "الخطوة" } else { "Step" },"unit":"",
+            "origin":"example","initial":0,"range":[0,scene.last],"step":0.05,"explore":true,"count":true}));
+    }
+    for v in &board.views {
+        if let View::Simulation { values, with, .. } = v {
+            example |= values.iter().chain(with).flatten().any(|x| !doc.0.iter().any(|d| (d - x.abs()).abs() < 1e-9));
         }
     }
     for (i, tree) in &order {
@@ -1222,6 +1575,55 @@ pub fn compile(
         work_out(&mut state);
         disagreements(&mut bad, &vouched, &format!("step {}", s + 1), &step.say, &[before, results(&state)]);
     }
+    // "Barked gives most weight to dog" has to be the highest score in its row.
+    for v in &board.views {
+        let View::Simulation { id, method, values, labels, .. } = v else { continue };
+        if method != "attention" || !sims.iter().any(|(sim, _)| sim == id) {
+            continue;
+        }
+        let said = board.steps.iter().enumerate().map(|(s, step)| (format!("step {}", s + 1), &step.say)).chain([("answer".to_owned(), &board.answer)]);
+        for (place, text) in said {
+            let Some((from, to)) = most_attention(text, labels) else { continue };
+            let best = values[from].iter().copied().fold(f64::MIN, f64::max);
+            if values[from][to] < best {
+                let top = values[from].iter().position(|x| *x == best).unwrap();
+                optional.push(format!("{place} says that \"{}\" looks most at \"{}\", but in the values of {id} its highest score is for \"{}\". Row {} holds the scores of \"{}\", in the order of the labels. Correct that row",
+                    labels[from], labels[to], labels[top], from + 1, labels[from]));
+                break;
+            }
+        }
+    }
+    // Small numbers pass every other check. Here the real ones are on the board.
+    for (id, scene) in &sims {
+        let (drive, mut at) = (step_id(id), 0.);
+        let sizes: Vec<f64> = board.views.iter().flat_map(|v| match v {
+            View::Simulation { id: i, values, with, .. } if i == id => [values, with].iter().flat_map(|m| [m.len(), m.first().map_or(0, Vec::len), m.iter().map(Vec::len).sum()]).map(|n| n as f64).collect(),
+            _ => vec![],
+        }).collect();
+        for (s, step) in board.steps.iter().enumerate().filter(|_| context.is_some()) {
+            let from = at;
+            for e in events.iter().filter(|e| e.step == s && e.body["op"] == "set" && e.body["target"] == drive) {
+                at = e.body["to"].as_f64().unwrap();
+            }
+            if at == from {
+                continue;
+            }
+            // A step back shows results from before it.
+            let (new, all) = (scene.results(from.min(at), from.max(at)), scene.results(0., from.max(at)));
+            let whole = |n: f64| board.views.iter().any(|v| matches!(v, View::Simulation { id: i, method, .. } if i == id && matches!(&method[..], "softmax" | "attention" | "layer_norm"))) && [0., 1., 100.].contains(&n);
+            if let Some(n) = result_said(&step.say).filter(|n| !new.is_empty() && !whole(n.0) && !all.iter().flat_map(|k| [k.abs(), k.abs() * 100.]).any(|k| (k - n.0).abs() <= 0.051 * k.max(0.2))) {
+                optional.push(format!("step {} says the result is {}, but {id} gets {} there. {}", s + 1, n.1, new.iter().take(6).map(|v| shown(*v)).collect::<Vec<_>>().join(", "), scene.story()));
+                continue;
+            }
+            let near = Known([scene.told(at), sizes.clone(), doc.0.clone(), points.iter().flat_map(|p| p.values().copied()).collect()].concat());
+            let wrong = numerals(&step.say, true).into_iter().find(|n| {
+                n.0 > 2. && n.0 != 100. && !(from.min(at)..=from.max(at)).contains(&n.0) && !near.0.iter().any(|k| (k.abs() - n.0).abs() <= 0.051 * k.abs().max(0.2))
+            });
+            if let Some(n) = wrong {
+                optional.push(format!("step {} says {}, but {id} shows no {} there. {}", s + 1, n.1, n.1, scene.story()));
+            }
+        }
+    }
     let mut wrong_answer = Vec::new();
     disagreements(&mut wrong_answer, &vouched, "answer", &board.answer, &[results(&state), results(first_state)]);
     bad.extend(wrong_answer.iter().cloned());
@@ -1259,6 +1661,9 @@ pub fn compile(
         subject.push(json!({"id":l.id,"kind":"link","from":l.from,"to":l.to,"label":some(&l.label)}));
     }
     for v in &board.views {
+        if let View::Spatial { id, labels, .. } = v {
+            for label in labels { check_numbers(num_target, context, &known, id, label, &here); }
+        }
         if let View::Assembly { parts, .. } = v {
             for p in parts { check_numbers(num_target, context, &known, &p.id, &p.label, &here); }
         }
@@ -1449,7 +1854,7 @@ fn effects<'a>(events: impl Iterator<Item = (&'a str, usize, &'a Value)>) -> Vec
             (Some("mark"), Some("bad")) => (6, "landing", 0.5),
             (Some("draw"), _) => (5, "pencil", 0.48),
             (Some("set"), _) => (4, "dial", 0.7),
-            (Some("send"), _) => (3, "sweep", 0.45),
+            (Some("send" | "pose"), _) => (3, "sweep", 0.45),
             (Some("mark"), Some("good")) | (Some("note"), _) => (2, "stamp", 0.85),
             (Some("show"), _) | (Some("mark"), Some("new")) => (1, "pop", 0.55),
             (Some("focus" | "underline"), _) => (0, "tap", 0.45),
@@ -1492,6 +1897,11 @@ pub fn form(depth: &str, pictures: bool) -> Value {
             "joint":{"type":"string","enum":crate::assembly::JOINTS},"parent":maybe(24),
             "x":{"type":"number"},"y":{"type":"number"},"w":{"type":"number"},"h":{"type":"number"},"travel":{"type":"number"}}));
         views.push(object(json!({"kind":one("assembly"),"id":id,"drive":id,"parts":list(part,2,12)})));
+        let rows = |least: usize| list(list(json!({"type":"number"}), 1, 12), least, 16);
+        views.push(object(json!({"kind":one("simulation"),"id":id,"method":{"type":"string","enum":crate::worked::METHODS.as_slice()},
+            "values":rows(1),"with":rows(0),"labels":list(text(24),0,10)})));
+        views.push(object(json!({"kind":one("spatial"),"id":id,"drive":id,
+            "model":{"type":"string","enum":SPATIAL},"labels":list(text(24),3,3)})));
     }
     let target = json!({"type":"string","pattern":"^[a-zA-Z][a-zA-Z0-9_]{0,23}(\\.[1-7])?$"});
     let on = text(60);
@@ -1500,7 +1910,7 @@ pub fn form(depth: &str, pictures: bool) -> Value {
         fields.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
         object(fields)
     };
-    let changes = json!({"anyOf":[
+    let mut changes = json!({"anyOf":[
         change("show", json!({})),
         change("draw", json!({})),
         change("send", json!({"text":maybe(over(MESSAGE)),"back":{"type":"boolean"}})),
@@ -1511,6 +1921,10 @@ pub fn form(depth: &str, pictures: bool) -> Value {
         change("focus", json!({})),
         change("underline", json!({"text":text(120)})),
     ]});
+    if pictures {
+        changes["anyOf"].as_array_mut().unwrap().push(change("pose",
+            json!({"pose":{"type":"string","enum":["home","front","inside"]}})));
+    }
     let number = json!({"anyOf":[
         object(json!({"id":id,"label":text(over(32)),"unit":maybe(14),"is":{"type":"string","enum":["document","example"]},"value":{"type":"number"}})),
         object(json!({"id":id,"label":text(over(32)),"unit":maybe(14),"is":one("calculated"),"formula":text(160)})),
@@ -1530,7 +1944,7 @@ pub fn form(depth: &str, pictures: bool) -> Value {
     }));
     if pictures {
         schema["properties"]["things"]["description"] = json!(
-            "Map nodes only. Use [] for an illustrated scene. Declare illustrated objects once in picture.items."
+            "Map nodes only. Use [] for an illustrated scene or a 3D model. Declare illustrated objects once in picture.items."
         );
         schema["properties"]["links"]["description"] = json!(
             "Connections between map nodes. Use [] for an illustrated scene."
@@ -1542,6 +1956,273 @@ pub fn form(depth: &str, pictures: bool) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn spatial_views_require_picture_support_and_distinguish_the_drive_from_the_view() {
+        let mut ctx = Context { depth: "quick".into(), ..Default::default() };
+        let mut board = json!({"title":"Cube","answer":"This example shows a level cut and a diagonal cut.",
+            "numbers":[{"id":"cut","is":"example","label":"Tilt","unit":"%","value":0}],
+            "views":[{"id":"cut","kind":"spatial","model":"cube_slice","drive":"cut","labels":["Cube","Section","Sides"]}],
+            "steps":[{"say":"Start this example with a level cut.","do":[{"op":"draw","what":"cut","on":"level cut"}]},
+                     {"say":"Tilt the cut.","do":[{"op":"set","what":"cut","on":"Tilt","to":100}]},
+                     {"say":"Look straight at the cut.","do":[{"op":"pose","what":"cut","pose":"inside","on":"Look straight"}]}]});
+        assert!(compile(board.clone(), Some(&ctx), false).is_err());
+        ctx.pictures = true;
+        let unit = compile(board.clone(), Some(&ctx), false).unwrap();
+        let d = &unit["drawing"];
+        assert_eq!(d["views"][0]["kind"], "spatial@1");
+        assert_eq!(d["events"][0]["target"], "cut_view");
+        assert_eq!(d["events"][1]["target"], "cut");
+        assert_eq!(d["events"][2]["target"], "cut_view");
+        assert_eq!(d["events"][2]["pose"], "inside");
+        board["numbers"][0]["unit"] = json!("radians");
+        assert!(compile(board, Some(&ctx), false).is_err());
+    }
+
+    #[test]
+    fn a_3d_model_replaces_cards_of_its_parts_and_ends_facing_the_cut() {
+        let board = json!({"title":"Cube","answer":"This example tilts a cut.",
+            "numbers":[{"id":"tilt","is":"example","label":"Tilt","unit":"%","value":0}],
+            "things":[{"id":"knife","label":"Knife","icon":"key"},{"id":"face","label":"section","icon":"key"}],
+            "links":[{"id":"makes","from":"knife","to":"face","label":"cuts"}],
+            "views":[{"id":"cut","kind":"spatial","model":"cube_slice","drive":"tilt","labels":["Cube","Section","Sides"]}],
+            "steps":[{"say":"The knife makes a section.","do":[{"op":"draw","what":"knife","on":"knife"},{"op":"show","what":"face","on":"section"}]},
+                     {"say":"Start with a level cut.","do":[{"op":"set","what":"tilt","on":"level","to":0}]},
+                     {"say":"Tilt the knife.","do":[{"op":"send","what":"makes","on":"Tilt","text":"cuts"},{"op":"set","what":"tilt","on":"Tilt","to":100}]},
+                     {"say":"The cut has six sides.","do":[{"op":"note","what":"face","on":"cut","text":"Hexagon"},{"op":"mark","what":"cut.3","on":"sides","as":"good"}]}]});
+        let unit = compile(board, None, false).unwrap();
+        let d = &unit["drawing"];
+        assert_eq!(d["views"].as_array().unwrap().len(), 1);
+        let ops: Vec<(u64, &str, &str)> = d["events"].as_array().unwrap().iter()
+            .map(|e| (e["at"][0].as_u64().unwrap(), e["op"].as_str().unwrap(), e["target"].as_str().unwrap())).collect();
+        assert_eq!(ops, [(0, "show", "cut"), (0, "focus", "cut.2"), (1, "focus", "cut"), (2, "focus", "cut"), (2, "set", "tilt"),
+            (3, "pose", "cut"), (3, "focus", "cut.2"), (3, "focus", "cut.3")]);
+    }
+
+    fn sorting(steps: Value) -> Value {
+        json!({"title":"Sorting","answer":"The list is sorted.",
+            "views":[{"kind":"simulation","id":"sort","method":"bubble_sort","values":[[7,3,9,2]],"with":[],"labels":[]}],"steps":steps})
+    }
+    fn sets(unit: &Value) -> Vec<(u64, f64)> {
+        unit["drawing"]["events"].as_array().unwrap().iter().filter(|e| e["op"] == "set")
+            .map(|e| { assert_eq!(e["target"], "sort_step"); (e["at"][0].as_u64().unwrap(), e["to"].as_f64().unwrap()) }).collect()
+    }
+
+    #[test]
+    fn a_simulation_that_nobody_moves_plays_along_with_the_voice() {
+        let unit = compile(sorting(json!([{"say":"Here is the list.","do":[{"op":"show","what":"sort","on":"list"}]},
+            {"say":"Neighbors are compared.","do":[]},{"say":"Now it is sorted.","do":[]}])), None, false).unwrap();
+        assert_eq!(sets(&unit), [(1, 2.), (2, 3.)]);
+        let view = &unit["drawing"]["views"][0];
+        assert_eq!((&view["kind"], &view["drive"], &view["scene"]["last"]), (&json!("worked@1"), &json!("sort_step"), &json!(3)));
+        let drive = unit["drawing"]["subject"].as_array().unwrap().iter().find(|n| n["id"] == "sort_step").unwrap().clone();
+        assert_eq!((&drive["range"], &drive["count"], &drive["label"]), (&json!([0, 3]), &json!(true), &json!("Step")));
+        // The movement lasts for the whole sentence.
+        let event = unit["drawing"]["events"].as_array().unwrap().iter().find(|e| e["op"] == "set").unwrap().clone();
+        assert_eq!((&event["until"], &event["pace"]), (&json!([1, 2]), &json!(2.)));
+    }
+
+    #[test]
+    fn the_view_or_a_counter_of_the_teachers_own_moves_a_simulation() {
+        let show = json!({"op":"show","what":"sort","on":"list"});
+        let steps = |what: &str| json!([{"say":"Here is the list.","do":[show]},{"say":"One pass, then the others.","do":[
+            {"op":"set","what":what,"to":1,"on":"One pass"},{"op":"set","what":what,"to":3,"on":"others"}]}]);
+        for what in ["sort", "sort_step"] {
+            assert_eq!(sets(&compile(sorting(steps(what)), None, false).unwrap()), [(1, 1.), (1, 3.)]);
+        }
+        let mut own = sorting(steps("pass"));
+        own["numbers"] = json!([{"id":"pass","label":"Pass","is":"example","value":0}]);
+        let unit = compile(own, None, false).unwrap();
+        assert_eq!(sets(&unit), [(1, 1.), (1, 3.)]);
+        assert!(!unit["drawing"]["subject"].as_array().unwrap().iter().any(|n| n["id"] == "pass"));
+    }
+
+    #[test]
+    fn a_step_that_does_not_exist_is_explained_with_the_real_ones() {
+        let board = sorting(json!([{"say":"Here is the list.","do":[{"op":"show","what":"sort","on":"list"}]},
+            {"say":"It goes on.","do":[{"op":"set","what":"sort","to":12,"on":"goes"}]}]));
+        let problem = compile(board.clone(), None, false).unwrap_err().join(" ");
+        assert!(problem.contains("sort has 3 steps") && problem.contains("1: 7 > 3"), "{problem}");
+        assert_eq!(sets(&compile(board, None, true).unwrap()), [(1, 3.)]);
+    }
+
+    #[test]
+    fn a_question_about_one_method_asks_for_its_simulation() {
+        assert_eq!(asked_method("How does self-attention decide what a word looks at?", ""), Some("attention"));
+        assert_eq!(asked_method("Explain the binary search tree", ""), Some("binary_search_tree"));
+        assert_eq!(asked_method("ازاي الـ softmax بيشتغل؟", ""), Some("softmax"));
+        assert_eq!(asked_method("Explain this", "How Bubble Sort Works"), Some("bubble_sort"));
+        assert_eq!(asked_method("Who published bubble sort?", ""), None);
+        assert_eq!(asked_method("How do convolution, max pooling and softmax work together?", ""), None);
+        assert_eq!(asked_method("How do pupils keep their attention?", "Attention in Class"), None);
+        let ctx = Context { pages: vec!["Bubble sort.".into()], question: "How does bubble sort work?".into(), pictures: true, depth: "quick".into(), ..Default::default() };
+        let map = json!({"title":"Sorting","answer":"It swaps.","layout":"row","things":[{"id":"a","label":"List"},{"id":"b","label":"Sorted"}],"links":[{"id":"x","from":"a","to":"b"}],
+            "steps":[{"say":"Here is the list.","do":[{"op":"show","what":"map","on":"list"}]}]});
+        assert!(compile(map.clone(), Some(&ctx), false).unwrap_err().join(" ").contains("simulation view with method \"bubble_sort\""));
+        assert!(compile(map, Some(&ctx), true).is_ok());
+        assert!(compile(sorting(json!([{"say":"Here is the list.","do":[{"op":"show","what":"sort","on":"list"}]},{"say":"It is sorted.","do":[]}])), Some(&ctx), false).is_ok());
+    }
+
+    #[test]
+    fn a_word_looks_where_the_voice_says() {
+        let labels: Vec<String> = ["the", "dog", "barked"].map(String::from).into();
+        for (say, want) in [("The word barked gives most weight to dog.", Some((2, 1))), ("In 'the dog barked', barked looks mostly at the dog.", Some((2, 1))),
+            ("Dog gets the most weight from barked.", None), ("Most words look around.", None), ("Barked looks the most. Dog is next.", None)] {
+            assert_eq!(most_attention(say, &labels), want, "{say}");
+        }
+        let ctx = Context { pages: vec!["The dog barked.".into()], pictures: true, depth: "quick".into(), ..Default::default() };
+        let board = |row: Value| json!({"title":"Attention","answer":"Barked looks mostly at dog.",
+            "views":[{"kind":"simulation","id":"look","method":"attention","values":[[2,1,0],[1,2,1],row],"with":[],"labels":labels}],
+            "steps":[{"say":"Here are the words.","do":[{"op":"show","what":"look","on":"words"}]},{"say":"Here barked gives most weight to dog.","do":[]}]});
+        assert!(compile(board(json!([0, 3, 1])), Some(&ctx), false).is_ok());
+        // Scores that the teacher made up follow the voice.
+        let unit = compile(board(json!([0, 1, 3])), Some(&ctx), false).unwrap();
+        assert_eq!(unit["drawing"]["views"][0]["values"][2], json!([0., 3., 1.]));
+        let mut single = board(json!([0, 1, 3]));
+        single["views"][0]["method"] = json!("softmax");
+        single["views"][0]["values"] = json!([[0.1, 0.9, 2]]);
+        assert_eq!(compile(single, Some(&ctx), false).unwrap()["drawing"]["views"][0]["values"], json!([[0.1, 2., 0.9]]));
+        // Those of the document are right, and the voice is not.
+        let given = Context { pages: vec!["The dog barked. The scores of barked are 0, 1 and 3.".into()], pictures: true, depth: "quick".into(), ..Default::default() };
+        let problem = compile(board(json!([0, 1, 3])), Some(&given), false).unwrap_err().join(" ");
+        assert!(problem.contains("its highest score is for \"barked\". Row 3"), "{problem}");
+    }
+
+    #[test]
+    fn slips_with_one_meaning_are_not_sent_back() {
+        let page = "The terminal asks the bank. If the bank declines, the answer travels back and the terminal shows \"Try another card\". Then it stops.";
+        let ctx = Context { pages: vec![page.into()], pictures: true, depth: "quick".into(), ..Default::default() };
+        let board = |quote: &str| json!({"title":"Arm","answer":"It turns.","source":{"page":1,"quote":quote},
+            "numbers":[{"id":"turn","label":"Turn","unit":"°","is":"example","value":0}],
+            "views":[{"kind":"assembly","id":"machine","drive":"turn","parts":[{"id":"bar","label":"Bar","shape":"bar","color":"blue","joint":"rotate","parent":"","x":0,"y":0,"w":100,"h":10,"travel":90},
+                {"id":"tip","label":"Tip","shape":"disc","color":"coral","joint":"fixed","parent":"bar","x":50,"y":0,"w":10,"h":10,"travel":0}]}],
+            "steps":[{"say":"Here is the bar.","do":[{"op":"show","what":"machine","on":"Here"},{"op":"focus","what":"bar.1","on":"bar"}]},
+                {"say":"It turns.","do":[{"op":"set","what":"turn","to":90,"on":"turns"},{"op":"note","what":"machine","text":"A quarter","on":"It"}]}]});
+        // The rest of a form that ended up in the quote is cut off.
+        let unit = compile(board("If the bank declines, the answer travels back and the terminal shows 'Try another card'.','underline':[]"), Some(&ctx), false).unwrap();
+        assert_eq!(unit["source"]["quote"], "If the bank declines, the answer travels back and the terminal shows \"Try another card\".");
+        assert!(compile(board("The bank always accepts every card that it sees today. Always."), Some(&ctx), false).is_err());
+    }
+
+    #[test]
+    fn a_cube_needs_a_cube_in_the_document() {
+        let board = || json!({"title":"Slice","answer":"It is longer.","numbers":[{"id":"tilt","label":"Tilt","unit":"%","is":"example","value":0}],
+            "views":[{"kind":"spatial","id":"cut","model":"cube_slice","drive":"tilt","labels":["Roll","Cut","Slice"]}],
+            "steps":[{"say":"Here it is.","do":[{"op":"show","what":"cut","on":"Here"}]},{"say":"Now tilt it.","do":[{"op":"set","what":"tilt","to":100,"on":"tilt"}]}]});
+        let ctx = |page: &str| Context { pages: vec![page.into()], pictures: true, depth: "quick".into(), ..Default::default() };
+        assert!(compile(board(), Some(&ctx("A baker slices a cylindrical roll.")), false).unwrap_err().join(" ").contains("only draws a cube"));
+        for page in ["Slice a cube at an angle.", "قطع المكعب بالميل."] {
+            assert!(compile(board(), Some(&ctx(page)), false).is_ok(), "{page}");
+        }
+    }
+
+    #[test]
+    fn a_simulation_is_played_to_its_end() {
+        let steps = |say: &str| json!([{"say":"Here is the list.","do":[{"op":"show","what":"sort","on":"list"}]},
+            {"say":"One pass.","do":[{"op":"set","what":"sort","to":1,"on":"pass"}]},{"say":say,"do":[]}]);
+        assert_eq!(sets(&compile(sorting(steps("It goes on like this.")), None, false).unwrap()), [(1, 1.), (2, 3.)]);
+        let mut raised = steps("It goes on like this.");
+        raised[2]["do"] = json!([{"op":"set","what":"sort","to":2,"on":"goes"}]);
+        assert_eq!(sets(&compile(sorting(raised), None, false).unwrap()), [(1, 1.), (2, 3.)]);
+        let descent = |say: &str| -> f64 {
+            let unit = compile(json!({"title":"Descent","answer":"It goes down.","views":[{"kind":"simulation","id":"gd","method":"gradient_descent","values":[[5]],"with":[[0.1]]}],
+                "steps":[{"say":"Here is the curve.","do":[{"op":"show","what":"gd","on":"curve"}]},{"say":say,"do":[{"op":"set","what":"gd","to":3,"on":"steps"}]}]}), None, false).unwrap();
+            unit["drawing"]["events"].as_array().unwrap().iter().rfind(|e| e["op"] == "set").unwrap()["to"].as_f64().unwrap()
+        };
+        assert_eq!(without_sizes("Until the 3-by-3 map, 4 by 4 or 5x5, has 7."), "Until the map, or has 7.");
+        assert_eq!((descent("After three steps w is 2.56."), descent("The steps get smaller.")), (3., 10.));
+        assert_eq!((descent("After three steps it is near zero."), descent("بعد 3 خطوات قربنا steps."), descent("After five steps it stops.")), (3., 3., 10.));
+        // The answer to a question about one pass stops there.
+        let ctx = Context { pages: vec!["Bubble sort.".into()], pictures: true, depth: "follow-up".into(), ..Default::default() };
+        assert_eq!(sets(&compile(sorting(steps("That is all.")), Some(&ctx), false).unwrap()), [(1, 1.)]);
+    }
+
+    #[test]
+    fn small_numbers_in_the_voice_are_compared_with_the_simulation() {
+        let ctx = Context { pages: vec!["Bubble sort compares neighbors.".into()], pictures: true, depth: "quick".into(), ..Default::default() };
+        let board = |say: &str| sorting(json!([{"say":"Here is the list 7, 3, 9 and 2.","do":[{"op":"show","what":"sort","on":"list"}]},
+            {"say":say,"do":[{"op":"set","what":"sort","to":1,"on":"pass"}]}]));
+        assert!(compile(board("In this pass 7 and 3 swap, and 9 moves to the end."), Some(&ctx), false).is_ok());
+        let problem = compile(board("In this pass 8 moves to the end."), Some(&ctx), false).unwrap_err().join(" ");
+        assert!(problem.contains("step 2 says 8") && problem.contains("9 > 2"), "{problem}");
+    }
+
+    #[test]
+    fn a_result_in_the_voice_is_the_one_on_the_board() {
+        let ctx = Context { pages: vec!["A filter slides over an image.".into()], pictures: true, depth: "quick".into(), ..Default::default() };
+        let board = |say: &str| json!({"title":"Filter","answer":"The filter slides.",
+            "views":[{"kind":"simulation","id":"scan","method":"convolution","values":[[1,2,0],[0,3,3],[2,1,0]],"with":[[1,0],[0,1]],"labels":[]}],
+            "steps":[{"say":"Here is the image.","do":[{"op":"show","what":"scan","on":"image"}]},{"say":say,"do":[{"op":"set","what":"scan","to":1,"on":"first window"}]}]});
+        for right in ["The first window adds up to 4.", "In the first window 1 times 1 plus 3 times 1 gives 4, the first result.", "The first window has 2 rows and gives 1 number.",
+            "The first window takes the sum of 1 and 3.", "The first window is multiplied and added."] {
+            assert!(compile(board(right), Some(&ctx), false).is_ok(), "{right}");
+        }
+        for wrong in ["The first window adds up to 1.", "Multiply the first window and add them to get 2 here.", "In the first window الناتج 1."] {
+            let problem = compile(board(wrong), Some(&ctx), false).unwrap_err().join(" ");
+            assert!(problem.contains("step 2 says the result is") && problem.contains("scan gets 4 there"), "{problem}");
+        }
+    }
+
+    #[test]
+    fn a_map_that_repeats_the_items_of_a_simulation_leaves_the_board() {
+        let board = |labels: [&str; 3]| json!({"title":"Levels","answer":"Level by level.","layout":"row",
+            "things":[{"id":"c1","label":labels[0],"icon":"computer"},{"id":"c2","label":labels[1],"icon":"computer"},{"id":"c3","label":labels[2],"icon":"computer"}],
+            "links":[{"id":"x","from":"c1","to":"c2"},{"id":"y","from":"c2","to":"c3"}],
+            "views":[{"kind":"simulation","id":"walk","method":"shortest_path","values":[[1,2],[2,3]],"with":[[1]],"labels":["Start","Visited"]}],
+            "steps":[{"say":"It starts at the first one.","do":[{"op":"show","what":"c1","on":"starts"},{"op":"show","what":"walk","on":"first"}]},
+                {"say":"Then it visits the next.","do":[{"op":"mark","what":"c2","as":"good","on":"visits"},{"op":"set","what":"walk","to":2,"on":"next"}]}]});
+        let views = |labels| -> Vec<Value> { compile(board(labels), None, true).unwrap()["drawing"]["views"].as_array().unwrap().clone() };
+        let one = views(["Computer 1", "Computer 2", "Computer 3"]);
+        // Without distances the computers are visited level by level.
+        assert_eq!((one.len(), &one[0]["method"]), (1, &json!("breadth_first_search")));
+        assert_eq!(views(["Browser", "Server", "Database"]).len(), 2);
+    }
+
+    #[test]
+    fn a_part_with_an_object_of_its_own_is_not_drawn_as_a_server() {
+        let icons = |things: [(&str, &str); 3]| -> Vec<String> {
+            let things: Vec<Value> = things.iter().enumerate().map(|(i, (label, icon))| json!({"id":format!("t{i}"),"label":label,"icon":icon})).collect();
+            let unit = compile(json!({"title":"System","answer":"It works.","layout":"row","things":things,"links":[{"id":"x","from":"t0","to":"t1"},{"id":"y","from":"t1","to":"t2"}],
+                "steps":[{"say":"Here it is.","do":[{"op":"show","what":"map","on":"Here"}]}]}), None, true).unwrap();
+            unit["drawing"]["subject"].as_array().unwrap().iter().filter_map(|n| n["icon"].as_str()).map(str::to_owned).collect()
+        };
+        assert_eq!(icons([("Load Balancer", "server"), ("Web Server", "server"), ("Redis cache", "database")]), ["load_balancer", "server", "cache"]);
+        assert_eq!(icons([("Convolution layer", "gear"), ("Max pooling", "none"), ("Dense", "box")]), ["conv_layer", "pooling_layer", "dense_layer"]);
+        assert_eq!(icons([("Scores", "matrix"), ("Softmax", "function"), ("Weights", "embedding")]), ["matrix", "softmax", "embedding"]);
+        // One part of a network among other things was not meant.
+        assert_eq!(icons([("Terminal", "conv_layer"), ("Shop's bank", "bank"), ("Customer's bank", "bank")]), ["bank", "bank"]);
+        assert_eq!(icons([("Straight cut", "router"), ("Circle", "clock"), ("Slanted cut", "router")]), ["clock"]);
+        assert_eq!(icons([("Home router", "router"), ("Person", "person"), ("Shop", "shop")]), ["router", "person", "shop"]);
+        assert_eq!(icons([("Words", "text_tokens"), ("Vectors", "embedding"), ("Answer", "softmax")]), ["text_tokens", "embedding", "softmax"]);
+        // Words with another meaning stay as they are among other things.
+        assert_eq!(icons([("Apple tree", "leaf"), ("Attention", "people"), ("Memory", "brain")]), ["leaf", "people", "brain"]);
+    }
+
+    #[test]
+    fn a_map_of_computing_objects_stands_up_in_3d() {
+        let board = |icons: [&str; 3]| json!({"title":"System","answer":"It works.","layout":"row",
+            "things":[{"id":"a","label":"A","icon":icons[0]},{"id":"b","label":"B","icon":icons[1]},{"id":"c","label":"C","icon":icons[2]}],
+            "links":[{"id":"x","from":"a","to":"b"},{"id":"y","from":"b","to":"c"}],
+            "steps":[{"say":"Here it is.","do":[{"op":"show","what":"map","on":"Here"}]},{"say":"Seen from above.","do":[{"op":"pose","what":"map","pose":"front","on":"above"}]}]});
+        let solid = |icons| compile(board(icons), None, true).unwrap()["drawing"]["views"][0]["solid"].clone();
+        assert_eq!(solid(["image_input", "conv_layer", "softmax"]), true);
+        assert_eq!(solid(["person", "browser", "server"]), true);
+        assert_eq!(solid(["person", "card", "bank"]), false);
+        assert!(compile(board(["cpu", "ram", "disk"]), None, false).is_ok());
+        assert!(compile(board(["person", "card", "bank"]), None, false).is_err());
+    }
+
+    #[test]
+    fn each_fault_model_compiles_to_the_way_its_right_block_slips() {
+        for (model, slip) in [("fault_right_side_down", "down"), ("fault_right_side_up", "up"), ("fault_slides_right", "right"), ("fault_slides_left", "left")] {
+            let unit = compile(json!({"title":"Fault","answer":"The ground moved in this example.",
+                "numbers":[{"id":"slip","is":"example","label":"Slip","unit":"m","value":0}],
+                "views":[{"id":"rock","kind":"spatial","model":model,"drive":"slip","labels":["Fence","Fault","Slip"]}],
+                "steps":[{"say":"Then the ground moves.","do":[{"op":"show","what":"rock","on":"ground"},{"op":"set","what":"slip","on":"moves","to":3}]}]}), None, false).unwrap();
+            assert_eq!(unit["drawing"]["views"][0]["model"], "fault");
+            assert_eq!(unit["drawing"]["views"][0]["slip"], slip);
+        }
+    }
 
     #[test]
     fn effects_pick_one_action_per_step_and_only_loop_drawing() {
@@ -1947,6 +2628,6 @@ mod tests {
         assert_eq!(keys, ["goal","title","numbers","layout","things","links","views","steps","answer","source","next"]);
         let view_kinds = plain["properties"]["views"]["items"]["anyOf"].as_array().unwrap().len();
         let with_pic = form("detailed", true)["properties"]["views"]["items"]["anyOf"].as_array().unwrap().len();
-        assert_eq!(with_pic, view_kinds + 2);
+        assert_eq!(with_pic, view_kinds + 4);
     }
 }

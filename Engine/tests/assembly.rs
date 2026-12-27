@@ -305,6 +305,27 @@ fn a_machine_can_be_moved_by_a_number_that_was_not_listed() {
 }
 
 #[test]
+fn a_part_can_be_named_by_its_place() {
+    let r = example("pulley");
+    let mut numbered = r.clone();
+    let view = r["views"][0]["id"].as_str().unwrap().to_owned();
+    let ids: Vec<Value> = r["views"][0]["parts"].as_array().unwrap().iter().map(|p| p["id"].clone()).collect();
+    let mut changed = 0;
+    for step in numbered["steps"].as_array_mut().unwrap() {
+        for c in step["do"].as_array_mut().unwrap() {
+            if let Some(i) = ids.iter().position(|id| *id == c["what"]) {
+                c["what"] = json!(format!("{view}.{}", i + 1));
+                changed += 1;
+            }
+        }
+    }
+    assert!(changed > 0);
+    assert_eq!(run(&numbered).unwrap()["drawing"], run(&r).unwrap()["drawing"]);
+    numbered["steps"][0]["do"][0]["what"] = json!(format!("{view}.9"));
+    assert!(run(&numbered).is_err());
+}
+
+#[test]
 fn order_and_rope_ends_are_put_right() {
     let parts = vec![part("tip", "disc", "fixed", "arm", [60., 0., 10., 10., 0.]), part("arm", "bar", "hingeLeftSwingUp", "post", [65., -40., 120., 10., 45.]),
         part("post", "block", "fixed", "", [0., 0., 10., 100., 0.])];

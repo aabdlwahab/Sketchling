@@ -30,7 +30,7 @@ pub struct Item {
     #[serde(default)]
     at: String,
     #[serde(default)]
-    drive: String,
+    pub drive: String,
 }
 
 fn resolve(item: &Item) -> Option<&'static str> {

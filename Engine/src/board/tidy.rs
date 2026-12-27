@@ -3,7 +3,14 @@
 use super::*;
 
 pub(super) fn tidy(board: &mut Board) {
+    name_the_parts(board);
     draw_once(board);
+    count_the_steps(board);
+    walk_without_distances(board);
+    simulate_once(board);
+    model_alone(board);
+    use_the_real_object(board);
+    face_the_cut(board);
     separate_view_names(board);
     declare_the_drive(board);
     start_strokes_at_rest(board);
@@ -11,7 +18,8 @@ pub(super) fn tidy(board: &mut Board) {
 
 fn target(change: &mut Change) -> &mut String {
     match change {
-        Change::Draw { what, .. }
+        Change::Pose { what, .. }
+        | Change::Draw { what, .. }
         | Change::Show { what, .. }
         | Change::Remove { what, .. }
         | Change::Send { what, .. }
@@ -29,6 +37,8 @@ fn view_id(view: &mut View) -> &mut String {
         | View::Bars { id, .. }
         | View::Table { id, .. }
         | View::Quote { id, .. }
+        | View::Spatial { id, .. }
+        | View::Simulation { id, .. }
         | View::Assembly { id, .. }
         | View::Picture { id, .. } => id,
     }
@@ -57,6 +67,23 @@ fn free(base: &str, end: &str, taken: &HashSet<String>) -> String {
         n += 1;
     }
     id
+}
+
+/// Rows of a table are written table.2. "machine.2" is the same for a machine, a
+/// picture or bars: the second part, object or bar in the list.
+fn name_the_parts(board: &mut Board) {
+    let lists: HashMap<String, Vec<String>> = board.views.iter().filter_map(|v| match v {
+        View::Assembly { id, parts, .. } => Some((id.clone(), parts.iter().map(|p| p.id.clone()).collect())),
+        View::Picture { id, items, .. } => Some((id.clone(), items.iter().map(|i| i.id.clone()).collect())),
+        View::Bars { id, numbers, .. } => Some((id.clone(), numbers.clone())),
+        _ => None,
+    }).collect();
+    for what in board.steps.iter_mut().flat_map(|s| &mut s.changes).map(target) {
+        let part = what.trim().split_once('.').and_then(|(view, n)| lists.get(view)?.get(n.parse::<usize>().ok()?.checked_sub(1)?));
+        if let Some(id) = part.cloned() {
+            *what = id;
+        }
+    }
 }
 
 /// A picture object or machine part that is also listed as a card is one object.
@@ -101,6 +128,236 @@ fn draw_once(board: &mut Board) {
     }
 }
 
+/// Other moving views are driven by a listed number, so a teacher may list one for
+/// the steps of a simulation too. When nothing else uses it, it is that counter.
+fn count_the_steps(board: &mut Board) {
+    let sims: Vec<String> = board.views.iter().filter_map(|v| match v {
+        View::Simulation { id, .. } => Some(id.clone()),
+        _ => None,
+    }).collect();
+    let [sim] = &sims[..] else { return };
+    let sets = |board: &Board| -> HashSet<String> {
+        board.steps.iter().flat_map(|s| &s.changes).filter_map(|c| match c {
+            Change::Set { what, .. } => Some(what.trim().to_owned()),
+            _ => None,
+        }).collect()
+    };
+    let set = sets(board);
+    if set.contains(sim) || set.contains(&step_id(sim)) {
+        return;
+    }
+    let used = |id: &str| board.numbers.iter().filter_map(|n| n.formula.as_ref()).any(|f| f.split(|c: char| !c.is_alphanumeric() && c != '_').any(|w| w == id))
+        || board.views.iter().any(|v| match v {
+            View::Formula { number, .. } => number == id,
+            View::Plot { x, y, .. } => x == id || y == id,
+            View::Bars { numbers, .. } => numbers.iter().any(|n| n == id),
+            View::Assembly { drive, .. } | View::Spatial { drive, .. } => drive == id,
+            View::Picture { items, .. } => items.iter().any(|i| i.drive == id),
+            _ => false,
+        });
+    let free: Vec<&String> = set.iter().filter(|id| !used(id)).collect();
+    let [counter] = free[..] else { return };
+    let counter = counter.clone();
+    board.numbers.retain(|n| n.id != counter);
+    for what in board.steps.iter_mut().flat_map(|s| &mut s.changes).map(target).filter(|w| w.trim() == counter) {
+        *what = sim.clone();
+    }
+}
+
+/// Without distances there is no shortest path to work out, only a walk level by
+/// level. With a goal every connection counts as one.
+fn walk_without_distances(board: &mut Board) {
+    for v in &mut board.views {
+        let View::Simulation { method, values, with, .. } = v else { continue };
+        if method != "shortest_path" || values.iter().any(|e| e.len() > 2 && e[2] != 1.) {
+            continue;
+        }
+        if with.iter().flatten().count() < 2 {
+            *method = "breadth_first_search".into();
+        } else {
+            values.iter_mut().filter(|e| e.len() == 2).for_each(|e| e.push(1.));
+        }
+    }
+}
+
+/// A map of the items a simulation already moves ("Computer 1", "Slot 2") only
+/// shrinks it. A map of the system around it says something new and stays.
+fn simulate_once(board: &mut Board) {
+    let sims: Vec<_> = board.views.iter().filter_map(|v| match v {
+        View::Simulation { id, method, values, with, labels } => Some((id.clone(), crate::worked::moves_items(method), 
+            // Its slots and places are on the board too, not only the values it was given.
+            crate::worked::run(method, values, with, labels).map(|s| s.told(s.last as f64)).unwrap_or_default(), labels.clone())),
+        _ => None,
+    }).collect();
+    let [(sim, items, data, labels)] = &sims[..] else { return };
+    let plain = |t: &str| t.trim().to_lowercase();
+    let same = |t: &Thing| {
+        let said = numerals(&t.label, false);
+        labels.iter().any(|l| !l.trim().is_empty() && plain(l) == plain(&t.label))
+            || *items && !said.is_empty() && said.iter().all(|n| data.contains(&n.0))
+    };
+    if board.things.is_empty() || board.things.iter().filter(|t| same(t)).count() * 2 < board.things.len() {
+        return;
+    }
+    let gone = board.links.drain(..).map(|l| l.id).chain(board.things.drain(..).map(|t| t.id)).map(|id| (id, sim.clone())).collect();
+    point_at(board, sim, gone);
+}
+
+/// A 3D model is the whole scene. Cards for its parts would only shrink it and
+/// say the same again. What was done to a card points at the model instead.
+fn model_alone(board: &mut Board) {
+    let Some((model, labels)) = board.views.iter().find_map(|v| match v {
+        View::Spatial { id, labels, .. } => Some((id.clone(), labels.clone())),
+        _ => None,
+    }) else { return };
+    // A card with the name of a part is that part. Any other is the whole model.
+    let mut gone: HashMap<String, String> = board.links.drain(..).map(|l| (l.id, model.clone())).collect();
+    for t in board.things.drain(..) {
+        let part = labels.iter().position(|l| l.trim().to_lowercase() == t.label.trim().to_lowercase());
+        gone.insert(t.id, part.map_or(model.clone(), |i| format!("{model}.{}", i + 1)));
+    }
+    point_at(board, &model, gone);
+}
+
+/// What was done to something that left the board points at the view that shows it.
+fn point_at(board: &mut Board, model: &str, mut gone: HashMap<String, String>) {
+    gone.remove(model);
+    let shows = |c: &mut Change| matches!(c, Change::Show { .. } | Change::Draw { .. }) && target(c).trim() == model;
+    let mut seen = false;
+    for step in &mut board.steps {
+        let mut pointed: HashSet<String> = HashSet::new();
+        let mut visible = seen || step.changes.iter_mut().any(shows);
+        step.changes.retain_mut(|c| {
+            let Some(what) = gone.get(target(c).trim()).cloned() else { return true };
+            let on = match c {
+                Change::Pose { on, .. } | Change::Draw { on, .. } | Change::Show { on, .. } | Change::Remove { on, .. }
+                | Change::Send { on, .. } | Change::Set { on, .. } | Change::Mark { on, .. } | Change::Note { on, .. }
+                | Change::Focus { on, .. } | Change::Underline { on, .. } => on.clone(),
+            };
+            let first = pointed.insert(what.clone());
+            // The first card to appear brings in the model.
+            *c = if std::mem::replace(&mut visible, true) { Change::Focus { on, what } } else { Change::Show { on, what: model.to_owned() } };
+            first
+        });
+        seen = visible;
+    }
+}
+
+/// "Barked gives most weight to dog" beside scores in which barked looks at itself.
+/// A teacher makes such scores up, so the two change places. Scores that are in the
+/// document stay, and the teacher hears about the difference.
+pub(super) fn score_what_the_voice_says(board: &mut Board, document: &[f64]) {
+    let says: Vec<String> = board.steps.iter().map(|s| s.say.clone()).chain([board.answer.clone()]).collect();
+    for v in &mut board.views {
+        let View::Simulation { method, values, labels, .. } = v else { continue };
+        // A softmax of one word's scores for all the words shows a single row of the same.
+        let one = method == "softmax" && values.len() == 1;
+        if !(one || method == "attention" && values.len() == labels.len()) || values.iter().any(|r| r.len() != labels.len()) {
+            continue;
+        }
+        for (from, to) in says.iter().filter_map(|t| most_attention(t, labels)) {
+            let row = &mut values[if one { 0 } else { from }];
+            let best = (0..row.len()).fold(0, |a, b| if row[b] > row[a] { b } else { a });
+            // A row with a single score says nothing yet. That needs new scores.
+            if row[best] > row[to] && row.iter().filter(|x| **x != 0.).count() > 1 && !row.iter().any(|x| x.abs() > 1. && document.contains(x) || x.fract() != 0. && document.contains(x)) {
+                row.swap(best, to);
+            }
+        }
+    }
+}
+
+/// What people call the computing objects besides their own names. The second list
+/// also has other meanings, so those need another computing part beside them.
+const CALLED: [(&str, &str); 38] = [
+    ("load balancer", "load_balancer"), ("balancer", "load_balancer"), ("cache", "cache"), ("redis", "cache"), ("firewall", "firewall"),
+    ("router", "router"), ("gpu", "gpu"), ("cpu", "cpu"), ("processor", "cpu"), ("ram", "ram"), ("laptop", "laptop"),
+    ("compiler", "compiler"), ("api", "api"), ("hash table", "hash_table"), ("hash map", "hash_table"), ("linked list", "linked_list"),
+    ("message queue", "message_queue"), ("virtual machine", "virtual_machine"), ("logic gate", "logic_gate"),
+    ("convolution", "conv_layer"), ("convolutional", "conv_layer"), ("conv", "conv_layer"), ("max pooling", "pooling_layer"),
+    ("average pooling", "pooling_layer"), ("dense layer", "dense_layer"), ("fully connected", "dense_layer"), ("softmax", "softmax"),
+    ("relu", "activation"), ("activation function", "activation"), ("layer norm", "normalization"), ("batch norm", "normalization"),
+    ("lstm", "lstm_cell"), ("embedding", "embedding"), ("positional encoding", "word_position"), ("self attention", "attention"),
+    ("multi head attention", "attention"), ("neural network", "neural_network"), ("dataset", "dataset"),
+];
+const PERHAPS: [(&str, &str); 38] = [
+    ("queue", "message_queue"), ("disk", "disk"), ("ssd", "disk"), ("sensor", "sensor"), ("antenna", "antenna"), ("robot", "robot"),
+    ("packet", "packet"), ("program", "program"), ("function", "function"), ("container", "container"), ("thread", "thread"),
+    ("kernel", "kernel"), ("bug", "bug"), ("test", "test"), ("array", "array"), ("matrix", "matrix"), ("stack", "stack"),
+    ("tree", "tree"), ("graph", "graph"), ("tokens", "text_tokens"), ("tensor", "tensor"), ("pooling", "pooling_layer"),
+    ("pool", "pooling_layer"), ("flatten", "flatten_layer"), ("dense", "dense_layer"), ("activation", "activation"),
+    ("attention", "attention"), ("mask", "mask"), ("normalization", "normalization"), ("dropout", "dropout"), ("recurrent", "recurrent_cell"),
+    ("upsampling", "upsampling"), ("encoder", "encoder"), ("decoder", "decoder"), ("loss", "loss"), ("optimizer", "optimizer"),
+    ("model", "model"), ("memory", "ram"),
+];
+
+/// A form lets a model finish only names that are in it, so "pos" for a payment
+/// terminal ended as a part of a network. One such object among other things, with
+/// a name that says nothing like it, is left out. These four are everyday things.
+fn leave_out_a_stray_part(board: &mut Board, related: impl Fn(&Thing, &str) -> bool) {
+    let mut kinds: Vec<&str> = board.things.iter().filter_map(|t| t.icon.as_deref()).filter(|i| computing(i)).collect();
+    kinds.sort();
+    kinds.dedup();
+    let [one] = kinds[..] else { return };
+    let one = one.to_owned();
+    let own = ICONS.iter().position(|i| *i == one).is_some_and(|at| at >= 48) && !["laptop", "robot", "sensor", "antenna"].contains(&&one[..]);
+    if own && !board.things.iter().any(|t| related(t, &one)) {
+        board.things.iter_mut().filter(|t| t.icon.as_deref() == Some(&one)).for_each(|t| t.icon = None);
+    }
+}
+
+/// "Load Balancer" drawn as a server is a slip when it has an object of its own.
+/// An icon that is in the name, such as the server of a web server, was meant.
+fn use_the_real_object(board: &mut Board) {
+    let words = |t: &str| -> Vec<String> {
+        t.split(|c: char| !c.is_alphanumeric()).map(normal).filter(|w| !w.is_empty()).map(|w| match w.strip_suffix('s') {
+            Some(one) if one.len() > 3 && !one.ends_with(['s', 'u']) => one.to_owned(),
+            _ => w,
+        }).collect()
+    };
+    let has = |all: &[String], name: &str| {
+        let name = words(name);
+        all.windows(name.len()).any(|w| w == name)
+    };
+    leave_out_a_stray_part(board, |t, icon| [words(&t.label), words(&t.id)].iter().any(|w| {
+        words(icon).iter().any(|part| part.len() > 2 && part != "layer" && w.contains(part)) || CALLED.iter().chain(&PERHAPS).any(|(name, object)| *object == icon && has(w, name))
+    }));
+    for list in [&CALLED[..], &PERHAPS[..]] {
+        let beside = board.things.iter().filter(|t| t.icon.as_deref().is_some_and(computing)).count();
+        for t in &mut board.things {
+            let icon = t.icon.as_deref().unwrap_or("none").to_owned();
+            let named = [words(&t.label), words(&t.id)];
+            // An object of computing is only replaced by one that is in the name for sure.
+            let own = ICONS.iter().position(|i| *i == icon).is_none_or(|at| at >= 48);
+            let meant = matches!(&icon[..], "person" | "people" | "doctor") || own && list[0] == PERHAPS[0];
+            if meant || named.iter().any(|w| has(w, &icon)) || list[0] == PERHAPS[0] && beside == 0 {
+                continue;
+            }
+            let object = named.iter().find_map(|w| list.iter().filter(|(name, _)| has(w, name)).max_by_key(|(name, _)| name.len()));
+            if let Some((_, object)) = object {
+                t.icon = Some((*object).to_owned());
+            }
+        }
+    }
+}
+
+/// A cut face can only be counted and compared when seen straight on. Turn to it
+/// after the last tilt when the teacher never moved the camera.
+fn face_the_cut(board: &mut Board) {
+    let Some((id, drive)) = board.views.iter().find_map(|v| match v {
+        View::Spatial { id, model, drive, .. } if model == "cube_slice" => Some((id.clone(), drive.clone())),
+        _ => None,
+    }) else { return };
+    if board.steps.iter().flat_map(|s| &s.changes).any(|c| matches!(c, Change::Pose { .. })) {
+        return;
+    }
+    let tilts = |s: &Step| s.changes.iter().any(|c| matches!(c, Change::Set { what, .. } if what.trim() == drive));
+    let Some(last) = board.steps.iter().rposition(tilts) else { return };
+    if let Some(step) = board.steps.get_mut(last + 1).filter(|s| s.changes.len() < 6) {
+        let on = step.say.split_whitespace().take(3).collect::<Vec<_>>().join(" ");
+        step.changes.insert(0, Change::Pose { on, what: id, pose: "inside".into() });
+    }
+}
+
 /// "tank" may name both the drawing and the tank inside it. Showing it means the
 /// drawing. Everything else that is done to it means the tank.
 fn separate_view_names(board: &mut Board) {
@@ -115,8 +372,10 @@ fn separate_view_names(board: &mut Board) {
         let new = free(&old, "_view", &used);
         used.insert(new.clone());
         *view_id(&mut board.views[i]) = new.clone();
+        let spatial = matches!(board.views[i], View::Spatial { .. });
         for change in board.steps.iter_mut().flat_map(|s| &mut s.changes) {
-            let shown = matches!(change, Change::Show { .. } | Change::Underline { .. });
+            let shown = matches!(change, Change::Show { .. } | Change::Underline { .. } | Change::Pose { .. })
+                || spatial && matches!(change, Change::Draw { .. });
             let what = target(change);
             if let Some(row) = what.trim().strip_prefix(&format!("{old}.")) {
                 *what = format!("{new}.{row}");
