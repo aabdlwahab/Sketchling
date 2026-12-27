@@ -264,16 +264,21 @@ final class Codex: @unchecked Sendable {
         let plan = LessonPlan(input)
         let instructions = try plan?.instructions ?? String(contentsOf:Bundle.main.resourceURL!.appendingPathComponent("board-teacher.md"),encoding:.utf8)
         let formText = try plan?.schema ?? Engine.boardForm(level,pictures:true)
-        let started = try request("thread/start",["cwd":directory.path,"approvalPolicy":"never","sandbox":"read-only","environments":[],"ephemeral":true,"developerInstructions":instructions])
-        guard let id = (started["thread"] as? Object)?["id"] as? String else {throw Problem("Codex did not start a lesson.")}
+        func start(_ instructions:String) throws -> String {
+            let started = try request("thread/start",["cwd":directory.path,"approvalPolicy":"never","sandbox":"read-only","environments":[],"ephemeral":true,"developerInstructions":instructions])
+            guard let id = (started["thread"] as? Object)?["id"] as? String else {throw Problem("Codex did not start a lesson.")}
+            return id
+        }
+        let lesson = try start(instructions)
 
         var items:[Object] = [["type":"text","text":try plan?.prompt ?? Self.boardPrompt(input,language:language,level:level),"text_elements":[]]]
         if let picture = input["image"] as? String, picture.hasPrefix("data:image/jpeg;base64,") {
             items.append(["type":"image","url":picture])
         }
 
-        func runTurn(_ turnItems:[Object]) throws -> String {
-            _ = try request("turn/start",["threadId":id,"input":turnItems,"environments":[],"effort":"low","model":model],boardForm:formText)
+        func text(_ words:String) -> [Object] {[["type":"text","text":words,"text_elements":[]]]}
+        func runTurn(_ turnItems:[Object], on id:String, form:String) throws -> String {
+            _ = try request("turn/start",["threadId":id,"input":turnItems,"environments":[],"effort":"low","model":model],boardForm:form)
             var messages:[String] = []
             while true {
                 let msg = try nextMessage()
@@ -294,9 +299,14 @@ final class Codex: @unchecked Sendable {
             }
         }
 
-        if let plan {return try plan.read(runTurn(items))}
-        return try Board.author(input,level:level,giveUp:"switch to Chapters mode") {fix,_ in
-            try runTurn(fix.map {[["type":"text","text":$0,"text_elements":[]]]} ?? items)
+        if let plan {return try plan.read(runTurn(items,on:lesson,form:formText))}
+        // The checker is a separate conversation, so it does not defend its own lesson.
+        let checker = Board.Checker(together:1) {rules,questions in
+            guard let id = try? start(rules) else {return questions.map {_ in nil}}
+            return questions.map {try? runTurn(text($0.text),on:id,form:$0.form)}
+        }
+        return try Board.author(input,level:level,giveUp:"switch to Chapters mode",checker:checker) {fix,_,form in
+            try runTurn(fix.map(text) ?? items,on:lesson,form:form ?? formText)
         }
     }
 
@@ -459,6 +469,13 @@ final class Engine {
     }
     func checkBoard(_ board:Any, lenient:Bool = false) throws -> Object {
         try submit(["board":board,"lenient":lenient])
+    }
+    /// Compares boards with the original document, see Engine/src/board/facts.rs.
+    convenience init(facts:Object) throws {
+        try self.init(arguments:["facts"])
+        var line = try json(facts)
+        line.append(10)
+        try input.fileHandleForWriting.write(contentsOf:line)
     }
     static func compileDrawing(_ request:Object) throws -> Object {
         let engine = try Engine(arguments:["drawing"])

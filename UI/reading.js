@@ -38,7 +38,7 @@ const documentReading=(()=>{
   if(groups.length>1){
    for(const part of parts)part.blank=!part.text.trim()
    const readable=groups.filter(group=>group.some(part=>!part.blank))
-   if(readable.length)result={parts,groups:readable,count:pages.length}
+   if(readable.length)result={parts,groups:readable,count:pages.length,pages}
   }
   cache.set(pages,result)
   return result
@@ -120,7 +120,8 @@ const documentReading=(()=>{
   const best=ranked[0].part
   add(best);add(source.parts[best.i-1]);add(source.parts[best.i+1])
   for(const {part} of ranked)add(part)
-  return {pages:original(source,[...selected].sort((a,b)=>a.i-b.i)),excerpts:true}
+  // The fact check searches the whole document, not only these passages.
+  return {pages:original(source,[...selected].sort((a,b)=>a.i-b.i)),excerpts:true,original:source.pages}
  }
  return {index,plan,select}
 })()

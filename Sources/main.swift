@@ -23,13 +23,17 @@ func verifyQwen() throws {
     let result=try qwen.teach(["language":"US English","depth":depth,"pages":pages,"question":"Why does an old cookie stop working after I sign out?"]){lesson in print("chapter accepted:",(lesson["scenes"] as? [Any])?.count ?? 0,"scenes",Int(Date().timeIntervalSince(began)),"s")}
     print(String(decoding:try json(result),as:UTF8.self))
 }
+/// A file with a whole request, such as one topic of a walkthrough.
+func savedRequest() throws -> Object? {
+    try ProcessInfo.processInfo.environment["SKETCHLING_REQUEST"].map {try object(Data(contentsOf:URL(fileURLWithPath:$0)))}
+}
 func verifyBoardQwen() throws {
     let pages = [ProcessInfo.processInfo.environment["SKETCHLING_DOC"] ?? "A coffee roaster buys green beans at 180 EGP per kilogram. Roasting removes 15% of the weight as moisture, and packaging costs 25 EGP per roasted kilogram. How does the cost per roasted kilogram compare to the green bean price?"]
     let question = ProcessInfo.processInfo.environment["SKETCHLING_QUESTION"] ?? "How much does one roasted kilogram actually cost, and why?"
     let depth = ProcessInfo.processInfo.environment["SKETCHLING_DEPTH"] ?? "Quick"
     let qwen = Qwen(), began = Date()
     defer {qwen.finish()}
-    let result = try qwen.teachBoard(["language":"US English","depth":depth,"pages":pages,"question":question])
+    let result = try qwen.teachBoard(savedRequest() ?? ["language":"US English","depth":depth,"pages":pages,"question":question])
     print("board-qwen ok in \(Int(Date().timeIntervalSince(began)))s")
     print(String(decoding:try json(result),as:UTF8.self))
 }
@@ -44,7 +48,9 @@ func verifyBoardCodex() throws {
     let pages = [ProcessInfo.processInfo.environment["SKETCHLING_DOC"] ?? "A web cache stores API responses in RAM with a TTL of 60 seconds. When a client sends a request, the gateway checks the cache first. On a cache hit, the gateway returns the cached response in 5 ms without calling the database. On a cache miss or after 60 seconds, the gateway queries the database (120 ms), stores the fresh result in RAM, and replies to the client."]
     let question = ProcessInfo.processInfo.environment["SKETCHLING_QUESTION"] ?? "Why is a cache hit so much faster than a cache miss, and what happens after 60 seconds?"
     let depth = ProcessInfo.processInfo.environment["SKETCHLING_DEPTH"] ?? "Quick"
-    let result = try rpc.teachBoard(["language":language,"model":model,"depth":depth,"pages":pages,"question":question])
+    var request = try savedRequest() ?? ["language":language,"depth":depth,"pages":pages,"question":question]
+    request["model"] = model
+    let result = try rpc.teachBoard(request)
     print("board-codex ok (\(model), \(language)) in \(Int(Date().timeIntervalSince(began)))s")
     print(String(decoding:try json(result),as:UTF8.self))
 }

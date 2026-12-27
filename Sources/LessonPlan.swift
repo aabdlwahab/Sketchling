@@ -157,6 +157,12 @@ struct LessonPlan {
         return ["title":title,"topics":ordered]
     }
 
+    /// The question that a turn answers: the topic's own, or the reader's.
+    static func question(_ input:Object) -> String {
+        if let part = input["section"] as? Object, let outline = part["outline"] as? [String], let index = part["index"] as? Int, outline.indices.contains(index) {return outline[index]}
+        return input["question"] as? String ?? ""
+    }
+
     static func isOpening(_ input:Object) -> Bool {
         guard let part = input["section"] as? Object else {return false}
         return part["index"] as? Int == 0 && part["intro"] as? Bool == true

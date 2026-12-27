@@ -18,7 +18,7 @@ final class Qwen: Job, @unchecked Sendable {
     }
     private let lock = NSLock()
     private var stopped:String?
-    private var task:URLSessionDataTask?
+    private var tasks:[URLSessionDataTask] = []
     private var stream:Task<Void,Never>?
     private let session:URLSession = {
         let config = URLSessionConfiguration.ephemeral
@@ -29,7 +29,7 @@ final class Qwen: Job, @unchecked Sendable {
     func cancel(_ reason:String = "Cancelled.") {
         lock.withLock {
             if stopped == nil {stopped = reason}
-            task?.cancel()
+            tasks.forEach {$0.cancel()}
             stream?.cancel()
         }
     }
@@ -50,14 +50,15 @@ final class Qwen: Job, @unchecked Sendable {
         if text.contains("context length") || text.contains("maximum context") {throw Problem("This document is too long for Qwen 4. Choose a shorter section or a Codex model.")}
         throw Problem("The Qwen 4 server answered with an error (\(status)). Try again, or pick a Codex model.")
     }
-    private func post(_ body:Data) throws -> Object {
-        let request = try request(body)
+    private func post(_ body:Data, seconds:Double? = nil) throws -> Object {
+        var request = try request(body)
+        if let seconds {request.timeoutInterval = seconds}
         let done = DispatchSemaphore(value:0)
         var data:Data?, response:URLResponse?, failure:Error?
         let call = session.dataTask(with:request) {data = $0; response = $1; failure = $2; done.signal()}
         try lock.withLock {
             if let stopped {throw Problem(stopped)}
-            task = call
+            tasks = tasks.filter {$0.state == .running} + [call]
             call.resume()
         }
         done.wait()
@@ -69,8 +70,9 @@ final class Qwen: Job, @unchecked Sendable {
     private static func body(_ messages:[Object], tokens:Int, temperature:Double) -> Object {
         ["model":"Qwen4-35B-A3B-NVFP4","messages":messages,"max_tokens":tokens,"temperature":temperature,"chat_template_kwargs":["enable_thinking":false]]
     }
-    /// One reply. A dropped connection is retried once.
-    private func ask(_ messages:[Object], form:String? = nil, schemaName:String = "show_steps", tokens:Int, temperature:Double = 0.4) throws -> String {
+    /// One reply. A dropped connection is retried once, but not an answer that took
+    /// longer than `seconds`.
+    private func ask(_ messages:[Object], form:String? = nil, schemaName:String = "show_steps", tokens:Int, temperature:Double = 0.4, seconds:Double? = nil) throws -> String {
         var body = try json(Self.body(messages,tokens:tokens,temperature:temperature))
         if let form {
             body.removeLast()
@@ -78,10 +80,10 @@ final class Qwen: Job, @unchecked Sendable {
         }
         for attempt in 0...1 {
             do {
-                let reply = try post(body)
+                let reply = try post(body,seconds:seconds)
                 let choice = (reply["choices"] as? [Object])?.first
                 return (choice?["message"] as? Object)?["content"] as? String ?? ""
-            } catch let error as URLError where error.code != .cancelled {
+            } catch let error as URLError where error.code != .cancelled && (seconds == nil || error.code != .timedOut) {
                 if attempt == 1 {throw Problem("Sketchling can't reach the Qwen 4 server. Check that Tailscale is on, or pick a Codex model.")}
                 Thread.sleep(forTimeInterval:1.5)
             }
@@ -188,14 +190,31 @@ final class Qwen: Job, @unchecked Sendable {
             ["role":"system","content":instructions],
             ["role":"user","content":try Codex.boardPrompt(input,language:language,level:level)]
         ]
-        var result = try Board.author(input,level:level,giveUp:"pick a Codex model") {fix,attempt in
+        let checker = Board.Checker(together:3,answer:answer)
+        var result = try Board.author(input,level:level,giveUp:"pick a Codex model",checker:checker) {fix,attempt,form in
             if let fix {messages.append(["role":"user","content":fix])}
-            let reply = try ask(messages,form:formText,schemaName:"board",tokens:6000,temperature:attempt == 0 ? 0.35 : 0.2)
+            let reply = try ask(messages,form:form ?? formText,schemaName:"board",tokens:6000,temperature:attempt == 0 ? 0.35 : 0.2,seconds:form == nil ? nil : 45)
             messages.append(["role":"assistant","content":reply])
             return reply
         }
         result["answer"] = Self.plain(result["answer"] as? String ?? "")
         return result
+    }
+    /// Answers questions about a document side by side, three at a time.
+    private func answer(_ rules:String, _ questions:[Board.Question]) -> [String?] {
+        var replies = [String?](repeating:nil,count:questions.count), next = 0
+        let turn = NSLock()
+        DispatchQueue.concurrentPerform(iterations:min(3,questions.count)) {_ in
+            while let i = turn.withLock({() -> Int? in
+                defer {next += 1}
+                return next < questions.count ? next : nil
+            }) {
+                let messages:[Object] = [["role":"system","content":rules],["role":"user","content":questions[i].text]]
+                let reply = try? ask(messages,form:questions[i].form,schemaName:"facts",tokens:3000,temperature:0,seconds:45)
+                turn.withLock {replies[i] = reply}
+            }
+        }
+        return replies
     }
     /// A static, isolated asset. The board owns all text, placement and animation.
     func illustrate(_ input:Object) throws -> Object {
