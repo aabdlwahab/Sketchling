@@ -67,6 +67,16 @@ fn parents_first(parts: &[Part]) -> Vec<Part> {
 /// A weight on a rope end can only hang from the pulley, below it for the whole
 /// stroke, and next to the other weight.
 fn hang_from_the_pulley(parts: &mut [Part], adjusted: &mut Vec<Value>) {
+    // A wheel that carries both rope ends is the pulley, whatever it was called.
+    if !parts.iter().any(|p| p.shape == "pulley") {
+        let carries = |id: &str, side: &str| parts.iter().any(|p| p.parent == id && p.joint == side);
+        let wheel = parts.iter().position(|p| p.joint == "rotate" && matches!(p.shape.as_str(), "disc" | "wheel")
+            && carries(&p.id, "left") && carries(&p.id, "right"));
+        if let Some(i) = wheel {
+            adjusted.push(json!({"part":parts[i].id,"reason":"a wheel with two rope ends is a pulley","from":[parts[i].x,parts[i].y]}));
+            parts[i].shape = "pulley".into();
+        }
+    }
     let pulleys: Vec<Part> = parts.iter().filter(|p| p.shape == "pulley").cloned().collect();
     let [wheel] = pulleys.as_slice() else { return };
     if wheel.w < 24. {
@@ -373,7 +383,7 @@ pub fn compile(id: &str, drive: &str, parts: &[Part]) -> Result<Value, String> {
             }
             side @ ("left" | "right") => {
                 let Some(q) = parent.filter(|q| q.shape == "pulley") else {
-                    return Err(err("a rope end needs a pulley parent"));
+                    return Err(err("a rope end hangs from a part whose shape is pulley. Name that part as its parent"));
                 };
                 if !sockets.insert((&p.parent, side)) {
                     return Err(err("that rope end is already occupied"));

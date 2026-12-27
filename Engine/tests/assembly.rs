@@ -319,6 +319,14 @@ fn order_and_rope_ends_are_put_right() {
         }
     }
     assert_eq!(run(&r).unwrap()["drawing"]["views"], good["drawing"]["views"]);
+    // Teachers also call the pulley a disc or a wheel, and its weights blocks.
+    for (wheel, weight) in [("disc", "weight"), ("wheel", "block")] {
+        let mut r = example("pulley");
+        for p in r["views"][0]["parts"].as_array_mut().unwrap() {
+            p["shape"] = json!(if p["shape"] == "weight" { weight } else { wheel });
+        }
+        assert_eq!(run(&r).unwrap()["drawing"]["views"][0]["parts"], good["drawing"]["views"][0]["parts"], "{wheel} {weight}");
+    }
     // Too high for its stroke, and too wide to pass the other weight.
     r["views"][0]["parts"][1]["y"] = json!(-20);
     r["views"][0]["parts"][2]["w"] = json!(125);
