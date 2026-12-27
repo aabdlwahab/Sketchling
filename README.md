@@ -22,11 +22,11 @@ open Sketchling.app
 
 ## Explain anything you highlight or snip
 
-Highlight text in any app and press **⌃⌥E**. Inky reads the whole page or file around it and explains the highlight in a small panel beside it: words first, then a drawing. For a chart, a picture or a piece of an app, press **⌃⌥S** and draw a box around it, or click a window to take all of it. Inky looks at the picture and reads the page or file it is part of.
+Highlight text in any app and press **⌃⌥E**. Inky reads the whole page or file around it and explains the highlight in a small panel beside it: words first, then a drawing. For a chart, a picture or a piece of an app, press **⌃⌥S** and draw a box around it, or click a window to take all of it. Then press Enter for an explanation, or write a question first. Inky looks at the picture and reads the page or file it is part of.
 
 Ask more in the panel, or click it to open the full lesson. Closing the window leaves Inky in the menu bar.
 
-- The first time, macOS asks you to allow Sketchling under Accessibility, and for snips under Screen & System Audio Recording. Inky reads and looks only when you press a shortcut, and never records sound. macOS asks again now and then whether snips are still allowed.
+- The first time, macOS asks you to allow Sketchling under Accessibility, and for snips under Screen & System Audio Recording. Inky reads and looks only when you press a shortcut, and never records sound. While you write a question about a snip, Inky already reads on this Mac, but sends nothing before you press Enter. macOS asks again now and then whether snips are still allowed.
 - The page, and the picture you snipped, go to the teacher you picked, and the panel says which. Nothing is saved until you open it in the app.
 - When the page or file could not be read, the panel says what Inky did read: the window's words, or only your highlight or snip.
 
@@ -71,7 +71,7 @@ node --test Tests/*.test.cjs
 for name in drawing assets reading walkthrough lookup snip; do bash Tests/test.sh $name-window; done
 ```
 
-`bash Tests/highlight.sh` reads highlights from a web page, a text file and a PDF. `bash Tests/panel.sh <page.html> "<words>" [panel-open-window]` runs the real panel; both need a terminal that is allowed under Accessibility. The words must be inside an element with `data-pick`.
+`bash Tests/highlight.sh` reads highlights from a web page, a text file and a PDF. `bash Tests/panel.sh <page.html> "<words>"` runs the real panel; both need an unlocked screen and a terminal that is allowed under Accessibility. The words must be inside an element with `data-pick`. For a run with a fixed teacher, use `bash Tests/panel.sh Tests/fixtures/tides.html "A second bulge forms on the far side" panel-open-window`.
 
 `bash Tests/snip-words.sh` checks the snipping sheet and how words are found again, without any permission. `bash Tests/snip.sh` checks what is read around a snip, and `bash Tests/snip-drag.sh` does the whole way with a real picture of the screen. Those two need the permissions and an unlocked screen.
 
