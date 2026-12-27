@@ -76,7 +76,7 @@ try {
  await test("byId('browse').click();r.querySelectorAll('.tiles button').length>=200");
  await test("r.querySelectorAll('.tiles button')[2].click();JSON.parse(r.querySelector('#catalog textarea').value).asset==='table'");
  await snap('catalog');
- for(const [id,ms] of [['gears',2000],['gears',4000],['gears',8000],['pulley',6400],['lever',8300],['pump',5000],['tank',4300],['tank',8600],['tank',14000],['cache',1500],['cache',4200],['cache',7400],['cache',11000],['cache',14200]]){
+ for(const [id,ms] of [['gears',2000],['gears',4000],['gears',8000],['pulley',6400],['lever',8300],['pump',5000],['tank',4300],['tank',8600],['tank',14000],['network',9500],['convolution',9000],['attention',12000],['route',14000],['cache',1500],['cache',4200],['cache',7400],['cache',11000],['cache',14200]]){
    await test("openExample('"+id+"');player.seek("+ms+");player.snapshot().includes('<svg') && !player.snapshot().includes('NaN')");
    console.log(id,await evaluate("JSON.stringify([player.state().values,player.state().board.draw,player.state().board.pen])"));
    await snap(id+ms);

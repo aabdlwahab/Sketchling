@@ -2,9 +2,9 @@
 
 Open [the offline player](../docs/Sketchling-Drawing-Library.html) in a browser or choose **Explore drawings** in the Mac app. Each example uses the same player. Choose **Edit request** in the app to change a composition or paste a request from another program. **Create lesson** runs the compiler locally and saves a separate lesson.
 
-All eleven examples include English recordings and word timings. Try [Room](../docs/Sketchling-Drawing-Library.html#objects) to see how objects fit together, [Tank](../docs/Sketchling-Drawing-Library.html#tank) for a mechanism built from parts, or [Cache](../docs/Sketchling-Drawing-Library.html#cache) to watch Inky draw a map. Open **Asset library** under either example, select a thumbnail and copy its item JSON into **Edit request** in the Mac app.
+All eighteen examples include English recordings and word timings. Try [Room](../docs/Sketchling-Drawing-Library.html#objects) to see how objects fit together, [Tank](../docs/Sketchling-Drawing-Library.html#tank) for a mechanism built from parts, [3D Fault](../docs/Sketchling-Drawing-Library.html#fault) for a model you can turn, [3D Convolution](../docs/Sketchling-Drawing-Library.html#convolution) for a layer that is really carried out, or [Cache](../docs/Sketchling-Drawing-Library.html#cache) to watch Inky draw a map. Open **Asset library** under either example, select a thumbnail and copy its item JSON into **Edit request** in the Mac app.
 
-The Mac app offers Board and Chapters. In Board mode, Codex and Qwen can author `board@1` requests and use the same object IDs as the offline player. Generating a lesson or asking a follow-up sends the relevant context to the chosen teacher. Bundled examples, catalog lookup, playback and editing work offline. A new request has a local timeline until narration is attached.
+The Mac app offers Board and Chapters. In Board mode, Codex, Claude and Qwen can author `board@1` requests and use the same object IDs as the offline player. Generating a lesson or asking a follow-up sends the relevant context to the chosen teacher. Bundled examples, catalog lookup, playback and editing work offline. A new request has a local timeline until narration is attached.
 
 ## Compile a request
 
@@ -74,6 +74,51 @@ An `assembly` view connects 2 to 12 parts to one input number. A teacher can des
 
 Positions are measured from the middle of the parent. A hinge joint names the end that is held and the way the other end swings. The engine places the hinge and works out the direction. The [teacher instructions](../UI/board-teacher.md) give the rules and [gears](examples/gears.json), [pulley](examples/pulley.json), [lever](examples/lever.json) and [tank](examples/tank.json) are complete requests. The engine corrects a marker that misses its bar, an arm written lying down, an arm measured from its axle, and an arm that would spin around its middle although it is held at its end. Every correction is listed in the view's `adjustments`.
 
+## Show a 3D model
+
+A `spatial` view shows one of three subjects in 3D. The engine and the player compute the geometry, so a teacher only names a model, one input number and three labels. The complete requests are [fault](examples/fault.json), [cube](examples/cube.json) and [crank](examples/crank.json).
+
+| `model` | The `drive` number | `labels`, in order | `inside` shows |
+| --- | --- | --- | --- |
+| `fault_right_side_down`, `fault_right_side_up` | Vertical distance, 0 or more | Rock layer, fault, movement | The blocks apart, with the fault uncovered |
+| `fault_slides_right`, `fault_slides_left` | Sideways distance, 0 or more, as seen from the other side | Line on the ground, fault, movement | The same |
+| `cube_slice` | Tilt from 0 to 100 `%`. The plane is z + (tilt/100)(x + y) = 0 | Cube, cut, sides | The cut, straight on |
+| `crank_piston` | Clockwise turn in `°`, 0 at the top | Wheel, rod, piston | The parts apart |
+
+- `{"op":"pose","what":"cut","pose":"inside","on":"look straight at it"}` turns the model while those words are spoken. The poses are `home`, `front` and `inside`. For a sideways slip `front` looks from above.
+- `focus` on `cut.2` highlights the second labelled part.
+- The model is the whole scene. The engine leaves out `things` and `links` beside it, and points at the model instead. It turns to a cube's cut after the last tilt if the teacher never moves the camera.
+- The learner can drag, use the arrow keys, zoom, and select a part. That pauses the lesson without moving its clock. **Inky's view** or **Play** returns to the lesson. A question carries the angle, the value and the selected part to the teacher.
+- Distances inside one lesson can be compared. The size of the blocks, the opened gap and the machine are not to scale with anything outside it.
+
+`spatial.js` draws all of this as SVG from the frame alone, so seeking, exported stills and the lesson check agree with the player. To add a model, add its name to `SPATIAL` in `Engine/src/board.rs`, its range and geometry, one line in the teacher instructions and a case in `Tests/evaluate-boards.cjs`. Run the whole comparison afterwards. A longer guide for 3D once broke the pulley lessons.
+
+## Run a layer or an algorithm
+
+A `simulation` view carries out a method on a small example, in 3D. The engine works out every step in [worked.rs](../Engine/src/worked.rs), so no number on the board is a teacher's guess. The complete requests are [convolution](examples/convolution.json), [attention](examples/attention.json) and [route](examples/route.json). [simulations.json](../Tests/fixtures/simulations.json) has an input for every method.
+
+| Subject | `method` |
+| --- | --- |
+| Network layers | `convolution`, `max_pooling`, `average_pooling`, `flatten`, `matrix_multiply`, `dense_layer`, `relu`, `sigmoid`, `tanh`, `softmax`, `layer_norm`, `dropout`, `attention`, `embedding_lookup`, `recurrent_network` |
+| Networks and training | `neural_network`, `backpropagation`, `gradient_descent`, `k_means`, `vector_space` |
+| Sorting and searching | `bubble_sort`, `selection_sort`, `insertion_sort`, `merge_sort`, `quick_sort`, `linear_search`, `binary_search`, `two_pointers` |
+| Data structures | `stack`, `queue`, `linked_list`, `hash_table`, `binary_search_tree`, `heap` |
+| Graphs | `breadth_first_search`, `depth_first_search`, `shortest_path` |
+| Computers | `binary_number`, `logic_gates`, `recursion`, `lru_cache`, `round_robin`, `virtual_memory` |
+
+- `values`, `with` and `labels` are explained in the [teacher instructions](../UI/board-teacher.md). `set` on the view's ID plays up to a step. Without any `set` the method plays along with the voice, and a lesson does not leave it half finished.
+- The current calculation stands below the scene. A follow-up question carries it to the teacher.
+- The engine compares the voice with the scene: a step that does not exist, a wrong result, or a word that looks at another word than the scores say goes back to the teacher with the real steps.
+- `sketchling-engine drawing` returns the scene as `worked@1`: boxes, balls, rods and tags with keyframes. `solid.js` draws any such scene, so a new method needs Rust code only. Add it to `METHODS`, `run` and `samples`, then refresh the test inputs:
+
+```sh
+cd Engine && cargo run --example samples > ../Tests/fixtures/simulations.json
+```
+
+## Show computing parts in 3D
+
+`objects.js` has 76 solid objects, from a GPU to an attention layer. A map stands in 3D when at least half of its things are computing parts, as in [network](examples/network.json). It uses the same layout as a flat map, and **Flat** lays it down again. The engine picks the right object when a load balancer comes as a `server`, and leaves out one that has nothing to do with the rest of the map. To add an object, add its shape to `objects.js` and its name to `ICONS` in `board.rs`. A test compares the two lists. Avoid names that begin like an everyday word: a model that starts to write "pos" can only finish a name in the list.
+
 ## Let Inky draw
 
 Use `{"op":"draw","what":"server","on":"server"}` to have Inky sketch one card, arrow, picture object or part while the words are spoken. `strokes.js` follows the real outline of any trusted shape, so a new asset can be drawn without extra work. Use `show` for a whole view.
@@ -105,7 +150,7 @@ SKETCHLING_EVAL_DIR=/tmp/lessons SKETCHLING_EVAL_RUNS=3 node Tests/evaluate-boar
 node Tests/evaluation-report.cjs /tmp/lessons docs/Sketchling-evaluation.html
 ```
 
-Thirteen short documents each have a factual test, so a pretty but wrong lesson fails. Arabic runs with Codex only. This uses the configured accounts and servers. The [latest report](../docs/Sketchling-evaluation.html) shows the drawings side by side.
+Thirty short documents each have a factual test, so a pretty but wrong lesson fails. Read some of the lessons as well. Attention once passed with the wrong words on the board, until its test compared them. Arabic runs with Codex only. This uses the configured accounts and servers. The [latest report](../docs/Sketchling-evaluation.html) shows the drawings side by side.
 
 ## Record an example
 
@@ -115,7 +160,7 @@ Thirteen short documents each have a factual test, so a pretty but wrong lesson 
 
 - `drawing.js` prepares a compiled unit. A recording supplies millisecond word starts and cue bindings. Use an occurrence such as `four.2` to distinguish repeated tokens. A new recording needs its own timings.
 - `stateAt(plan, ms, overrides, reducedMotion)` reconstructs the frame from the original values. For the square, `{s: 3}` gives an area of 9. Dropping the override restores the lesson at the same position.
-- `map.js` places cards, arrows and labels. `assembly.js` moves connected parts. `text.js` wraps and shrinks text to fit.
+- `map.js` places cards, arrows and labels. `assembly.js` moves connected parts. `spatial.js` draws the 3D models. `solid.js` draws simulations and the objects of a 3D map. `text.js` wraps and shrinks text to fit.
 - `views.js` renders the SVG and maps each selectable region to its subject, value and cue. `snapshot(frame)` returns a standalone SVG still. The illustration uses bundled artwork. Requests cannot supply SVG, code or audio URLs.
 - `player.js` reads the recording position and updates the caption, frame and effects from that clock. Scrubbing does not replay missed sounds. The host provides the example data, sound bank and optional handlers for saving and selection.
 - `effects.js` plays one accent per generated board step. Drawing uses a pencil loop. A reveal pops, a value change turns a dial, removal uses an eraser, and a note or positive mark gets a stamp. Chapters play one accent when narration enters a scene. The Mac app remembers the effects slider and mute across lessons without changing speech volume.
@@ -132,6 +177,8 @@ python3 Drawing/build.py Sketchling.app/Contents/MacOS/sketchling-engine --html 
 cargo test --offline --manifest-path Engine/Cargo.toml
 node --test Tests/*.test.cjs
 bash Tests/test.sh drawing-window
+bash Tests/test.sh spatial-window
+bash Tests/test.sh worked-window
 bash Tests/test.sh effects-window
 bash Tests/test.sh assets-window
 node Tests/library-page.mjs
