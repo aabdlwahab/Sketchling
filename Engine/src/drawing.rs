@@ -264,7 +264,7 @@ pub fn compile(input: &[u8]) -> Result<Value> {
         ensure!(
             matches!(
                 effect.sound.as_str(),
-                "pencil" | "tap" | "sweep" | "landing"
+                "pencil" | "tap" | "sweep" | "landing" | "pop" | "dial" | "erase" | "stamp"
             ) && (effect.when != When::During || effect.sound == "pencil"),
             "effects[{i}] invalid sample or loop"
         );

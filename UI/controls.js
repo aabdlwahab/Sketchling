@@ -16,7 +16,12 @@ pointer:'M4 3l6 18 2.5-8.5L21 10Z',mic:'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 10
 up:'M12 19V5M5 12l7-7 7 7',check:'M5 12l5 5L20 7',close:'M6 6l12 12M6 18L18 6',upload:'M12 15V3M7 8l5-5 5 5M3 15v4q0 2 2 2h14q2 0 2-2v-4'
 }
 const ic=n=>'<svg aria-hidden="true" class="ic '+n+'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="'+(['wave','up','down'].includes(n)?2.2:1.75)+'" fill="'+(['pause','play'].includes(n)?'currentColor':'none')+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[n]+'"/></svg>'
-const art=n=>$(n).content.firstElementChild.outerHTML
+const art=n=>n==='badge'?$(n).content.firstElementChild.outerHTML:SketchlingExamples.art[n]
+function showInky(container,pose){
+ if(container.dataset.pose===pose)return
+ container.dataset.pose=pose
+ container.innerHTML=art(pose)
+}
 const safe=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 document.querySelectorAll('[data-icon]').forEach(b=>b.innerHTML=ic(b.dataset.icon))
 $('chatSymbol').innerHTML=ic('chat');$('voice').innerHTML=ic('wave')+'Voice'

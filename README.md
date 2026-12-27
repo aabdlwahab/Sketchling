@@ -5,6 +5,7 @@ A Mac app that explains a document the way a patient teacher would. Paste text o
 <img src="Identity/Inky/Sketchling-Inky.png" alt="Sketchling and Inky, its ink drop mascot" width="420">
 
 - **Board** keeps one evolving drawing per question. **Chapters** gives each question its own set of scenes.
+- Use **Effects** beside the playback controls to mute or adjust drawing sounds. Board and Chapters share the same setting, starting at 22%. Inky follows the Mac’s Reduce Motion setting.
 - Long documents are read in sections, planned as a series of topics and opened with one simple animated idea.
 - Lessons come in several languages and dialects, at three depths, and stay on this Mac.
 - For a board, the language model only names objects and what changes. The engine draws them, checks the numbers and sends back what is wrong.

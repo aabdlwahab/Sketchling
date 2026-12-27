@@ -272,7 +272,7 @@ const SketchlingAssembly=(()=>{
       inner+=`<g transform="translate(${round(sx)} ${round(sy)}) rotate(${round(angle)}) scale(${zoom*scale})">${trace?trace.markup:shape(o)}</g>`;
       if(trace?.tip&&b.pen===p.id){
         const [dx,dy]=rotate(...trace.tip,angle);
-        pencil=strokes.pencil([sx+dx*zoom*scale,sy+dy*zoom*scale]);
+        pencil=strokes.pencil([sx+dx*zoom*scale,sy+dy*zoom*scale],draw);
       }
       const value=p.shape==='gear'?angleShown(turn,o.t):drive,unit=p.shape==='gear'?'°':plan.nodes[view.drive].unit;
       const title=p.label+' · '+round(value)+' '+unit;

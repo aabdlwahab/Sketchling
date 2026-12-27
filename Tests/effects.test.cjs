@@ -38,12 +38,15 @@ test('an event edge fires once per forward crossing, never in a redraw or backlo
 
 test('pause, rate, seek, mute, scene replacement and disposal use the media clock', async t => {
   const voices = [];
+  const gains = [];
   class FakeContext {
     state = 'running';
     currentTime = 10;
     createGain() {
-      return {connect(){},disconnect(){},gain:{cancelScheduledValues(){},setTargetAtTime(){},
-        setValueAtTime(){},linearRampToValueAtTime(){}}};
+      const gain={cancelScheduledValues(){},setTargetAtTime(value){this.value=value},
+        setValueAtTime(){},linearRampToValueAtTime(){}};
+      gains.push(gain);
+      return {connect(){},disconnect(){},gain};
     }
     async decodeAudioData() {return {duration:1};}
     createBufferSource() {
@@ -62,6 +65,9 @@ test('pause, rate, seek, mute, scene replacement and disposal use the media cloc
   const send = (name) => a.dispatchEvent(new Event(name));
   const tick = (ms) => {a.currentTime=ms/1000;player.advance();};
   assert(await player.unlock());
+  assert.equal(gains[0].value,.22);
+  player.setVolume(.12);
+  assert.equal(gains[0].value,.12);
   player.bind(a,events,bindings);
   tick(170);tick(190);
   assert.equal(voices.length,1);
@@ -85,6 +91,29 @@ test('pause, rate, seek, mute, scene replacement and disposal use the media cloc
   assert.equal(voices.at(-1).node.stopped,10.016);
   send('pause');b.currentTime=.4;player.advance();
   assert.equal(voices.length,5);
+  b.paused=true;b.dispatchEvent(new Event('pause'));
+  player.beginSpeech();
+  player.spoken(100);
+  b.dispatchEvent(new Event('seeked'));
+  player.spoken(100);player.spoken(500);
+  assert.equal(voices.length,6);
+  assert.equal(voices.at(-1).node.loop,true);
+  player.spoken(1000);player.spoken(900);
+  assert.equal(voices[5].node.stopped,10.016,'A live jump past the stroke ends the pencil loop');
+  assert.equal(voices.length,7,'No backlog when live narration skips over a cue');
+  player.silence();
+  assert.equal(voices.at(-1).node.stopped,10.016);
+  player.setMuted(true);
+  await player.accent('tap');
+  assert.equal(voices.length,7);
+  player.setMuted(false);
+  const pending=player.accent('tap');
+  player.silence();
+  await pending;
+  assert.equal(voices.length,7,'Stopping while an accent loads must cancel it');
+  await player.accent('tap',.55);
+  assert.equal(voices.length,8);
+  assert.equal(gains.at(-1).value,.55);
   await player.dispose();
   assert.equal(voices.at(-1).node.stopped,10.016);
   assert.equal(await player.unlock(),false);

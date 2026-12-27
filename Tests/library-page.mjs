@@ -45,12 +45,20 @@ try {
  console.log(await evaluate("document.body.innerText.slice(0,160)"));
  await evaluate("window.r=document.querySelector('#player').shadowRoot;window.byId=id=>r.getElementById(id);player.seek(8000);true");
  await snap('area');
+ const motion=value=>call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value}]});
  const test=async expression=>{let ok=await evaluate(expression);assert.equal(ok,true,expression); console.log('PASS',expression.slice(0,85))};
+ await motion('no-preference');
+ await test("byId('volume').value==='22' && byId('inky').dataset.pose==='listen'");
+ await test("getComputedStyle(r.querySelector('#inky .inky-head')).animationName==='inky-tilt'");
+ await motion('reduce');
+ await test("!r.querySelector('#inky').getAnimations({subtree:true}).length");
+ await motion('no-preference');
  await test("player.state().values.A===16 && player.state().visible['board.tiles']===2");
  await test("byId('side').value='3';byId('side').dispatchEvent(new Event('input'));player.state().values.A===9");
  await test("byId('back').click();player.state().values.A===16");
  await test("player.seek(0);byId('play').click();true");
  await wait(500);
+ await test("byId('inky').dataset.pose==='draw' && getComputedStyle(r.querySelector('#inky .inky-pencil')).animationName==='inky-write'");
  await test("player.pause();player.state().ms>100 && !!r.querySelector('[aria-current=true]')");
  await test("openExample('session');player.seek(4713);player.state().values.record.present");
  await test("player.seek(4714);!player.state().values.record.present && player.state().values.cookie.present");
@@ -74,8 +82,13 @@ try {
    await snap(id+ms);
  }
  await snap('pump');
- await setSize(375,810);
+ for(const w of [760,540,480,375]){
+   await setSize(w,810);
+   await test("byId('controls').scrollWidth<=byId('controls').clientWidth && byId('mix').getBoundingClientRect().right<=innerWidth");
+   await test("byId('effects').getBoundingClientRect().right<=byId('volume').getBoundingClientRect().left");
+ }
  await test('document.documentElement.scrollWidth===375');
+ await test("Math.abs(byId('play').getBoundingClientRect().top-byId('mix').getBoundingClientRect().top)<4");
  await snap('mobile-pump');await test("openExample('gears');player.seek(8000);true"); await snap('mobile-gears');
  await test("openExample('objects');player.seek(10500);byId('browse').click();document.documentElement.scrollWidth===375");
  await snap('mobile-catalog');

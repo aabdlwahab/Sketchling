@@ -44,15 +44,16 @@ const SketchlingEffects = (() => {
       : now < c.stop));
   }
 
-  function create(bank, {volume = 0.55, onError = () => {}} = {}) {
+  const defaultVolume = 0.22;
+  function create(bank, {volume = defaultVolume, onError = () => {}} = {}) {
     let context, bus, ready, disposed = false, muted = false;
-    let media, cues = [], previous = 0, running = false, detach, generation = 0;
+    let media, cues = [], previous = 0, lastWord = -1, running = false, detach, generation = 0;
     const buffers = new Map(), active = new Map();
     if (!level(volume)) throw new RangeError('Invalid effects volume');
 
     // Call from a play or audition gesture. Audio failures never block speech.
     async function unlock() {
-      if (disposed) return false;
+      if (disposed || muted) return false;
       try {
         if (!context) {
           context = new AudioContext({latencyHint: 'interactive'});
@@ -94,7 +95,7 @@ const SketchlingEffects = (() => {
       node.buffer = buffer;
       gain.gain.value = cue.gain;
       node.connect(gain).connect(bus);
-      const voice = {node, gain, loop: cue.stop !== null};
+      const voice = {node, gain, loop: cue.stop !== null, stop: cue.stop};
       active.set(cue.id, voice);
       node.onended = () => {
         if (active.get(cue.id) === voice) active.delete(cue.id);
@@ -123,6 +124,15 @@ const SketchlingEffects = (() => {
       previous = now;
       for (const [id, v] of active) if (v.loop && !due.some(c => c.id === id)) stop(id);
       for (const cue of due) play(cue, now, rate);
+    }
+
+    // Live narration arrives one word at a time, without a playing media
+    // element. Fire only the cue for this word, never catch up on skipped words.
+    function spoken(ms) {
+      if (disposed || ms <= lastWord) return;
+      lastWord = ms;
+      for (const [id, v] of active) if (v.loop && ms >= v.stop) stop(id);
+      for (const cue of cues) if (cue.start === ms) play(cue, ms, 1);
     }
 
     function bind(element, events, effects = []) {
@@ -158,16 +168,17 @@ const SketchlingEffects = (() => {
       };
       return compiled;
     }
-    async function preview(sound) {
-      if (!own(bank, sound) || muted || (media && !media.paused)) return;
+    async function accent(sound, gain = 1) {
+      if (!own(bank, sound) || !level(gain) || muted || (media && !media.paused)) return;
       silence();
       const token = generation;
       if (await unlock() && token === generation && (!media || media.paused)) {
-        play({id:'preview', sound, gain:1, stop:null}, 0, 1);
+        play({id:'preview', sound, gain, stop:null}, 0, 1);
       }
     }
     return {
-      unlock, bind, advance, preview,
+      unlock, bind, advance, preview:accent, accent, spoken, silence,
+      beginSpeech() { silence(); lastWord = -1; },
       setMuted(value) { muted = !!value; if (muted) silence(); },
       setVolume(value) {
         if (!level(value)) throw new RangeError('Invalid effects volume');
@@ -183,6 +194,6 @@ const SketchlingEffects = (() => {
       }
     };
   }
-  return {compile, at, create};
+  return {compile, at, create, defaultVolume};
 })();
 if (typeof module !== 'undefined') module.exports = SketchlingEffects;

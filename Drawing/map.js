@@ -329,7 +329,7 @@ const SketchlingMap=(()=>{
       const p=b.draw[id];
       if(p===undefined||p>=1)return markup;
       const t=strokes.trace(markup,p);
-      if(t.tip&&b.pen===id)pencil=strokes.pencil(t.tip);
+      if(t.tip&&b.pen===id)pencil=strokes.pencil(t.tip,p);
       return t.markup;
     };
     const lines=(list,x,y,size,gap,color,weight)=>list.map((s,i)=>label(round(x),round(y+i*gap),s,size,color,weight)).join('');

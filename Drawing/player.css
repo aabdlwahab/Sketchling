@@ -63,21 +63,19 @@ footer{border-top:1px solid var(--rule);margin:10px 0 0;padding:9px 0 0}
 #seek{flex:1;min-width:80px;margin:0 10px}
 #time{font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
 #speed{padding:4px 2px 4px 6px;font-size:13px}
-#effects{border:1px solid var(--rule);border-radius:18px;font-size:13px}
-#effects[aria-pressed=true]{border-color:#d7dcff;background:#edf0ff;color:var(--blue)}
-#effects[aria-pressed=false]{text-decoration:line-through;color:var(--muted)}
 #error{color:#a23022}
 @container (max-width:680px){
   #controls{gap:3px}#controls button{padding:6px 7px}
-  #play{min-width:74px}#effects span{display:none}
+  #play{min-width:74px}
   #seek{margin-inline:4px}
   #caption{font-size:15px}
 }
 @container (max-width:479px){
   #stage>svg{max-height:none}
-  #seek{order:-1;flex-basis:100%;margin-bottom:7px}
-  #time{margin-inline:auto}#play span{display:none}#play{min-width:36px}
-  #inky{display:none}#speech{min-height:0}
+  #seek{order:-2;flex-basis:calc(100% - 105px);margin-bottom:7px}
+  #time{order:-1;min-width:86px;text-align:end;margin-bottom:7px}
+  #play span{display:none}#play{min-width:36px}#speed{margin-left:auto}
+  #inky{flex-basis:44px}#speech{min-height:0;gap:6px}
   nav button{padding:7px 12px;font-size:13px}
   #explore{gap:4px}#sideControl{gap:5px;flex:1 0 100%}
   #side{flex:1}output{min-width:54px}#info{font-size:13px}

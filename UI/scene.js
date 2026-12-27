@@ -2031,7 +2031,11 @@ function createScene(saved, options = {}) {
   scale(1);
   const caption = element('p', 'scene-caption');
   caption.setAttribute('aria-live', 'polite');
-  block.append(caption);
+  const narration = element('div', 'scene-narration');
+  const inky = element('span', 'lesson-inky');
+  showInky(inky, 'listen');
+  narration.append(inky, caption);
+  block.append(narration);
 
   const controls = element('div', 'scene-player');
   controls.dir = 'ltr';
@@ -2052,8 +2056,30 @@ function createScene(saved, options = {}) {
   listen.type = 'button';
   listen.setAttribute('aria-pressed', 'false');
   listen.append(element('span', 'listen-bars'), element('span', 'listen-label', words.listen));
-  controls.append(previous, toggle, next, dots, listen);
+  const mix = element('div');
+  mix.id = 'mix';
+  const fx = SketchlingPlayer.effectsControls(mix, SketchlingExamples.bank, options.soundOptions);
+  controls.append(previous, toggle, next, dots, mix, listen);
   block.append(controls);
+
+  // Only playback introduces a scene. Repainting, jumping and opening a
+  // saved lesson must not play a cue, even when they show its first step.
+  let heardScene = -1;
+  function narrating(index) {
+    showInky(inky, 'draw');
+    const {scene: at, local} = timeline[index];
+    if (local === 0 && heardScene !== at) {
+      const kind = scenes[at].kind;
+      const sound = kind === 'illustration' ? 'pop' : kind === 'flow' || kind === 'sequence' ? 'sweep'
+        : kind === 'chart' || kind === 'plot' ? 'dial' : kind === 'compare' ? 'stamp' : 'tap';
+      fx.accent(sound, .55);
+    }
+    heardScene = at;
+  }
+  function resting(done = false) {
+    fx.silence();
+    showInky(inky, done ? 'aha' : 'listen');
+  }
   const questions = element('div', 'lesson-questions');
   for (const label of words.actions) {
     action(label, questions, () => {
@@ -2151,6 +2177,7 @@ function createScene(saved, options = {}) {
       const tick = () => {
         if (this.audio !== audio) return;
         const now = audio.currentTime * 1000;
+        const before = cursor;
         while (cursor < clip.events.length && clip.events[cursor][0] <= now) {
           const [, step, word] = clip.events[cursor++];
           if (step !== this.index) this.show(step);
@@ -2159,6 +2186,7 @@ function createScene(saved, options = {}) {
             span.classList.toggle('now', index === word);
           });
         }
+        if (cursor > before) narrating(this.index);
       };
       audio.addEventListener('ended', () => {
         if (this.audio !== audio) return;
@@ -2170,7 +2198,7 @@ function createScene(saved, options = {}) {
         } else if (this.expecting?.(next)) this.waitingFor = next;
         else {
           this.setPlaying(false);
-          if (next >= scene.steps.length && !pending) this.onEnded?.();
+          if (next >= scene.steps.length && !pending) { resting(true); this.onEnded?.(); }
         }
       });
       const start = () => {
@@ -2213,6 +2241,7 @@ function createScene(saved, options = {}) {
       }
       try { if (positionKey) localStorage.setItem(positionKey, String(this.index)); } catch {}
       diagram?.show(local, animate);
+      if (this.mode === 'read' && this.playing) narrating(this.index);
       caption.replaceChildren();
       const said = step.say.split(/\s+/);
       const colors = diagram ? diagram.wordColors(local, said) : [];
@@ -2249,11 +2278,11 @@ function createScene(saved, options = {}) {
       this.timer = setTimeout(() => {
         if (this.index < scene.steps.length - 1) this.show(this.index + 1);
         else if (pending) this.waiting = true;
-        else { this.setPlaying(false); this.onEnded?.(); }
+        else { this.setPlaying(false); resting(true); this.onEnded?.(); }
       }, wait);
     },
     setPlaying(on) {
-      if (!on) this.endReplay();
+      if (!on) { this.endReplay(); resting(); }
       this.waiting = false;
       this.waitingFor = null;
       this.playing = on;
@@ -2263,7 +2292,10 @@ function createScene(saved, options = {}) {
       this.schedule();
     },
     play() {
-      if (!pending && this.index === scene.steps.length - 1 && !this.playing) this.show(0, { animate: false });
+      if (!pending && this.index === scene.steps.length - 1 && !this.playing) {
+        heardScene = -1;
+        this.show(0, { animate: false });
+      }
       if (this.mode === 'read' && this.replay()) return;
       this.setPlaying(true);
       if (this.expecting?.(this.index)) { clearTimeout(this.timer); this.waitingFor = this.index; return; }
@@ -2271,6 +2303,7 @@ function createScene(saved, options = {}) {
     },
     stop() {
       this.endReplay();
+      fx.dispose();
       clearTimeout(this.timer);
       this.playing = false;
       visuals[active]?.stop();
@@ -2287,23 +2320,28 @@ function createScene(saved, options = {}) {
         this.heard = true;
         this.show(beat);
       }
+      narrating(beat);
       this.words.forEach((span, index) => {
         span.classList.toggle('said', index < word);
         span.classList.toggle('now', index === word);
       });
       if (finished) {
         setTimeout(() => {
+          if (this.mode !== 'voice' || this.holding) return;
+          resting(true);
           this.words.forEach((span) => { span.classList.remove('now'); span.classList.add('said'); });
           block.setAttribute('data-done', '');
         }, 700);
       }
     },
     hold() {
+      resting();
       this.holding = true;
       block.setAttribute('data-hold', '');
     },
     enterVoice() {
       this.mode = 'voice';
+      heardScene = -1;
       this.setPlaying(false);
       block.setAttribute('data-voice', 'connecting');
       block.removeAttribute('data-done');
@@ -2316,6 +2354,7 @@ function createScene(saved, options = {}) {
       block.setAttribute('data-voice', 'live');
     },
     leaveVoice() {
+      resting(block.hasAttribute('data-done'));
       this.mode = 'read';
       block.removeAttribute('data-voice');
       block.removeAttribute('data-hold');

@@ -298,3 +298,15 @@
 .scene[data-expanded] .lesson-tools { position: sticky; top: 0; z-index: 2; background: var(--surface); padding-block: 5px; }
 .scene[data-expanded] .scene-viewport { max-height: 72dvh; }
 .scene[data-expanded] .scene-caption { font-size: 1.35rem; }
+
+.scene-narration{display:flex;gap:12px;align-items:center}
+.lesson-inky{flex:0 0 clamp(48px,9%,74px)}
+.lesson-inky svg{width:100%}
+.scene-caption{flex:1;min-width:0;overflow-wrap:anywhere}
+.scene-player{container-type:inline-size;flex-wrap:wrap}
+.scene-player #mix{--blue:#3c50d5;--rule:var(--border)}
+@container (max-width:530px){
+  .scene-player .player-dots{order:-1;flex-basis:100%}
+  .scene-player .listen-button{margin-left:auto}
+  .scene-player #mix #volume{width:62px}
+}

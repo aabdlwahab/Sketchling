@@ -1,4 +1,7 @@
 const native=(action,data={})=>folded&&hold(action,data)||window.webkit.messageHandlers.sketchling.postMessage({action,data})
+const effectsMix={}
+const soundOptions={mix:effectsMix,onMix:mix=>native('effectsMix',mix).catch(()=>{})}
+native('effectsMix').then(saved=>{if(!effectsMix.volume)Object.assign(effectsMix,saved)}).catch(()=>{})
 const work=document.querySelector('.work')
 const languages=[
  ['مصري · شعبنهالي','Egyptian colloquial Arabic (مصري)','ar-EG'],
@@ -126,6 +129,7 @@ function elevenPanel(){
 }
 function prepare(){
  const n=$('paste').value.trim().length
+ showInky($('hello'),draft||n?'listen':'draw')
  $('count').textContent=n?n.toLocaleString()+' characters':''
  $('fileinfo').hidden=!draft;$('paste').hidden=!!draft
  if(draft){
@@ -147,7 +151,7 @@ function errorPanel(message){
 async function importFile(file){
  if(!file||loading)return
  home();const job=++reading
- panel('Opening document','<div class="busy">'+art('listening')+safe(file.name)+'</div>')
+ panel('Opening document','<div class="busy">'+art('listen')+safe(file.name)+'</div>')
  onPanelClose=()=>{reading++;native('stop',{job:'read'}).catch(()=>{})}
  try{
   const step=3*1024*1024
@@ -167,7 +171,6 @@ $('file').onchange=e=>importFile(e.target.files[0])
 $('start').innerHTML='Explain '+ic('right')
 $('paste').oninput=prepare
 $('paste').onkeydown=e=>{if(e.key==='Enter'&&e.metaKey)$('start').click()}
-$('hello').innerHTML=art('inky')
 $('sample').onclick=()=>{draft=null;$('paste').value=example;prepare();$('paste').focus()}
 $('start').onclick=()=>{
  const text=$('paste').value.trim()
@@ -255,7 +258,7 @@ async function loadRecordings(block,turn){
  }
 }
 function sceneOptions(language,turn){
- return {words:wordsFor(language),dir:dirFor(language),onEnded:()=>topicEnded(turn),
+ return {words:wordsFor(language),dir:dirFor(language),onEnded:()=>topicEnded(turn),soundOptions,
   onAsk:text=>submit(text,doc,{visual:true}),
   onSource:from=>showSource(from.page-1,from.quote),
   onListen:player=>readLesson(chart.querySelector('.scene'),player,language),
@@ -315,7 +318,7 @@ function showTurn(i,autoplay=false){
  }
  else{
   SketchlingLesson.stopLessonVoice();stopSketches()
-  replaceCanvas();chart.innerHTML='<div class="oldlesson">'+art('inky')+'<p>This canvas was drawn by an earlier Sketchling. Ask Inky to draw it again with chapters and voice.</p><button class="primary" id="redraw">Redraw this lesson</button></div>'
+  replaceCanvas();chart.innerHTML='<div class="oldlesson">'+art('draw')+'<p>This canvas was drawn by an earlier Sketchling. Ask Inky to draw it again with chapters and voice.</p><button class="primary" id="redraw">Redraw this lesson</button></div>'
   $('redraw').onclick=()=>submit('',doc)
  }
  $('source').innerHTML=ic('pdf')+'<span class="short" dir="auto">'+safe(doc.name)+'</span>'
@@ -339,6 +342,7 @@ function questionBubble(question,first){
 }
 function talk(){
  const current=doc.turns[shown]
+ if(folded)showInky($('tab').querySelector('.face'),live?(live.told?'draw':'listen'):'aha')
  topicControls(current)
  hist.replaceChildren()
  doc.turns.forEach((turn,i)=>{
@@ -390,7 +394,7 @@ function talk(){
   if(live.course?.topics&&!courseParts(live.course).length)hist.append(outlineFor(live.course))
   if(live.question&&!live.course)hist.append(questionBubble(live.question,!doc.turns.length))
   const el=document.createElement('div');el.className='drawing-now'
-  el.innerHTML='<div class="sender"><span class="face">'+art('badge')+'</span>Inky</div>'+(live.told?'<p class="msg told" dir="auto">'+safe(live.told)+'</p>':'')+'<p class="msg status">'+safe(live.status)+'</p><button id="cancel">Stop</button>'
+  el.innerHTML='<div class="sender"><span class="face">'+art(live.told?'draw':'listen')+'</span>Inky</div>'+(live.told?'<p class="msg told" dir="auto">'+safe(live.told)+'</p>':'')+'<p class="msg status">'+safe(live.status)+'</p><button id="cancel">Stop</button>'
   hist.append(el);$('cancel').onclick=live.abort
   askLookup(el)
   if(live.course&&courseParts(live.course).length)$('cancel').textContent='Stop preparing topics'
@@ -466,7 +470,7 @@ async function submit(question,session=doc,{visual=false,picture=null}={}){
  const abort=()=>{if(request!==job)return;request++;loading=false;live=null;menus();cancelLookup();native('stop',{job:'lookup'});native('stop',{job:'picture'});native('stop',{job:'teach'});stopSketches();if(doc?.turns.length)showTurn(lastLesson());else home()}
  // A new document opens the canvas at once; chapters arrive as Inky draws them.
  doc=session;$('home').hidden=true;work.hidden=false;menus()
- if(!followUp){replaceCanvas();chart.innerHTML='<div class="oldlesson">'+art('listening')+'<p>'+(boardMode?'Inky is reading your document and building the board…':'Inky is reading your document and planning the chapters…')+'</p></div>';$('source').innerHTML=ic('pdf')+'<span class="short" dir="auto">'+safe(session.name)+'</span>'}
+ if(!followUp){replaceCanvas();chart.innerHTML='<div class="oldlesson">'+art('listen')+'<p>'+(boardMode?'Inky is reading your document and building the board…':'Inky is reading your document and planning the chapters…')+'</p></div>';$('source').innerHTML=ic('pdf')+'<span class="short" dir="auto">'+safe(session.name)+'</span>'}
  live={job,token:input.token,block:null,turn:{question,lang:language,audio:[],...(model===QWEN&&!boardMode?{sketch:true}:{})},language,question,status:followUp?'Thinking about your question…':(boardMode?'Reading and building the board…':'Reading and planning the chapters…'),abort}
  if(question){$('question').value='';clearSelected()}
  if(picture)live.status='Looking for this picture on the web…'

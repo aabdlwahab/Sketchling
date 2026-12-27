@@ -282,14 +282,14 @@ Compute clip offsets from actual decoded durations and any explicit pauses. Neve
 
 ## Sound effects for animated SVG
 
-**Working prototype.** [The shared Web Audio module](../Drawing/effects.js) runs in [linked drawings](./sketchling-linked-visuals.html) and [the cat lesson](./sketchling-svg-timing.html). Both pages embed their sound assets. The Mac app’s current chapter schema and rich SVG generator do not yet emit these bindings.
+[The shared Web Audio module](../Drawing/effects.js) runs in the Mac app and the [offline drawing library](./Sketchling-Drawing-Library.html). Both bundle their sound assets. The earlier [linked drawings](./sketchling-linked-visuals.html) and [cat lesson](./sketchling-svg-timing.html) demos use a smaller bank.
 
 The optional `effects` array in the [square record](#one-portable-drawing-record) belongs to the drawing. Attach a sound to an event ID once, even if the event updates several SVG groups and a graph. Keep audio out of the SVG markup. Thumbnails, screenshots, redraws, layout updates and static SVG exports stay silent.
 
 | Field | Meaning |
 |---|---|
 | `event` | ID of an existing, timed drawing event. Resolve its start and optional stop in milliseconds on the current media timeline. |
-| `sound` | Name from the host’s trusted sound bank. The demo bank contains [pencil](../Drawing/sounds/pencil.wav), [tap](../Drawing/sounds/tap.wav), [sweep](../Drawing/sounds/sweep.wav) and [landing](../Drawing/sounds/landing.wav). |
+| `sound` | Name from the host’s trusted sound bank. The [bundled sounds](../Drawing/sounds/) are `pencil`, `tap`, `sweep`, `landing`, `pop`, `dial`, `erase` and `stamp`. Only `pencil` can loop. |
 | `when` | `start` plays once at onset. `end` plays once on completion, e.g. the ball touching the ground. `during` follows a bounded motion using a loopable sample. Default is `start`. |
 | `gain` | Optional linear multiplier from 0 to 1, default 1. The listener’s independent effects level applies after it. Speech remains on its own channel. |
 
@@ -300,7 +300,7 @@ Give the teacher available sound names, their meanings and the events it can use
 The browser host provides a trusted bank keyed by sound ID. Each entry contains base64 audio bytes and a `loopable` flag. Resolve named event times from the actual drawing schedule after speech alignment, or from an authored animation timeline when there is no speech. One relationship binds the whole effect to the drawing. For the ball, use `{event: "down", when: "end", sound: "landing"}` so the impact follows the instant the ball reaches the ground.
 
 ```js
-const fx = SketchlingEffects.create(bank, { volume: 0.55 })
+const fx = SketchlingEffects.create(bank, { volume: 0.22 })
 const { issues } = fx.bind(media, eventTimes, drawing.effects)
 // eventTimes.grow = { start: 5986, stop: 6824 } in the recorded square demo.
 // eventTimes.tiles = { start: 7802 } for that same take.
@@ -319,11 +319,13 @@ Use `fx.setMuted(true)` or `fx.setVolume(0.3)` independently of narration. `fx.p
 - **Movement and impact.** A transient plays only on a forward crossing. Skipping or scrubbing past it produces no backlog. Rewinding before the event and playing through it sounds it again. During a stroke, resume the loop at the corresponding offset. A rate change retimes the remaining stroke. One-shot effects retain their natural speed.
 - **Interruption.** Pause, waiting for audio, a seek, scene replacement and the end of playback stop active effects. Drop missed transients more than 100 ms late in real time. An unavailable sample or blocked audio context must leave the drawing and narration usable. In reduced motion mode the demos omit motion textures and move the landing cue to the shortened event.
 - **Mix and accessibility.** Keep accents sparse. Use equal emphasis for equivalent events such as the two probability reveals. Do not convey an outcome through sound alone. Preserve the voice level and keep effects separately adjustable. A future export should render the same approved events into a separate audio track and mix at the selected level.
-- **Offline assets.** The four Foley clips were generated with Sound, trimmed and leveled as mono WAVs. To extend the bank, review a new local clip, define its ID and loop behavior, update the [demo controls](../Drawing/effects-controls.html) and [bundle list](../Drawing/embed_effects.py), then run `python3 Sketchling/Drawing/embed_effects.py`. Never fetch a file from model-supplied markup. For production, pin asset versions in each saved lesson and let missing effects degrade to silence.
+- **Offline assets.** The eight clips were generated with Sound, trimmed and leveled as mono WAVs. Register a new sound in the [bundle](../Drawing/build.py) and the [drawing validator](../Engine/src/drawing.rs). Never fetch a sound from model-supplied markup.
 
-### Bring effects into the Mac app
+### Playback in the Mac app
 
-Add optional bindings to the versioned response and expose the same catalog to each teacher. For the current Qwen SVG adapter, give narrated operations stable IDs and associate them with the player’s step timeline. Require an explicit end before permitting impact or duration cues. Avoid guessing from CSS transitions. In [the lesson player](../UI/scene.js), drive effects from replay or confirmed live events. Stop them on interruption, rewinds and document changes. Keep the effects bus out of microphone capture and saved narration to prevent doubled sounds on replay. Older lessons with no bindings stay quiet.
+The [board compiler](../Engine/src/board.rs) chooses at most one sound per step. Removing an object uses `erase`, changing a value uses `dial`, a reveal uses `pop`, and notes or positive marks use `stamp`. The [drawing player](../Drawing/player.js) follows word events during live narration and the media clock during replay. Older boards without bindings stay silent.
+
+The [chapter player](../UI/scene.js) introduces each scene with a single accent during reading, live narration or replay. Jumping to another step stays silent. Board and Chapters share an independent volume slider and mute button. Muting remembers the last nonzero volume. The app saves both settings on this Mac and keeps effects out of saved narration.
 
 ## Migration from the existing app
 

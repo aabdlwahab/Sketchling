@@ -2,6 +2,7 @@
 const SketchlingPlayer = (() => {
   'use strict';
   let serial = 0;
+  const sessionMix = {};
   const icons = {
     play:'M7 4.5 20 12 7 19.5Z', pause:'M7 5h3v14H7ZM14 5h3v14h-3Z',
     next:'M6 5l9 7-9 7ZM18 5v14', prev:'M18 5l-9 7 9 7ZM6 5v14',
@@ -29,6 +30,41 @@ const SketchlingPlayer = (() => {
     emit(type){this.dispatchEvent(new Event(type))}
     async play(){this.origin=performance.now();this.paused=false;this.emit('playing')}
     pause(){this.position=this.currentTime;this.paused=true;this.emit('pause')}
+  }
+  // Board and Chapters share the same volume and independent mute switch.
+  function effectsControls(root,bank,options={},fail){
+    root.hidden=false;
+    root.innerHTML=`<button id="effects" aria-pressed="true" aria-label="Sound effects" title="Mute sound effects">${icon('sound')} <span>Effects</span></button>
+              <input type="range" id="volume" min="0" max="100" aria-label="Sound effects volume">`;
+    const $=id=>root.querySelector('#'+id);
+    const mix=options.mix||sessionMix;
+    let volume=mix.volume??SketchlingEffects.defaultVolume;
+    let muted=mix.muted??options.playback?.muted??false;
+    const fx=SketchlingEffects.create(bank,{volume,onError:fail});
+    function showMix(){
+      const percent=muted?0:Math.round(volume*100);
+      $('effects').setAttribute('aria-pressed',String(!muted));
+      $('effects').title=muted?'Unmute sound effects':'Mute sound effects';
+      $('volume').value=percent;
+      $('volume').title='Sound effects · '+percent+'%';
+      $('volume').setAttribute('aria-valuetext',percent+'%');
+      fx.setMuted(muted);
+    }
+    function changeMix(level){
+      muted=level===0;
+      if(!muted){
+        volume=level;
+        fx.setVolume(volume);
+      }
+      showMix();
+      if(!muted)fx.unlock();
+      Object.assign(mix,{muted,volume});
+      options.onMix?.(mix);
+    }
+    showMix();
+    $('effects').onclick=()=>changeMix(muted?volume:0);
+    $('volume').oninput=e=>changeMix(Number(e.target.value)/100);
+    return fx;
   }
   function mount(root,example,resources,options={}) {
     const {unit,track,audio,title}=example;
@@ -70,7 +106,7 @@ const SketchlingPlayer = (() => {
               <option value=".75">0.75×</option><option selected value="1">1×</option>
               <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
             </select>
-            <button id="effects" aria-pressed="true" aria-label="Sound effects" title="Sound effects">${icon('sound')} <span>Effects</span></button>
+            <div id="mix" hidden></div>
           </div>
           <p role="alert" hidden id="error"></p>
         </footer>
@@ -164,14 +200,12 @@ const SketchlingPlayer = (() => {
     let hasAudio=!!url;
     let media=hasAudio?new Audio(url):new MotionClock(activePlan.ms/1000);
     const effects=unit.drawing?.effects||[];
-    const fx=effects.length?SketchlingEffects.create(bank,{onError:fail}):null;
-    fx?.bind(media,activePlan.times,effects);
-    $('effects').hidden=!fx;
     const playback=options.playback;
+    const fx=effects.length?effectsControls($('mix'),bank,options,fail):null;
+    fx?.bind(media,activePlan.times,effects);
     if(playback){
       if(playback.speed)$('speed').value=playback.speed;
       media.playbackRate=Number($('speed').value)||1;
-      if(playback.muted){$('effects').setAttribute('aria-pressed','false');fx?.setMuted(true)}
     }
     $('controls').hidden=!hasAudio&&!activePlan.events.length&&!(activePlan.isBoard&&activePlan.words.length);
     const side=!activePlan.isBoard?activePlan.nodes.s:null;
@@ -243,8 +277,11 @@ const SketchlingPlayer = (() => {
     rebuildTimeline();
 
     function pose(){
-      const next=liveVoice?'draw':ms>=activePlan.ms?'aha':media.paused?'listen':'draw';
-      if(next!==lastPose){$('inky').innerHTML=art[next];lastPose=next}
+      const next=liveVoice||(ms>=activePlan.ms?'aha':media.paused?'listen':'draw');
+      if(next!==lastPose){
+        $('inky').innerHTML=art[next];
+        $('inky').dataset.pose=lastPose=next;
+      }
     }
     function status(){
       const verb=liveVoice?'Live':media.paused?(ms>=activePlan.ms?'Replay':'Play'):'Pause';
@@ -346,7 +383,7 @@ const SketchlingPlayer = (() => {
       if(ms>=activePlan.ms)seek(0);
       clear();render();
       options.onPlay?.();
-      if($('effects').getAttribute('aria-pressed')==='true')fx?.unlock();
+      fx?.unlock();
       try{
         advancing=true;
         await media.play();
@@ -414,12 +451,6 @@ const SketchlingPlayer = (() => {
     $('prev').onclick=()=>seek(steps.findLast(t=>t<ms)??0);
     $('next').onclick=()=>seek(steps.find(t=>t>ms)??activePlan.ms);
     $('speed').onchange=e=>{media.playbackRate=Number(e.target.value);if(playback)playback.speed=e.target.value};
-    $('effects').onclick=()=>{
-      const wasOn=$('effects').getAttribute('aria-pressed')==='true';
-      $('effects').setAttribute('aria-pressed',!wasOn);fx.setMuted(wasOn);
-      if(playback)playback.muted=wasOn;
-      if(!wasOn&&!media.paused)fx.unlock();
-    };
     $('save').onclick=()=>{
       pause();
       if(options.onSave)return options.onSave(SketchlingViews.snapshot(frame));
@@ -439,12 +470,18 @@ const SketchlingPlayer = (() => {
       hasAudio:()=>hasAudio,
       plan:()=>activePlan,
       setStatus(text){statusOverride=text||'';if(text)$('info').textContent=text;else render(true)},
-      enterLiveVoice(){pause();liveVoice=true;clearFail();status()},
-      leaveLiveVoice(){liveVoice=false;statusOverride='';render(true);status()},
+      enterLiveVoice(){
+        pause();liveVoice='listen';clearFail();status();
+        fx?.beginSpeech();
+        fx?.unlock();
+      },
+      holdLiveVoice(){if(liveVoice){liveVoice='listen';fx?.silence();pose()}},
+      finishLiveVoice(){if(liveVoice){fx?.silence();liveVoice='aha';ms=activePlan.ms;render()}},
+      leaveLiveVoice(){fx?.silence();liveVoice=false;statusOverride='';render(true);status()},
       spokenWord(stepIdx,wordIdx){
-        if(disposed)return;
+        if(disposed||!liveVoice)return;
         const hit=activePlan.words.find(w=>w[2]===stepIdx&&w[3]===wordIdx);
-        if(hit){ms=hit[0];render();}
+        if(hit){liveVoice='draw';ms=hit[0];fx?.spoken(ms);render();}
       },
       clearSelection(){clear();render()},
       state:()=>frame.state,snapshot:()=>SketchlingViews.snapshot(frame),
@@ -457,5 +494,5 @@ const SketchlingPlayer = (() => {
       }
     };
   }
-  return {mount};
+  return {mount,effectsControls};
 })();

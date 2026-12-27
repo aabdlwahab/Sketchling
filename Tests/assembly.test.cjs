@@ -71,7 +71,8 @@ test('drawing follows speech and pencil sound through seek and retiming',()=>{
   near(half.state.board.draw.follower,.5);
   assert.match(half.svg,/vector-effect="non-scaling-stroke"/);
   assert.doesNotMatch(frame(p,at,{},true).svg,/non-scaling-stroke/);
-  const {cues,issues}=fx.compile(p.unit.drawing.effects,p.times,{pencil:{loopable:true}});
+  const {cues,issues}=fx.compile(p.unit.drawing.effects,p.times,{pencil:{loopable:true},dial:{},tap:{},pop:{}});
+  assert.deepEqual(cues.map(c=>c.sound),['pop','pencil','dial','tap','dial']);
   assert.deepEqual(issues,[]);assert.ok(cues.some(c=>c.start===timing.start&&c.stop===timing.stop));
   const track=structuredClone(require('../Drawing/examples/gears.json').track);
   track.ms+=800;track.words.forEach(w=>w[0]+=800);

@@ -129,8 +129,8 @@ function startBoardCodexVoice(turn,player,language){
    if(activeDrawing===player)player.spokenWord(step,word)
   },
   pending(){return false},
-  onEnded(){if(activeDrawing===player)topicEnded(turn)},
-  hold(){if(activeDrawing===player)player.setStatus('Listening…')},
+  onEnded(){if(activeDrawing===player){player.finishLiveVoice();topicEnded(turn)}},
+  hold(){if(activeDrawing===player){player.holdLiveVoice();player.setStatus('Listening…')}},
   leaveVoice(){if(activeDrawing===player)player.leaveLiveVoice()},
   show(idx){
    adapter.index=idx
@@ -229,6 +229,7 @@ function showDrawing(turn,autoplay=false){
  try{
   activeDrawing=SketchlingPlayer.mount(root,data,SketchlingExamples,{
    id,download:true,playback:course?(course.playback??={}):null,
+   ...soundOptions,
    dir:isBoard?dirFor(turnLang):undefined,
    onExample:isBoard&&!sample?null:openDrawingExample,
    artwork:savedArtwork(doc,turn.unit),

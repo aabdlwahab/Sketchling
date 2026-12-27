@@ -19,7 +19,7 @@ function foldUp(){
  app.style.setProperty('--room',screen.availHeight-16+'px')
  for(const id of ['tab','tabFoot','tabActions'])$(id).hidden=false
  $('home').hidden=true
- $('tab').querySelector('.face').innerHTML=art('inky')
+ showInky($('tab').querySelector('.face'),'listen')
  $('tabName').textContent='Inky'
  showActions()
  new ResizeObserver(()=>{if(folded)tellPanel('height',{height:app.offsetHeight})}).observe(app)

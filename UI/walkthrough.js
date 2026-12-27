@@ -133,7 +133,7 @@ async function buildCourse(session,question,existing=null){
  $('home').hidden=true;work.hidden=false;menus()
  if(!existing){
   replaceCanvas();shown=-1
-  chart.innerHTML='<div class="oldlesson">'+art('listening')+'<p>Inky is planning the lesson…</p></div>'
+  chart.innerHTML='<div class="oldlesson">'+art('listen')+'<p>Inky is planning the lesson…</p></div>'
   $('source').innerHTML=ic('pdf')+'<span class="short" dir="auto">'+safe(session.name)+'</span>'
  }
  talk()

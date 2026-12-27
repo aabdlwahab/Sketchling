@@ -279,6 +279,14 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply, WKNavigationDeleg
             speech.stopSpeaking(at:.immediate)
             replyHandler(true,nil)
         case "elevenStatus":replyHandler(ElevenLabs.status(),nil)
+        case "effectsMix":
+            if let volume=body["volume"] as? Double, (0...1).contains(volume), volume>0,
+               let muted=body["muted"] as? Bool {
+                if !testing {UserDefaults.standard.set(["volume":volume,"muted":muted] as Object,forKey:"effectsMix")}
+                replyHandler(true,nil)
+            } else {
+                replyHandler(testing ? [:] : UserDefaults.standard.dictionary(forKey:"effectsMix") ?? [:],nil)
+            }
         case "narrator":
             if !testing {
                 UserDefaults.standard.set(body["value"] as? Int==1,forKey:"elevenChosen")

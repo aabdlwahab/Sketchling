@@ -1444,17 +1444,20 @@ fn nice(raw: f64) -> f64 {
 fn effects<'a>(events: impl Iterator<Item = (&'a str, usize, &'a Value)>) -> Vec<Value> {
     let mut best: BTreeMap<usize, (u8, Value)> = BTreeMap::new();
     for (id, step, body) in events {
-        let (rank, effect) = match (body["op"].as_str(), body["as"].as_str()) {
-            (Some("remove"), _) | (Some("mark"), Some("bad")) => {
-                (4, json!({"event":id,"sound":"landing","when":"start","gain":0.5}))
-            }
-            (Some("draw" | "set"), _) => (3, json!({"event":id,"sound":"pencil","when":"during","gain":0.6})),
-            (Some("send"), _) => (2, json!({"event":id,"sound":"sweep","when":"start","gain":0.45})),
-            (Some("mark"), Some("good")) => (1, json!({"event":id,"sound":"tap","when":"start","gain":0.6})),
+        let (rank, sound, gain) = match (body["op"].as_str(), body["as"].as_str()) {
+            (Some("remove"), _) => (6, "erase", 0.7),
+            (Some("mark"), Some("bad")) => (6, "landing", 0.5),
+            (Some("draw"), _) => (5, "pencil", 0.48),
+            (Some("set"), _) => (4, "dial", 0.7),
+            (Some("send"), _) => (3, "sweep", 0.45),
+            (Some("mark"), Some("good")) | (Some("note"), _) => (2, "stamp", 0.85),
+            (Some("show"), _) | (Some("mark"), Some("new")) => (1, "pop", 0.55),
+            (Some("focus" | "underline"), _) => (0, "tap", 0.45),
             _ => continue,
         };
         if best.get(&step).is_none_or(|b| b.0 < rank) {
-            best.insert(step, (rank, effect));
+            let when = if sound == "pencil" { "during" } else { "start" };
+            best.insert(step, (rank, json!({"event":id,"sound":sound,"when":when,"gain":gain})));
         }
     }
     best.into_values().map(|b| b.1).collect()
@@ -1539,6 +1542,26 @@ pub fn form(depth: &str, pictures: bool) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn effects_pick_one_action_per_step_and_only_loop_drawing() {
+        let events = [
+            ("a", 0, json!({"op":"focus"})),
+            ("b", 0, json!({"op":"show"})),
+            ("c", 1, json!({"op":"draw"})),
+            ("d", 1, json!({"op":"set"})),
+            ("e", 2, json!({"op":"set"})),
+            ("f", 3, json!({"op":"remove"})),
+            ("g", 4, json!({"op":"mark","as":"good"})),
+            ("h", 5, json!({"op":"mark","as":"plain"})),
+        ];
+        let cues = effects(events.iter().map(|(id, step, event)| (*id, *step, event)));
+        let sounds: Vec<_> = cues.iter().map(|c| c["sound"].as_str().unwrap()).collect();
+        assert_eq!(sounds, ["pop", "pencil", "dial", "erase", "stamp"]);
+        for cue in cues {
+            assert_eq!(cue["when"] == "during", cue["sound"] == "pencil");
+        }
+    }
 
     fn savings_ctx() -> Context {
         Context {

@@ -213,7 +213,7 @@ const SketchlingAssets = (() => {
         body=drawn.markup;
         // The tip is in artwork units. Move it to where this instance stands.
         if(drawn.tip&&b.pen===id)pencil=strokes.pencil([x+(drawn.tip[0]-spec.viewBox[0])*width/spec.viewBox[2],
-          y+(drawn.tip[1]-spec.viewBox[1])*height/spec.viewBox[3]]);
+          y+(drawn.tip[1]-spec.viewBox[1])*height/spec.viewBox[3]],b.draw[id]);
       }
       const key='asset-'+asset.replaceAll('.','-')+(spec.joints||drawn?'-'+id:'');
       symbols.set(key,`<symbol id="${key}" viewBox="${spec.viewBox.join(' ')}" stroke-linecap="round" stroke-linejoin="round">${body}</symbol>`);

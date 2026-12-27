@@ -9,12 +9,12 @@
     "effects": [
       {
         "event": "sofaOdds",
-        "sound": "tap",
+        "sound": "pop",
         "gain": 0.72
       },
       {
         "event": "tableOdds",
-        "sound": "tap",
+        "sound": "pop",
         "gain": 0.72
       },
       {
@@ -23,7 +23,7 @@
       },
       {
         "event": "find",
-        "sound": "tap"
+        "sound": "stamp"
       }
     ]
   },

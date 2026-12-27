@@ -207,9 +207,9 @@ test('board@1 math lesson compiles, interpolates, explores, aligns with speech a
   const allWords=unit.script.flatMap(s=>s.say.trim().split(/\s+/));
   const track={ms:allWords.length*400+500,words:allWords.map((w,i)=>[i*400+100,w])};
   const timed=drawing.prepare(unit,track);
-  const {cues,issues}=effects.compile(unit.drawing.effects,timed.times,{tap:{},pencil:{loopable:true},cut:{},whoosh:{},chime:{}});
+  const {cues,issues}=effects.compile(unit.drawing.effects,timed.times,{dial:{},pop:{}});
   assert.deepEqual(issues,[]);
-  assert.ok(cues.length>=1);
+  assert.deepEqual(cues.map(c=>c.sound),['dial','pop']);
 });
 
 test('board@1 process lesson renders map, traveling packet, remove, table, and source quote',()=>{

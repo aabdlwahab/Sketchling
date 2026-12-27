@@ -164,10 +164,12 @@ const SketchlingStrokes=(()=>{
     return {markup:done,tip};
   }
   // Inky holds the pencil. Shrink near the top edge so the whole character fits.
-  function pencil([x,y]){
+  function pencil([x,y],progress=0){
     if(typeof SketchlingPen==='undefined')return '';
-    const scale=Math.min(.21,Math.max(.045,(y-2)/223));
-    return `<g pointer-events="none" transform="translate(${round(x)} ${round(y)}) scale(${round(scale*100)/100}) translate(-236 -221)">${SketchlingPen}</g>`;
+    // Pivot about the graphite tip, keeping it on the stroke even when seeking.
+    const lean=5*Math.sin(progress*4*Math.PI);
+    const scale=Math.min(.21,Math.max(.045,(y-2)/231));
+    return `<g pointer-events="none" transform="translate(${round(x)} ${round(y)}) rotate(${round(lean)}) scale(${round(scale*100)/100}) translate(-236 -221)">${SketchlingPen}</g>`;
   }
   return {trace,pencil,path};
 })();

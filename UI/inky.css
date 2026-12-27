@@ -1,0 +1,70 @@
+/* Shared by the main page and the drawing player's shadow root. The named
+   groups sit outside the pose transforms in the original 300 × 260 artwork. */
+.inky{display:block;overflow:visible;pointer-events:none}
+#hello .inky-line,#tab .inky-line{display:none}
+@media (prefers-reduced-motion:no-preference){
+  .inky .inky-head{transform-origin:135px 165px}
+  .inky .inky-eyes,.inky .inky-star{transform-box:fill-box;transform-origin:center}
+  .inky .inky-eyes{animation:inky-blink 5.6s ease-in-out infinite}
+  .inky .inky-star{animation:inky-glint 3.8s ease-in-out infinite}
+  .inky .inky-twinkle{animation-delay:.19s}
+
+  /* A quick hello, then a quiet idle. Look down at the input as it fills. */
+  #hello .inky-draw .inky-wave{transform-origin:87px 145px;animation:inky-wave 1.3s .15s ease-in-out}
+  #hello:hover .inky-wave{animation:inky-wave-again .75s ease-in-out}
+  #hello .inky-draw .inky-head{animation:inky-breathe 4.2s ease-in-out infinite}
+  #hello .inky-pupil{transition:transform .26s ease-out}
+  .welcome:has(#paste:focus) .inky-pupil{transform:translate(-4px,4px)}
+  #hello .inky-listen .inky-pupil{transform:translate(-3px,7px)}
+
+  .inky-listen .inky-head{animation:inky-tilt 3.6s ease-in-out infinite}
+  .inky-listen .inky-ear{transform-origin:226px 117px;animation:inky-cup 3.6s ease-in-out infinite}
+  .inky-listen .inky-waves{transform-origin:237px 111px;animation:inky-hear 3.6s ease-out infinite}
+
+  /* Move the pencil, hand and forearm together, pivoting at the shoulder. */
+  :is(#inky,.lesson-inky) .inky-draw .inky-pencil,#tab .inky-draw .inky-pencil{
+    transform-origin:165px 169px;animation:inky-write 1.85s ease-in-out infinite
+  }
+  :is(#inky,.lesson-inky) .inky-draw .inky-head{animation:inky-nod 1.85s ease-in-out infinite}
+  :is(#inky,.lesson-inky) .inky-line{stroke-dasharray:1;animation:inky-stroke .65s ease-out}
+  .inky-aha{transform-origin:50% 85%;animation:inky-hop .74s ease-out}
+  .inky-aha .inky-wave{transform-origin:80px 137px;animation:inky-cheer .72s ease-in-out}
+  .inky-aha .inky-pencil{transform-origin:221px 132px;animation:inky-flourish .7s ease-in-out}
+  .inky-aha .inky-star{animation-iteration-count:1;animation-duration:1.35s}
+}
+@keyframes inky-blink{0%,40%,43%,94%,97%,100%{transform:scaleY(1)}41.5%,95.5%{transform:scaleY(.06)}}
+@keyframes inky-glint{0%,28%,100%{transform:none}9%{transform:scale(.64) rotate(-14deg)}17%{transform:scale(1.22) rotate(12deg)}}
+@keyframes inky-breathe{50%{transform:translateY(-4px) rotate(-2deg)}}
+@keyframes inky-wave{0%,100%{transform:none}20%,57%{transform:rotate(42deg)}39%,77%{transform:rotate(12deg)}}
+@keyframes inky-wave-again{30%,77%{transform:rotate(36deg)}53%{transform:rotate(8deg)}}
+@keyframes inky-tilt{0%,55%,100%{transform:none}18%,36%{transform:rotate(7deg) translateY(-3px)}}
+@keyframes inky-cup{0%,50%,100%{transform:none}16%,35%{transform:rotate(-14deg)}}
+@keyframes inky-hear{
+  0%,34%{opacity:0;transform:scale(.72)}
+  12%,46%{opacity:1;transform:scale(1)}
+  33%,68%,100%{opacity:0;transform:scale(1.17)}
+}
+@keyframes inky-write{
+  0%,78%,100%{transform:none}13%,40%{transform:rotate(8deg)}
+  26%,53%{transform:rotate(-5deg)}65%{transform:rotate(4deg)}
+}
+@keyframes inky-nod{0%,78%,100%{transform:none}25%,53%{transform:translateY(5px) rotate(3deg)}39%{transform:translateY(1px)}}
+@keyframes inky-stroke{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes inky-hop{
+  0%,100%{transform:none}15%{transform:scale(1.07,.89)}
+  44%{transform:translateY(-12%) scale(.96,1.04) rotate(-5deg)}
+  71%{transform:scale(1.06,.94)}86%{transform:translateY(-2%)}
+}
+@keyframes inky-cheer{40%{transform:rotate(22deg)}75%{transform:rotate(-9deg)}}
+@keyframes inky-flourish{18%{transform:rotate(10deg)}50%{transform:rotate(-28deg)}80%{transform:rotate(5deg)}}
+
+/* Sound controls sit beside the transport in both players. */
+#mix{display:flex;align-items:center;padding-right:11px;gap:2px;border:1px solid #d7dcff;border-radius:20px;background:#edf0ff;color:var(--blue)}
+#mix[hidden]{display:none}
+#mix #effects{display:flex;align-items:center;gap:6px;font-weight:650;padding:5px 9px;color:inherit;height:32px;border-radius:18px;font-size:13px}
+#mix #effects svg{width:18px;height:18px}
+#mix #effects:hover{background:#dfe4ff}
+#mix #volume{width:clamp(56px,9cqw,88px);height:26px;cursor:pointer;accent-color:currentColor;color:inherit;margin:0}
+#mix:has([aria-pressed=false]){background:none;border-color:var(--rule);color:var(--muted)}
+#mix #effects[aria-pressed=false]{text-decoration:line-through}
+@container (max-width:680px){#mix #effects span{display:none}#mix #effects{padding:5px 7px}}

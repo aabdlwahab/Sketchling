@@ -118,6 +118,8 @@ Thirteen short documents each have a factual test, so a pretty but wrong lesson 
 - `map.js` places cards, arrows and labels. `assembly.js` moves connected parts. `text.js` wraps and shrinks text to fit.
 - `views.js` renders the SVG and maps each selectable region to its subject, value and cue. `snapshot(frame)` returns a standalone SVG still. The illustration uses bundled artwork. Requests cannot supply SVG, code or audio URLs.
 - `player.js` reads the recording position and updates the caption, frame and effects from that clock. Scrubbing does not replay missed sounds. The host provides the example data, sound bank and optional handlers for saving and selection.
+- `effects.js` plays one accent per generated board step. Drawing uses a pencil loop. A reveal pops, a value change turns a dial, removal uses an eraser, and a note or positive mark gets a stamp. Chapters play one accent when narration enters a scene. The Mac app remembers the effects slider and mute across lessons without changing speech volume.
+- The poses in `Identity/Inky` use named SVG groups. `UI/inky.css` animates them in both players when motion is enabled. On the canvas, pencil tilt follows stroke progress, so seeking to the same instant always gives the same pose.
 - `UI/drawing-host.js` connects this player to the Mac library and conversation. Saved examples refer to the bundled recording by ID. Keep existing example IDs and their recordings compatible when revising the bundle.
 
 ## Build and check
@@ -130,6 +132,7 @@ python3 Drawing/build.py Sketchling.app/Contents/MacOS/sketchling-engine --html 
 cargo test --offline --manifest-path Engine/Cargo.toml
 node --test Tests/*.test.cjs
 bash Tests/test.sh drawing-window
+bash Tests/test.sh effects-window
 bash Tests/test.sh assets-window
 node Tests/library-page.mjs
 ```

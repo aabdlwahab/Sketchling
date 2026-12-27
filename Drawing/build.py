@@ -88,11 +88,11 @@ def build(engine):
         examples[name] = dict(item, unit=unit, audio=encoded(path.with_suffix('.mp3')))
     assets = dict(
         examples=examples,
-        css=(HERE / 'player.css').read_text(),
+        css=(HERE / 'player.css').read_text() + (APP / 'UI/inky.css').read_text(),
         room=(HERE / 'examples' / 'room.svg').read_text(),
         art={name: (ART / (name + '.svg')).read_text() for name in ('draw', 'listen', 'aha')},
         bank={name: dict(base64=encoded(HERE / 'sounds' / (name + '.wav')), loopable=name == 'pencil')
-              for name in ('pencil', 'landing', 'sweep', 'tap')})
+              for name in ('pencil', 'landing', 'sweep', 'tap', 'pop', 'dial', 'erase', 'stamp')})
     data = json.dumps(assets, separators=(',', ':')).replace('<', r'\u003c')
     scripts = [(HERE / (name + '.js')).read_text() for name in ('effects', *RENDERER, 'player')]
     pen = assets['art']['draw'].split('>',1)[1].rsplit('</svg>',1)[0]
