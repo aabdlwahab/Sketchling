@@ -19,6 +19,15 @@ cargo build --offline --release --quiet --manifest-path Engine/Cargo.toml
 cp "$CARGO_TARGET_DIR/release/sketchling-engine" "$dest/MacOS/"
 python3 Drawing/build.py "$dest/MacOS/sketchling-engine" --resources "$dest/Resources"
 xcrun swiftc -swift-version 5 -target "$(uname -m)-apple-macos14.0" Sources/*.swift -o "$dest/MacOS/Sketchling"
-codesign --force --sign - "$dest/MacOS/sketchling-engine"
-codesign --force --sign - "$PWD/Sketchling.app"
+# With the certificate from make-certificate.sh, macOS keeps the permissions
+# you gave Sketchling from one build to the next.
+sign=(--sign -)
+chain="$HOME/Library/Keychains/sketchling-signing.keychain-db"
+if [ -f "$chain" ] && word=$(security find-generic-password -s app.sketchling.signing -a keychain -w 2>/dev/null); then
+  echo "unlock-keychain -p $word \"$chain\"" | security -i >/dev/null
+  id=$(security find-identity -p codesigning "$chain" | awk '/Sketchling Local Signing/{print $2;exit}')
+  [ -n "$id" ] && sign=(--sign "$id" --keychain "$chain")
+fi
+codesign --force "${sign[@]}" "$dest/MacOS/sketchling-engine"
+codesign --force "${sign[@]}" "$PWD/Sketchling.app"
 codesign --verify --strict "$PWD/Sketchling.app"
