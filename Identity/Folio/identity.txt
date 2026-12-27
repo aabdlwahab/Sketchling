@@ -1,0 +1,16 @@
+Sketchling  /  Folio
+
+The folded page
+
+Wordmark  ·  Figtree Black with hand-drawn accents
+Interface  ·  Figtree Regular and Semibold
+Arabic  ·  Readex Pro Regular and Semibold
+
+Ink          #102F32
+Teal         #00837D
+Pencil       #FFBC28
+Mint         #D5F3EA
+Paper        #FFFEF5
+
+Use the full icon at 64 px and above. Use the simplified icon at 16 and 32 px. The monochrome menu mark is intended for template rendering.
+Keep the wordmark artwork intact, including its custom dot. Use the reversed version on dark surfaces.

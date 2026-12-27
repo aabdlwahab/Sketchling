@@ -1,0 +1,16 @@
+Sketchling  /  Pip
+
+The pencil finch
+
+Wordmark  ·  Fraunces Bold with hand-drawn accents
+Interface  ·  Figtree Regular and Semibold
+Arabic  ·  Readex Pro Regular and Semibold
+
+Graphite     #282521
+Lagoon       #147B79
+Marigold     #FFBF22
+Honey        #FFEAB4
+Cream        #FFF9E7
+
+Use the full icon at 64 px and above. Use the simplified icon at 16 and 32 px. The monochrome menu mark is intended for template rendering.
+Keep the wordmark artwork intact, including its custom dot. Use the reversed version on dark surfaces.
