@@ -1,5 +1,5 @@
 #!/bin/bash
-# Picture search against a stand-in for Google on this Mac. No key, no network,
+# Picture search against a stand-in for Google on this computer. No key, no network,
 # no Keychain. The stand-in fails when anything but the picture is sent.
 cd "$(dirname "$0")/.."
 work=$(mktemp -d); trap 'kill $server 2>/dev/null; rm -rf "$work"' EXIT
@@ -18,4 +18,4 @@ for(const paid of [false,true])try{said.push((await native('pictureSearch',{imag
 if(!said[0].includes('free picture searches are used up')||said[1]!=='found')throw Error(said.join(' / '))
 return 'limit ok: '+(await native('pictureStatus')).used
 J
-SKETCHLING_TEST_GOOGLE_USED=1000 SKETCHLING_TEST_JS="$work/limit.js" ./Sketchling.app/Contents/MacOS/Sketchling --test-window
+SKETCHLING_TEST_GOOGLE_USED=1000 SKETCHLING_TEST_JS="$work/limit.js" "${SKETCHLING_APP:-./Sketchling.app/Contents/MacOS/Sketchling}" --test-window

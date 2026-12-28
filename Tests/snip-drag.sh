@@ -17,4 +17,4 @@ HIGHLIGHT_APP_AT=30,60,420,260 HIGHLIGHT_APP_FRONT=1 HIGHLIGHT_APP_SECONDS=10 "$
 sleep 2.5
 # The box counts from the window's top left corner.
 export SKETCHLING_TEST_READ=$pid SKETCHLING_TEST_DRAG="${1:-6,76,366,140}" SKETCHLING_TEST_SECONDS=60 SKETCHLING_TEST_JS="$PWD/Tests/snip-drag-window.js"
-./Sketchling.app/Contents/MacOS/Sketchling --test-window
+"${SKETCHLING_APP:-./Sketchling.app/Contents/MacOS/Sketchling}" --test-window

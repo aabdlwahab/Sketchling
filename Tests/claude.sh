@@ -32,4 +32,4 @@ await explainHighlight({name:'Test',pages:['Example'],highlight:{text:'Example',
 check(!sent.length&&$('tabNote').textContent.includes('Claude Code'),'Sent to '+sent+' / '+$('tabNote').textContent)
 return 'signed out ok'
 J
-SKETCHLING_TEST_JS="$SKETCHLING_FAKE_CLAUDE/out.js" ./Sketchling.app/Contents/MacOS/Sketchling --test-window
+SKETCHLING_TEST_JS="$SKETCHLING_FAKE_CLAUDE/out.js" "${SKETCHLING_APP:-./Sketchling.app/Contents/MacOS/Sketchling}" --test-window
