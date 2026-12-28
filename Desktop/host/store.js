@@ -24,11 +24,12 @@ class Store{
   // The Mac app before this one kept its settings with macOS. Its keys stay in the Keychain.
   bring(former){
     try{
-      const plist=execFileSync('/usr/bin/defaults',['export',former,'-'],{stdio:['ignore','pipe','ignore']})
+      // macOS adds entries of its own there. JSON has no form for their data and dates.
+      const plist=execFileSync('/usr/bin/defaults',['export',former,'-'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).replace(/<(data|date)>[^<]*<\/\1>/g,'<string></string>')
       const all=JSON.parse(execFileSync('/usr/bin/plutil',['-convert','json','-o','-','-'],{input:plist,stdio:['pipe','pipe','ignore']}))
       const kept=['lessonSettings','effectsMix','elevenChosen','elevenVoice','localVoice','teachingMode','qwenServer','pictureSearches'].filter(k=>k in all).map(k=>[k,typeof all[k]==='number'&&k==='elevenChosen'?!!all[k]:all[k]])
       write(this.file,JSON.stringify(Object.fromEntries(kept),null,1))
-    }catch{}
+    }catch(e){console.error('Sketchling: the settings of the first Mac app were not taken over.',e.message)}
   }
   get(key,otherwise){return this.values[key]??otherwise}
   set(key,value){this.values[key]=value;if(!this.testing)write(this.file,JSON.stringify(this.values,null,1))}
