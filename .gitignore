@@ -16,3 +16,8 @@ __pycache__/
 /Tests/chapters.js
 /Tests/rtcdiag.js
 /Tests/user-doc.json
+
+# The desktop app: its packages, and what build.mjs and electron-builder write
+/Desktop/node_modules/
+/Desktop/app/
+/Desktop/dist/
