@@ -122,3 +122,14 @@ html,body,main,#app{width:100%;height:100%;max-width:none;margin:0}
 .keySettings{border-top:1px solid #e0e3ef;margin-top:16px;padding-top:14px}
 .keySettings .sub{margin:6px 0 10px}
 .keySettings button{font-size:13px;padding:9px 13px}.keySettings .remove{border:1px solid #d8dae8}.keySettings button+.remove{margin-inline-start:7px}
+
+/* The desktop app: the top bar moves the window, and Windows and Linux get their buttons there. */
+.desktop .top{-webkit-app-region:drag}.desktop .top :is(button,select,input,a){-webkit-app-region:no-drag}
+.desktop.framed .top{padding-left:22px}
+#frameButtons{display:flex;gap:2px;margin-inline-start:6px}#frameButtons button{width:34px;height:34px;display:grid;place-items:center;color:#50536d;border-radius:9px}
+#frameButtons svg{width:17px;height:17px}#frameButtons button:hover{background:#eceefb}#frameButtons button[data-what=close]:hover{background:#e5484d;color:white}
+.folded #frameButtons{display:none}
+/* Windows and Linux do not always draw a shadow around the panel. */
+.desktop.framed #app.folded::after{content:'';position:fixed;inset:0;border:1px solid #cfd2e2;pointer-events:none;z-index:9}
+.desktop.framed:has(.folded){overflow:hidden}
+.desktop.framed *{scrollbar-width:thin;scrollbar-color:#c5c8da transparent}

@@ -1,4 +1,4 @@
-// Narration for English lessons by ElevenLabs or a cloned voice on this Mac
+// Narration for English lessons by ElevenLabs or a cloned voice on this computer
 // ("by", from lesson.js: {command, with, tag}). Each scene is one recording with
 // the start time of every word, played by the lesson player's own replay, so
 // the drawing follows the voice and a second listen costs nothing.

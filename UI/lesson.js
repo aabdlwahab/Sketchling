@@ -19,12 +19,12 @@ let pointing=false,selected=''
 const err=e=>e?.message||String(e)
 // Qwen 4, ElevenLabs and cloned voices are English only for now.
 const QWEN='Qwen 4',english=i=>languages[i][2].startsWith('en')
-// Claude teaches through the Claude Code on this Mac, see Sources/Claude.swift.
+// Claude teaches through the Claude Code on this computer, see Sources/Claude.swift.
 const CLAUDE=['Claude Opus 5.6','Claude Sonnet 5.6','Claude Haiku 5.5'],isClaude=name=>CLAUDE.includes(name)
 const claudeUnavailable='Claude Code is unavailable. Check your sign-in or choose another model in Sketchling.'
 let claude={installed:false,ready:false}
 const ready=()=>!!model&&(model===QWEN||(isClaude(model)?claude.ready:!!account.signedIn))
-// Who reads aloud: 0 Codex, 1 ElevenLabs, 2 a voice cloned on this Mac.
+// Who reads aloud: 0 Codex, 1 ElevenLabs, 2 a voice cloned on this computer.
 let narrator=0,eleven={ready:false,voice:''},cloned={voices:[],chosen:''}
 function reader(language){
  if(!english(language))return null
@@ -34,12 +34,14 @@ function reader(language){
 }
 // The app never sends a document to another company by itself, so Claude has to be picked.
 const codexModel=()=>{const own=account.models||[];return own.includes('gpt-6-luna')?'gpt-6-luna':own.find(m=>m===account.defaultModel)||own[0]||''}
+let listed=false
 function listModels(){
- models=[...(account.models||[]),...(claude.ready?CLAUDE:[]),QWEN]
+ listed=true
+ models=[...(account.models||[]),...(claude.ready?CLAUDE:[]),...(window.sketchlingHost?.qwen===false?[]:[QWEN])]
  // A snip uses the saved model immediately. Keep Claude selected if its sign-in lapses.
  if(!isClaude(model)&&!models.includes(model))model=codexModel()
 }
-const checkClaude=()=>native('claudeStatus').then(status=>{claude=status;if(models.length)listModels();menus()}).catch(()=>{})
+const checkClaude=()=>native('claudeStatus').then(status=>{claude=status;if(listed)listModels();menus()}).catch(()=>{})
 function useClaude(){
  if(!claude.ready)return profile()
  model=CLAUDE[0];remember();menus()
@@ -73,7 +75,7 @@ function homeNote(){
   if(isClaude(model))$('connect').textContent=claudeUnavailable
   return
  }
- $('connect').textContent='Explain sends your document to '+(model===QWEN?'your Qwen 4 server':isClaude(model)?'Claude':'Codex')+(narrator===1&&reader(lang)?' and the narration to ElevenLabs':'')+(narrator===2&&reader(lang)?'. The voice is made, and lessons are saved, on this Mac.':'. Lessons are saved on this Mac.')
+ $('connect').textContent='Explain sends your document to '+(model===QWEN?'your Qwen 4 server':isClaude(model)?'Claude':'Codex')+(narrator===1&&reader(lang)?' and the narration to ElevenLabs':'')+(narrator===2&&reader(lang)?'. The voice is made, and lessons are saved, on this computer.':'. Lessons are saved on this computer.')
 }
 async function connect(login=false){
  loading=true;menus();$('connect').textContent=login?'Finish signing in through your browser…':'Checking your accounts…'
@@ -88,7 +90,7 @@ async function connect(login=false){
  }
 }
 function profile(){
- panel('Your accounts','<strong>ChatGPT</strong><p>'+safe(account.signedIn?(account.email||'Connected')+' · '+account.plan:'Sign in with your ChatGPT account to use Codex.')+'</p><p class="sub">Sketchling uses the local Codex sign-in. Your document is sent to the teacher you pick. Your sources and lesson history are saved in Application Support on this Mac.</p><button class="primary" id="login">'+(account.signedIn?'Reconnect':'Sign in with ChatGPT')+'</button>')
+ panel('Your accounts','<strong>ChatGPT</strong><p>'+safe(account.signedIn?(account.email||'Connected')+' · '+account.plan:'Sign in with your ChatGPT account to use Codex.')+'</p><p class="sub">Sketchling uses the local Codex sign-in. Your document is sent to the teacher you pick. Your sources and lesson history are saved on this computer.</p><button class="primary" id="login">'+(account.signedIn?'Reconnect':'Sign in with ChatGPT')+'</button>')
  $('login').onclick=()=>{closePanel();connect(!account.signedIn)}
  $('panel').append(claudeSettings())
 }
@@ -100,7 +102,7 @@ $('dialect').onclick=()=>popup('dialect','Language & dialect',languages.map(l=>l
  lang=i;endCall();remember()
  if(was!==model)notice('Qwen 4 is English only for now, so the model is now '+model+'.',5200)
  else if(doc)notice('New answers will use '+languages[i][1]+'.')})
-$('narrator').onclick=()=>popup('narrator','Narration voice',['Codex voice','ElevenLabs · English',...cloned.voices.map(v=>v+' · cloned, on this Mac · English'),...(eleven.ready?['ElevenLabs settings…']:[])],reader(lang)?narrator===1?1:2+cloned.voices.indexOf(cloned.chosen):0,i=>{
+$('narrator').onclick=()=>popup('narrator','Narration voice',['Codex voice','ElevenLabs · English',...cloned.voices.map(v=>v+' · cloned, on this computer · English'),...(eleven.ready?['ElevenLabs settings…']:[])],reader(lang)?narrator===1?1:2+cloned.voices.indexOf(cloned.chosen):0,i=>{
  const voice=cloned.voices[i-2]
  if(i===1&&!eleven.ready||i>1&&!voice)return elevenPanel()
  narrator=Math.min(i,2);if(voice){cloned.chosen=voice;native('localWarm').catch(()=>{})}
@@ -114,7 +116,7 @@ $('mode').onclick=()=>popup('mode','Teaching mode',['Board · live unified canva
 })
 function keepNarrator(){native('narrator',{value:narrator,voice:narrator===2?cloned.chosen:''}).catch(()=>{})}
 function elevenPanel(){
- panel('ElevenLabs voice','<p>Paste an API key from elevenlabs.io. It is kept in this Mac’s Keychain.</p><input class="field" id="elevenKey" type="password" autocomplete="off" spellcheck="false" aria-label="ElevenLabs API key" placeholder="'+(eleven.ready?'Key saved · paste a new one to replace it':'API key')+'"><input class="field" id="elevenVoice" type="text" autocomplete="off" spellcheck="false" aria-label="Voice ID" placeholder="Voice ID (optional)"><p class="sub">Sketchling sends the narration text to ElevenLabs and uses your credits, about 1,000 to 1,500 characters for a Quick lesson. Replays use the saved recording. Saving plays a short sample.</p><p class="warn" id="elevenError" hidden></p><button class="primary" id="elevenSave">Save and test</button>'+(eleven.ready?' <button id="elevenRemove">Remove key</button>':''))
+ panel('ElevenLabs voice','<p>Paste an API key from elevenlabs.io. It is kept encrypted on this computer.</p><input class="field" id="elevenKey" type="password" autocomplete="off" spellcheck="false" aria-label="ElevenLabs API key" placeholder="'+(eleven.ready?'Key saved · paste a new one to replace it':'API key')+'"><input class="field" id="elevenVoice" type="text" autocomplete="off" spellcheck="false" aria-label="Voice ID" placeholder="Voice ID (optional)"><p class="sub">Sketchling sends the narration text to ElevenLabs and uses your credits, about 1,000 to 1,500 characters for a Quick lesson. Replays use the saved recording. Saving plays a short sample.</p><p class="warn" id="elevenError" hidden></p><button class="primary" id="elevenSave">Save and test</button>'+(eleven.ready?' <button id="elevenRemove">Remove key</button>':''))
  $('elevenVoice').value=eleven.voice;$('elevenKey').focus()
  $('elevenSave').onclick=async()=>{
   const button=$('elevenSave');button.disabled=true;button.textContent='Testing…';$('elevenError').hidden=true
@@ -125,7 +127,7 @@ function elevenPanel(){
    closePanel();notice('ElevenLabs is ready.');toEnglish('ElevenLabs');menus()
   }catch(e){if(button.isConnected){button.disabled=false;button.textContent='Save and test';$('elevenError').textContent=err(e);$('elevenError').hidden=false}}
  }
- if($('elevenRemove'))$('elevenRemove').onclick=async()=>{await native('elevenRemove');eleven.ready=false;narrator=0;keepNarrator();closePanel();menus();notice('The ElevenLabs key was removed from this Mac.')}
+ if($('elevenRemove'))$('elevenRemove').onclick=async()=>{await native('elevenRemove');eleven.ready=false;narrator=0;keepNarrator();closePanel();menus();notice('The ElevenLabs key was removed from this computer.')}
 }
 function prepare(){
  const n=$('paste').value.trim().length
@@ -186,7 +188,7 @@ async function library(){
  if(loading)return
  try{
   const docs=await native('list')
-  panel('Your library','<button class="primary" id="newDoc">'+ic('plus')+'New document</button><p class="sub">Saved on this Mac</p><div id="saved"></div>')
+  panel('Your library','<button class="primary" id="newDoc">'+ic('plus')+'New document</button><p class="sub">Saved on this computer</p><div id="saved"></div>')
   $('newDoc').onclick=home
   if(!docs.length)$('saved').textContent='Your completed lessons will appear here.'
   docs.forEach(item=>{
@@ -201,7 +203,7 @@ async function library(){
     $('question').value='';show()
    }catch(e){errorPanel(err(e))}}
    row.lastChild.onclick=()=>{
-    panel('Delete this lesson?','<p dir="auto">'+safe(item.name)+'</p><p class="sub">This removes the saved source and conversation from this Mac. The original file stays in place.</p><button id="delete" class="primary">Delete local copy</button>')
+    panel('Delete this lesson?','<p dir="auto">'+safe(item.name)+'</p><p class="sub">This removes the saved source and conversation from this computer. The original file stays in place.</p><button id="delete" class="primary">Delete local copy</button>')
     $('delete').onclick=async()=>{try{await native('delete',{id:item.id});for(const [k,d] of exampleDocs)if(d.id===item.id)exampleDocs.delete(k);if(doc?.id===item.id)home();library()}catch(e){errorPanel(err(e))}}
    }
    $('saved').append(row)
@@ -290,7 +292,7 @@ function readLesson(block,player,language){
  if(!by)return codex()
  SketchlingLesson.stopLessonVoice()
  listenEleven(block,player,{by,onRecording:clip=>keepRecording(turnOf.get(block),clip),
-  // A voice made on this Mac never turns into an online one by itself.
+  // A voice made on this computer never turns into an online one by itself.
   onError:message=>{if(narrator===2)return notice(message,8000);notice(message+(account.signedIn?' Using the Codex voice instead.':''),8000);if(account.signedIn)codex()}})
 }
 // Stop the old lesson's timers and animations before the canvas changes.

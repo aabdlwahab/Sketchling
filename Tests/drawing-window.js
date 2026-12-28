@@ -82,5 +82,7 @@ await new Promise(r=>setTimeout(r,200))
 const spoken=[{say:'one two three four five'},{say:'six seven eight nine ten'}],heard=n=>[...Array(n)].map((_,i)=>[i*200,Math.floor(i/5),i%5])
 check(boardTrackFromEvents(spoken,heard(10))?.words.length===10&&boardTrackFromEvents(spoken,heard(9)),'A whole narration was not kept')
 check(!boardTrackFromEvents(spoken,heard(5)),'Half a narration was kept')
+// Every browser engine has its own idea of the width of a player that has none.
+check(item('stage').clientHeight>200&&item('stage').clientWidth>400&&item('play').getBoundingClientRect().bottom<innerHeight,'The lesson does not fit its window')
 return {passed:true,saved:(await native('list')).length,stageHeight:item('stage').clientHeight,
         overflow:chart.scrollHeight-chart.clientHeight,controlsVisible:item('play').getBoundingClientRect().bottom<innerHeight}

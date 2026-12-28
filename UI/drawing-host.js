@@ -286,7 +286,7 @@ function openDrawingExample(id){
 function editDrawing(request){
  if(live)return
  pauseLesson()
- panel('Edit drawing request','<p class="sub">Change the JSON to create a new lesson on this Mac. Edited drawings use a silent timeline with optional sound effects.</p><textarea class="field" id="drawingRequest" aria-label="Drawing request" spellcheck="false" maxlength="65536"></textarea><p id="drawError" role="alert" class="warn" hidden></p><button id="compileDrawing" class="primary">Create lesson</button>')
+ panel('Edit drawing request','<p class="sub">Change the JSON to create a new lesson on this computer. Edited drawings use a silent timeline with optional sound effects.</p><textarea class="field" id="drawingRequest" aria-label="Drawing request" spellcheck="false" maxlength="65536"></textarea><p id="drawError" role="alert" class="warn" hidden></p><button id="compileDrawing" class="primary">Create lesson</button>')
  const input=$('drawingRequest'),button=$('compileDrawing'),error=$('drawError')
  input.value=JSON.stringify(request,null,2);input.focus()
  button.onclick=async()=>{

@@ -47,7 +47,7 @@ function fallback(c,e){
  if(c!==activeCall)return
  endCall()
  if(c.narration){
-  callStatus('Using the macOS voice · '+err(e).slice(0,100))
+  callStatus('Using the system voice · '+err(e).slice(0,100))
   native('speak',{text:c.narration,locale:languages[c.language][2]}).catch(error=>endCall(err(error)))
  }else notice('Voice could not connect. '+err(e),7200)
 }

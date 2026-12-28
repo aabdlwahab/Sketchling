@@ -11,6 +11,7 @@ function hold(action,data){
 }
 const tellPanel=(name,data={})=>native('panel',{...data,do:name}).catch(()=>{})
 // What is asked about a snip when the reader only pressed Enter.
+const [highlightKeys,snipKeys]=window.sketchlingHost?.keys||['⌃⌥E','⌃⌥S']
 const plainSnip='Explain this part'
 const untouched=()=>!doc&&!draft&&!live&&!$('paste').value.trim()
 
@@ -45,7 +46,7 @@ async function receivePanel(e){
  $('tabNote').hidden=true
  if(e.reading!=null){$('tabState').className='busy-state';$('tabState').textContent='Reading '+(e.reading||'the page')+'…'}
  else if(e.problem)foldedProblem(e.problem)
- else if(e.allowed)foldedNote('Thank you, that worked. Now '+(e.allowed==='seeing'?'press ⌃⌥S and draw a box around anything.':'highlight some text and press ⌃⌥E.'))
+ else if(e.allowed)foldedNote('Thank you, that worked. Now '+(e.allowed==='seeing'?'press '+snipKeys+' and draw a box around anything.':'highlight some text and press '+highlightKeys+'.'))
  else if(e.document?.permission){
   const what=e.document.permission
   foldedNote(what==='seeing'?'To see the part you snip, Inky needs a permission macOS calls Screen & System Audio Recording. Turn on Sketchling in the list, and let macOS reopen it when it asks. Inky looks only when you press ⌃⌥S, and never records sound.':'To read the text you highlight, Inky needs a permission macOS calls Accessibility. Turn on Sketchling in the list. Inky reads only when you press ⌃⌥E or ⌃⌥S.','Open Settings',()=>tellPanel('allow',{what}))
@@ -135,15 +136,17 @@ $('tabClose').onclick=()=>tellPanel('close')
 app.addEventListener('click',e=>{
  if(!folded||e.target.closest('button,textarea,a,input'))return
  e.stopPropagation()
+ if(dragged)return dragged=false
  if(!String(getSelection()))unfold()
 },true)
-let grip=null
+let grip=null,dragged=false
 $('tab').addEventListener('pointerdown',e=>{grip=e.target.closest('button')?null:[e.screenX,e.screenY]})
+document.addEventListener('pointerdown',()=>{dragged=false},true)
 document.addEventListener('pointermove',e=>{
  if(!folded||!grip||Math.hypot(e.screenX-grip[0],e.screenY-grip[1])<4)return
- grip=null;tellPanel('drag')
+ grip=null;dragged=true;tellPanel('drag')
 })
-document.addEventListener('pointerup',()=>{grip=null})
+document.addEventListener('pointerup',()=>{grip=null;if(dragged)tellPanel('drop')})
 document.addEventListener('keydown',e=>{
  if(!folded||e.key!=='Escape')return
  e.stopImmediatePropagation();tellPanel('close')
