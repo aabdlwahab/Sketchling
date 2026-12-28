@@ -17,7 +17,9 @@ const untouched=()=>!doc&&!draft&&!live&&!$('paste').value.trim()
 
 function foldUp(){
  app.classList.add('folded')
- app.style.setProperty('--room',screen.availHeight-16+'px')
+ // On Windows a page without a window yet is told that the screen has no height.
+ const room=()=>{if(screen.availHeight>0)app.style.setProperty('--room',screen.availHeight-16+'px')}
+ room();addEventListener('resize',room)
  for(const id of ['tab','tabFoot','tabActions'])$(id).hidden=false
  $('home').hidden=true
  showInky($('tab').querySelector('.face'),'listen')
