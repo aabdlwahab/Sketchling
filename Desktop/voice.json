@@ -1,0 +1,11 @@
+{
+  "name": "Tilly",
+  "files": [
+    {"name": "config.json", "from": "gradium/phonon-31m-en/resolve/a924866d9e6e2ad91fc3c797d3ef28587f021026/config.json", "sha256": "b5d0f88353638370d94035b7d73d7d6577c0554d78f8d7ecfd40490aae39ae85"},
+    {"name": "tokenizer.json", "from": "gradium/phonon-31m-en/resolve/a924866d9e6e2ad91fc3c797d3ef28587f021026/tokenizer.json", "sha256": "691a00068fa7b989f2f3e5ae5daa2d1a5bb319f2d5360deafcfb19a8bb6e7936"},
+    {"name": "speech.gguf", "from": "gradium/phonon-31m-en/resolve/a924866d9e6e2ad91fc3c797d3ef28587f021026/model.q8.gguf", "sha256": "a7d9aad2cd6dc66473f24a08bc6d2939030ef4d751ef82349361fbef3272dbae"},
+    {"name": "tilly.safetensors", "from": "gradium/phonon-voices/resolve/48cc4f312168a83651a71485b58640f09ad4bc36/voices/4rdlkbxRv4m3UQTW.safetensors", "sha256": "1825368996affd46d115dc77a8e3b0b07dbc375e86109f8e3db44897d842c079"},
+    {"name": "words.onnx", "from": "aloudreader/zipfa-english/resolve/ca808674bac4876ec4730dbf1164a7e9afee5e51/model.int8.onnx", "sha256": "a2b4653aa6c09dea18f7b9a956721fa2e013058b97c8d2c3e7e570de8e45e46c"},
+    {"name": "letters.txt", "from": "aloudreader/zipfa-english/resolve/ca808674bac4876ec4730dbf1164a7e9afee5e51/tokens.txt", "sha256": "43842f4294e0f79b91750083811acdc97f1d4b3e4a915eb120c1553381aa0e7e"}
+  ]
+}

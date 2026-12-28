@@ -27,8 +27,10 @@ jobs:
         with:
           path: |
             ~/.cache/sketchling-engine
+            ~/.cache/sketchling-voice
+            ~/.cache/sketchling-voice-files
             ~/.cargo/registry
-          key: rust-windows-${{ hashFiles('**/Cargo.lock') }}
+          key: rust-windows-${{ hashFiles('**/Cargo.lock', 'Desktop/voice.json') }}
       - run: rustup target add wasm32-unknown-unknown
       - name: Build the package
         working-directory: Desktop

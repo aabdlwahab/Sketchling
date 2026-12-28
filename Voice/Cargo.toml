@@ -1,0 +1,26 @@
+[package]
+name = "sketchling-voice"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Tilly, the voice that comes with Sketchling: speech and the start of every word, on this computer."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+ptts = { version = "=0.10.1", features = ["hf"] }
+xn = "0.2.16"
+serde_json = "1"
+rten = "0.28"
+rten-tensor = "0.28"
+rustfft = "6"
+unicode-normalization = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
+panic = "abort"
+
+[workspace]

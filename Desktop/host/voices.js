@@ -1,9 +1,7 @@
-// Narration by ElevenLabs or by a cloned voice of the reader, for English lessons.
-const {spawn}=require('node:child_process')
-const {accessSync,constants,readFileSync,readdirSync}=require('node:fs')
-const {join}=require('node:path')
-const {homedir}=require('node:os')
+// Narration by Tilly, who comes with the app, or by ElevenLabs. Both read English lessons.
+const {readFileSync}=require('node:fs')
 const {Problem,str}=require('./problem.js')
+const tilly=require('./tilly.js')
 
 // The ElevenLabs key never goes back to the page.
 function eleven(store,testing,environment=process.env){
@@ -59,39 +57,18 @@ function eleven(store,testing,environment=process.env){
   }
 }
 
-// The cloned voices and the program that speaks them are on this computer.
 function local(store,testing){
-  const home=join(homedir(),'.local/share/phonon'),server='http://127.0.0.1:8880',program=join(home,'start')
-  let starting=null
-  async function call(path,body,seconds){
-    let reply
-    try{reply=await fetch(server+path,{signal:AbortSignal.timeout(seconds*1000),...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})})
-      return [reply.status,await reply.json().catch(()=>({}))]
-    }catch{throw new Problem('The voice program on this computer stopped answering. Press ▶ to try again.')}
-  }
-  // Starts the voice program if it isn't running.
-  const start=()=>starting??=(async()=>{
-    if((await call('/health',null,3).catch(()=>[0]))[0]===200)return
-    const code=await new Promise(done=>spawn(program,['--quiet'],{stdio:'ignore'}).on('error',()=>done(null)).on('exit',done))
-    if(code===null)throw new Problem('The voice program on this computer is missing.')
-    if(code!==0)throw new Problem("The voice program on this computer didn't start.")
-  })().finally(()=>{starting=null})
   return {
-    // The voices that can narrate, and the one picked last. Works while the program is off.
+    // Tilly reads until the reader picks another voice.
     status(){
-      let voices=[]
-      try{accessSync(program,constants.X_OK);voices=readdirSync(join(home,'voices')).filter(f=>f.endsWith('.json')).map(f=>f.slice(0,-5)).sort()}catch{}
-      return {voices:process.platform==='win32'?[]:voices,chosen:testing?'':store.get('localVoice','')}
+      const here=tilly.here(),last=store.get('localVoice')
+      return {voices:here?[tilly.name]:[],chosen:!testing&&here&&(last??!store.get('elevenChosen'))?tilly.name:''}
     },
-    // Gets the program ready, so the first sentence comes sooner.
-    async warm(){await start();await call('/warm',{},10).catch(()=>{})},
-    // The recording, and the second at which every word starts.
-    async speak(input){
-      if(!str(input.text)||!input.voice)throw new Problem('Nothing to read.')
-      await start()
-      const [status,reply]=await call('/narrate',{input:input.text.slice(0,4000),voice:input.voice},180)
-      if(status!==200||!reply.audio||!reply.mime||!reply.starts)throw new Problem(`${input.voice}’s voice: ${reply.error?.message||`error ${status}`}`)
-      return {audio:reply.audio,mime:reply.mime,starts:reply.starts}
+    // Gets her ready, so the first sentence comes sooner.
+    warm(){tilly.warm()},
+    speak(input){
+      if(input.voice!==tilly.name)throw new Problem('This voice is not on this computer.')
+      return tilly.speak(input.text)
     }
   }
 }

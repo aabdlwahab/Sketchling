@@ -35,6 +35,7 @@
       "main.js",
       "preload.js",
       "bridge.js",
+      "voice.json",
       "host/**",
       "reader/preload.js",
       "snip/preload.js",

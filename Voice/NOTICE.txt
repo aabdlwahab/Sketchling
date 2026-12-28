@@ -1,0 +1,11 @@
+The voice that comes with Sketchling
+
+Speech: Phonon 31M English by Gradium, https://huggingface.co/gradium/phonon-31m-en
+Voice: "Tilly" from Phonon voices by Gradium, https://huggingface.co/gradium/phonon-voices
+The start of every word: ZipFA English, https://huggingface.co/aloudreader/zipfa-english
+All three are under the Apache License 2.0, see LICENSE-APACHE.
+They are used as they were published.
+
+The program that runs them is made from Sketchling's own code in Voice/ and these
+libraries, among others: ptts and xn (MIT or Apache 2.0), rten (MIT or Apache 2.0),
+tokenizers (Apache 2.0) and rustfft (MIT or Apache 2.0).

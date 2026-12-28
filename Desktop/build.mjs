@@ -1,7 +1,8 @@
 // Puts everything the app needs into app/: the lesson engine, the pages, the
 // file reader and, on a Mac, its helper. Packages are made by electron-builder.
 import {execFile,execFileSync} from 'node:child_process'
-import {cpSync,existsSync,mkdirSync,readFileSync,readdirSync,rmSync,writeFileSync} from 'node:fs'
+import {cpSync,existsSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import {homedir} from 'node:os'
 import {dirname,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -15,6 +16,30 @@ const run=(command,args,options={})=>execFileSync(command,args,{stdio:'inherit',
 const later=(command,args)=>promisify(execFile)(command,args,{cwd:root})
 const python=windows?'python':'python3'
 
+// Tilly comes with the app: the program from Voice/ and the models it reads. The
+// models are fetched once, checked, and kept for later builds.
+async function voice(){
+  const {files}=JSON.parse(readFileSync(join(here,'voice.json'),'utf8')),kept=join(target,'../sketchling-voice-files'),to=join(out,'voice')
+  mkdirSync(kept,{recursive:true});mkdirSync(to,{recursive:true})
+  const right=(file,sha)=>existsSync(file)&&createHash('sha256').update(readFileSync(file)).digest('hex')===sha
+  await Promise.all(files.map(async({name,from,sha256})=>{
+    const file=join(kept,name)
+    if(!right(file,sha256)){
+      console.log('Fetching',name,'of the voice')
+      const reply=await fetch('https://huggingface.co/'+from)
+      if(!reply.ok)throw Error(`${name} of the voice could not be fetched (${reply.status}).`)
+      writeFileSync(file+'.new',Buffer.from(await reply.arrayBuffer()))
+      if(!right(file+'.new',sha256))throw Error(`${name} of the voice is not the file it should be.`)
+      renameSync(file+'.new',file)
+    }
+    cpSync(file,join(to,name))
+  }))
+  const flags=[rust,'--cfg','getrandom_backend="custom"','-C','target-feature=+simd128,+relaxed-simd'].join('\x1f'),folder=join(target,'../sketchling-voice')
+  run('cargo',['rustc','--release','--quiet','--lib','--crate-type','cdylib','--target','wasm32-unknown-unknown'],{cwd:join(root,'Voice'),env:{...process.env,CARGO_TARGET_DIR:folder,CARGO_ENCODED_RUSTFLAGS:flags}})
+  cpSync(join(folder,'wasm32-unknown-unknown/release/sketchling_voice.wasm'),join(to,'voice.wasm'))
+  for(const name of ['NOTICE.txt','LICENSE-APACHE'])cpSync(join(root,'Voice',name),join(to,name))
+}
+
 // `--pages` renews only the pages, for work on the interface.
 const pages=process.argv.includes('--pages')
 if(!pages)rmSync(out,{recursive:true,force:true})
@@ -27,6 +52,8 @@ run('cargo',['build','--release','--quiet','--bin','sketchling-engine'],{cwd:joi
 run('cargo',['rustc','--release','--quiet','--lib','--crate-type','cdylib','--target','wasm32-unknown-unknown'],{cwd:join(root,'Engine')})
 cpSync(join(target,'wasm32-unknown-unknown/release/sketchling_engine.wasm'),join(out,'engine.wasm'))
 }
+
+if(!pages)await voice()
 
 cpSync(join(root,'UI'),join(out,'ui'),{recursive:true})
 run(python,['Drawing/build.py',join(target,'release','sketchling-engine'+(windows?'.exe':'')),'--resources',join(out,'ui')])
