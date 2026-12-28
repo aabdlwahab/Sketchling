@@ -1,0 +1,21 @@
+[package]
+name = "sketchling-windows"
+version = "0.2.0"
+edition = "2021"
+publish = false
+description = "What only Windows can tell the desktop app: highlighted words and where windows are."
+
+[[bin]]
+name = "sketchling-windows"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+panic = "abort"
+
+[workspace]
