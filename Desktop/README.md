@@ -47,4 +47,6 @@ bash ../Tests/desktop.sh picture         # one of them
 SKETCHLING_APP=/usr/bin/sketchling bash ../Tests/desktop.sh   # in an installed app
 ```
 
+On every push, [GitHub](../.github/workflows/windows.yml) builds the Windows package, installs it on a real Windows computer and runs the window tests there. Then [windows.py](../Tests/windows.py) highlights and snips in Notepad with real keys and a real mouse. The teachers are stand-ins, so it needs no account and no key. The pictures it takes are kept with each run for two weeks. On your own Windows computer, `python Tests/windows.py <Sketchling.exe> <folder>` does the same and takes over the screen for about a minute.
+
 `board-window` calls the real Qwen 4 and needs its address. The other tests need no teacher, no network and no permission. `SKETCHLING_APP=$PWD/run.sh bash ../Tests/panel.sh` and `snip-drag.sh` use a real highlight and a real snip on a Mac, with an unlocked screen.

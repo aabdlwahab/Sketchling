@@ -2,7 +2,7 @@
 # Picture search against a stand-in for Google on this computer. No key, no network,
 # no Keychain. The stand-in fails when anything but the picture is sent.
 cd "$(dirname "$0")/.."
-work=$(mktemp -d); trap 'kill $server 2>/dev/null; rm -rf "$work"' EXIT
+work=$(mktemp -d); trap 'kill $server 2>/dev/null; wait $server 2>/dev/null; rm -rf "$work"' EXIT
 python3 Tests/fixtures/google.py "$work/port" "$work/log" & server=$!
 until [ -s "$work/port" ]; do sleep 0.05; done
 echo "a-good-key-12345678901" > "$work/key"

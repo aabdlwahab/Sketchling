@@ -36,7 +36,9 @@ for name, value in wanted.items():
     if given.pop(name, None) != value: note('option ' + name)
 if given.pop('--model', '') not in ('claude-opus-5-6', 'claude-sonnet-5-6', 'claude-haiku-5-5'): note('model')
 form = json.loads(given.pop('--json-schema', '{}')).get('properties', {})
-if len(given.pop('--system-prompt', '')) < 100: note('instructions')
+# A command line on Windows is too short for the instructions, so they come in a file.
+file = given.pop('--system-prompt-file', None)
+if len(open(file, encoding='utf-8').read() if file else given.pop('--system-prompt', '')) < 100: note('instructions')
 if given: note('unknown options ' + ' '.join(given))
 if os.listdir('.'): note('files in its folder')
 

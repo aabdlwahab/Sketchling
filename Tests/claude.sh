@@ -4,9 +4,17 @@
 cd "$(dirname "$0")/.."
 export SKETCHLING_FAKE_CLAUDE=$(mktemp -d) SKETCHLING_CLAUDE="$PWD/Tests/fixtures/claude-code.py" SKETCHLING_TEST_SECONDS=${SKETCHLING_TEST_SECONDS:-60}
 trap 'rm -rf "$SKETCHLING_FAKE_CLAUDE"' EXIT
+# Windows cannot start a Python script as a program. There the stand-in looks
+# like Claude Code from npm: a .cmd file next to a package.
+if [ "$OS" = Windows_NT ]; then
+  package="$SKETCHLING_FAKE_CLAUDE/npm/node_modules/@anthropic-ai/claude-code"; mkdir -p "$package"
+  echo '{"bin":{"claude":"cli.js"}}' > "$package/package.json"
+  echo "require('node:child_process').spawn('python',[$(cygpath -m "$SKETCHLING_CLAUDE" | sed "s/.*/'&'/"),...process.argv.slice(2)],{stdio:'inherit',windowsHide:true}).on('exit',code=>process.exit(code??1))" > "$package/cli.js"
+  export SKETCHLING_CLAUDE="$SKETCHLING_FAKE_CLAUDE/npm/claude.cmd"; echo '@exit 1' > "$SKETCHLING_CLAUDE"
+fi
 Tests/test.sh claude-window || exit 1
 if [ -s "$SKETCHLING_FAKE_CLAUDE/problems" ]; then sort "$SKETCHLING_FAKE_CLAUDE/problems" | uniq -c; exit 1; fi
-if pgrep -f "$SKETCHLING_CLAUDE" > /dev/null; then echo "Claude Code still runs."; exit 1; fi
+if [ "$OS" != Windows_NT ] && pgrep -f "$SKETCHLING_CLAUDE" > /dev/null; then echo "Claude Code still runs."; exit 1; fi
 touch "$SKETCHLING_FAKE_CLAUDE/signed-out"
 cat > "$SKETCHLING_FAKE_CLAUDE/out.js" <<'J'
 const check=(ok,m)=>{if(!ok)throw Error(m)}
