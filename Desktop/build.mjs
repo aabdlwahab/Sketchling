@@ -11,7 +11,7 @@ const target=process.env.CARGO_TARGET_DIR||join(homedir(),'.cache/sketchling-eng
 // Rust names source files in its error messages. The folders of whoever builds
 // the app, and with them a user name, do not belong in a package.
 const rust=[...(process.env.RUSTFLAGS?.split(' ').filter(Boolean)||[]),`--remap-path-prefix=${homedir()}=~`].join('\x1f')
-const run=(command,args,options={})=>execFileSync(command,args,{stdio:'inherit',cwd:root,env:{...process.env,CARGO_TARGET_DIR:target,CARGO_ENCODED_RUSTFLAGS:rust},...options})
+const run=(command,args,options={})=>execFileSync(command,args,{stdio:'inherit',cwd:root,env:{...process.env,CARGO_TARGET_DIR:target,CARGO_ENCODED_RUSTFLAGS:rust,PYTHONUTF8:'1'},...options})
 const later=(command,args)=>promisify(execFile)(command,args,{cwd:root})
 const python=windows?'python':'python3'
 

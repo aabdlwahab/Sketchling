@@ -1,0 +1,2 @@
+# Scripts must keep their line endings when Git runs on Windows.
+* text=auto eol=lf
