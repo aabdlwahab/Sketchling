@@ -17,12 +17,15 @@ function folder(){
   mkdirSync(path,{recursive:true,mode:0o700})
   return path
 }
+// Claude Code keeps every account in a folder of its own. Without one it is the
+// account that the reader's own Claude Code uses.
+const settings=(found,home)=>({...process.env,...found.env,...(home?{CLAUDE_CONFIG_DIR:home}:{})})
 // Whether Claude Code is there and who is signed in. It answers without the network.
-function status(){
+function status(home){
   const found=program()
   if(!found)return Promise.resolve({installed:false,ready:false})
   return new Promise(done=>{
-    const child=execFile(found.command,[...found.args,'auth','status'],{cwd:folder(),env:{...process.env,...found.env},timeout:10000,windowsHide:true},(error,out)=>{
+    const child=execFile(found.command,[...found.args,'auth','status'],{cwd:folder(),env:settings(found,home),timeout:10000,windowsHide:true},(error,out)=>{
       if(error&&typeof error.code==='string')return done({installed:false,ready:false})
       let said={};try{said=JSON.parse(out)}catch{}
       done({installed:true,ready:said.loggedIn===true,email:str(said.email),plan:said.authMethod==='claude.ai'?str(said.subscriptionType):''})
@@ -37,9 +40,10 @@ function until(date){
 }
 
 class Claude{
-  constructor({read}){this.read=read;this.helpers=new Set()}
+  constructor({read,home}){this.read=read;this.home=home;this.helpers=new Set()}
   static handles(input){return Object.hasOwn(models,str(input.model))}
-  static status(){return status()}
+  static status(home){return status(home)}
+  static program(){return program()}
   cancel(reason){this.stopped??=reason||'Cancelled.';this.talk?.cancel(reason);for(const h of this.helpers)h.cancel(reason)}
   finish(){this.talk?.finish();for(const h of this.helpers)h.finish();if(this.papers)rmSync(this.papers,{recursive:true,force:true,maxRetries:3})}
   start(input,instructions,form,seconds=900){
@@ -55,7 +59,7 @@ class Claude{
     }
     this.talk=new Conversation(found,['-p','--input-format','stream-json','--output-format','stream-json','--verbose','--model',models[input.model],'--effort','low',
       '--tools','','--strict-mcp-config','--safe-mode','--disable-slash-commands','--no-session-persistence',...told,...(form?['--json-schema',form]:[])],
-      {cwd:folder(),env:{...process.env,CLAUDE_CODE_MAX_RETRIES:'3'},seconds, // The reader is waiting.
+      {cwd:folder(),env:{...settings(found,this.home),CLAUDE_CODE_MAX_RETRIES:'3'},seconds, // The reader is waiting.
         late:'Claude did not respond in time. Please try again.',silent:'Claude Code stopped before it answered. Open it once in a terminal to check that it works.'})
   }
   // Sends one message and waits for the answer: the filled form, or else the words.
@@ -84,7 +88,7 @@ class Claude{
   // started with, so this takes a new one.
   async once(model,instructions,{text,form}){
     if(this.stopped)throw new Problem(this.stopped)
-    const helper=new Claude({read:this.read})
+    const helper=new Claude({read:this.read,home:this.home})
     this.helpers.add(helper)
     try{
       helper.start({model},instructions,form,75)

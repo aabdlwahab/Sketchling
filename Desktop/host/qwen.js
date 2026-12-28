@@ -16,10 +16,13 @@ function svg(reply){
   const end=reply.lastIndexOf('</svg>')
   return end>start?reply.slice(start,end+6):reply.slice(start)
 }
-const english=language=>{if(!str(language).includes('English'))throw new Problem('Qwen 4 teaches in English for now. Choose English or a Codex model.')}
 
 class Qwen{
   static handles(input){return input.model==='Qwen 4'}
+  // What a reader calls this teacher, and how many questions it takes at once.
+  get name(){return 'Qwen 4'}
+  get together(){return 3}
+  english(language){if(!str(language).includes('English'))throw new Problem('Qwen 4 teaches in English for now. Choose English or a Codex model.')}
   constructor({read,server}){this.read=read;this.server=server;this.stop=new AbortController();this.stopped=null}
   cancel(reason='Cancelled.'){this.stopped??=reason;this.stop.abort()}
   finish(){this.cancel()}
@@ -57,7 +60,7 @@ class Qwen{
   }
   async teach(input,progress){
     if(!input.language||!input.depth)throw new Problem('Choose the teaching language first.')
-    english(input.language)
+    this.english(input.language)
     const followUp=input.followUp===true,level=prompts.level(input,'quick'),chapters={quick:[1,1],detailed:[1,6],deep:[2,10]}[level]||[1,1],engine=Engine.lesson(level)
     const messages=[{role:'system',content:this.read('qwen.md')},message(prompts.chapters(input,input.language,level),input)]
     // A typed follow-up may only need words; a first lesson or a quick action is always drawn.
@@ -103,19 +106,19 @@ class Qwen{
   }
   // A few sentences about the highlighted words. The drawing comes after.
   async explain(input){
-    english(input.language)
+    this.english(input.language)
     const words=plain(await this.ask([{role:'system',content:highlight.instructions(input)},message(highlight.prompt(input,input.language),input)],{tokens:400,temperature:.3}))
-    if(!words)throw new Problem('Qwen 4 returned nothing. Try again.')
+    if(!words)throw new Problem(this.name+' returned nothing. Try again.')
     return highlight.reply(words)
   }
   async teachBoard(input){
     if(!input.language||!input.depth)throw new Problem('Choose the teaching language first.')
-    english(input.language)
+    this.english(input.language)
     const plan=LessonPlan.from(input)
     if(plan)return plan.read(await this.ask([{role:'system',content:plan.instructions},message(plan.prompt,input)],{form:plan.schema,name:'lesson_plan',tokens:4200,temperature:.2}))
     const level=prompts.level(input,'deep'),form=highlight.form(Engine.boardForm(level),input)
     const messages=[{role:'system',content:this.read('board-teacher.md')},message(prompts.board(input,input.language,level),input)]
-    const checker={together:3,answer:(rules,questions)=>this.answer(rules,questions)}
+    const checker={together:this.together,answer:(rules,questions)=>this.answer(rules,questions)}
     const result=await author(input,level,'pick a Codex model',checker,async(fix,attempt,other)=>{
       if(fix)messages.push({role:'user',content:fix})
       const reply=await this.ask(messages,{form:other||form,name:'board',tokens:6000,temperature:attempt?.2:.35,...(other?{seconds:45}:{})})
@@ -133,7 +136,7 @@ class Qwen{
         replies[i]=await this.ask([{role:'system',content:rules},{role:'user',content:text}],{form,name:'facts',tokens:3000,temperature:0,seconds:45}).catch(()=>null)
       }
     }
-    await Promise.all([work(),work(),work()])
+    await Promise.all(Array.from({length:this.together},work))
     return replies
   }
   // A static, isolated asset. The board owns all text, placement and animation.

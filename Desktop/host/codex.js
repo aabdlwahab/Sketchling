@@ -13,7 +13,7 @@ const levels='Choose the model and teaching language first.'
 const items=(text,input={})=>[{type:'text',text,text_elements:[]},...(str(input.image).startsWith('data:image/jpeg;base64,')?[{type:'image',url:input.image}]:[])]
 
 class Codex{
-  constructor({read,open}){this.read=read;this.open=open;this.serial=0;this.events=[]}
+  constructor({read,open,home}){this.read=read;this.open=open;this.home=home;this.serial=0;this.events=[]}
   cancel(reason){this.stopped??=reason||'Cancelled.';this.talk?.cancel(reason)}
   finish(){this.talk?.finish();if(this.folder)rmSync(this.folder,{recursive:true,force:true,maxRetries:3})}
   async start(seconds){
@@ -21,6 +21,7 @@ class Codex{
     if(!program)throw new Problem('Install the ChatGPT app or the Codex CLI, then reconnect.')
     this.folder=mkdtempSync(join(tmpdir(),'sketchling-'))
     const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^(OPENAI_|CODEX_THREAD)/i.test(k)))
+    if(this.home)env.CODEX_HOME=this.home // Another account than the one Codex itself uses.
     if(this.stopped)throw new Problem(this.stopped)
     this.talk=new Conversation(program,[...off,'app-server'],{cwd:this.folder,env,seconds,late:'Codex did not respond in time. Please try again.',silent:'Codex disconnected. Check your connection and sign-in.'})
     await this.request('initialize',{clientInfo:{name:'sketchling',title:'Sketchling',version:'0.2.0'},capabilities:{experimentalApi:true}})

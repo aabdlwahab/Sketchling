@@ -5,6 +5,7 @@ const {dialog,shell}=require('electron')
 const {Problem,str}=require('./host/problem.js')
 const Engine=require('./host/engine.js'),Codex=require('./host/codex.js'),Claude=require('./host/claude.js'),Qwen=require('./host/qwen.js')
 const lookup=require('./host/lookup.js'),pictures=require('./host/pictures.js'),voices=require('./host/voices.js')
+const {Accounts,SignIn}=require('./host/accounts.js')
 const {Library}=require('./host/store.js'),{Reader}=require('./host/documents.js')
 const ui=join(__dirname,'app/ui'),read=name=>readFileSync(join(ui,name),'utf8')
 
@@ -15,6 +16,7 @@ class Services{
     this.server=()=>server||'http://127.0.0.1:28202/llm/chat/completions'
     this.library=new Library(join(store.folder,'Lessons'))
     this.eleven=voices.eleven(store,testing);this.local=voices.local(store,testing);this.pictures=pictures.service(store,testing)
+    this.accounts=new Accounts(store,{read,testing,open:address=>this.open(address)})
   }
   open(address){return this.testing?Promise.resolve():shell.openExternal(address)}
 }
@@ -35,8 +37,12 @@ class Bridge{
     }catch(e){throw current()||e.message==='Cancelled.'?e:new Problem('Cancelled.')}
     finally{if(current())this.jobs.delete(name);job.finish?.()}
   }
-  codex(){return new Codex({read,open:address=>this.on.open(address)})}
-  teacher(input){return Qwen.handles(input)?new Qwen({read,server:this.on.server()}):Claude.handles(input)?new Claude({read}):this.codex()}
+  codex(){return new Codex({read,open:address=>this.on.open(address),home:this.on.accounts.home('codex')})}
+  teacher(input){
+    if(Qwen.handles(input))return new Qwen({read,server:this.on.server()})
+    if(Claude.handles(input))return new Claude({read,home:this.on.accounts.home('claude')})
+    return this.on.accounts.own(input.model)||this.codex()
+  }
 
   async ask(action,data){
     const {store,testing}=this.on
@@ -64,7 +70,19 @@ class Bridge{
         const {lang,model,depth}=this.on.library.load(newest.id)
         return JSON.parse(JSON.stringify({lang,model,depth}))
       }
-      case 'account':case 'login':return this.run('account',this.codex(),async job=>{await job.start(action==='account'?35:900);return job.account(action==='login')})
+      // Once somebody signed in on the start page, only those accounts are used.
+      case 'account':case 'login':if(!this.on.accounts.has('codex'))return {signedIn:false};return this.run('account',this.codex(),async job=>{
+        await job.start(action==='account'?35:900)
+        const who=await job.account(action==='login')
+        if(who.signedIn)this.on.accounts.note('codex',who)
+        return who
+      })
+      // Who teaches, for the start page and the settings.
+      case 'accounts':return data.fresh===true?this.on.accounts.refresh():this.on.accounts.view()
+      case 'signIn':return this.run('signIn',new SignIn(this.on.accounts,str(data.kind),data.another===true),job=>job.run())
+      case 'serverAdd':return this.on.accounts.server(data.address)
+      case 'accountUse':return this.on.accounts.use(str(data.id))
+      case 'accountRemove':return this.on.accounts.remove(str(data.id))
       case 'voice':return this.run('voice',this.codex(),async(job,emit)=>{await job.start(900);return job.voice(data,voice=>emit({voice,token:str(data.token)}))})
       case 'teach':case 'explain':return this.run('teach',this.teacher(data),async(job,emit)=>{
         if(job instanceof Codex)await job.start(900)
@@ -87,7 +105,7 @@ class Bridge{
       case 'elevenSave':return this.on.eleven.save(data)
       case 'elevenSpeak':return this.on.eleven.speak(data)
       case 'localStatus':return this.on.local.status()
-      case 'localWarm':this.on.local.warm().catch(()=>{});return true
+      case 'localWarm':this.on.local.warm();return true
       case 'localSpeak':return this.on.local.speak(data)
       case 'effectsMix':
         if(!(data.volume>0&&data.volume<=1&&typeof data.muted==='boolean'))return testing?{}:store.get('effectsMix',{})
@@ -97,7 +115,7 @@ class Bridge{
         if(typeof data.value!=='string')return testing?'board':store.get('teachingMode','board')
         if(!testing)store.set('teachingMode',data.value)
         return data.value
-      case 'claudeStatus':return Claude.status()
+      case 'claudeStatus':{if(!this.on.accounts.has('claude'))return {installed:!!Claude.program(),ready:false};const who=await Claude.status(this.on.accounts.home('claude'));if(who.ready)this.on.accounts.note('claude',who);return who}
       case 'clip':return readFileSync(join(ui,'start.wav')).toString('base64')
       case 'compileDrawing':
         if(!data.request)throw new Problem('Enter a drawing request.')
