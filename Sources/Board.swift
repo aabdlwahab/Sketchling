@@ -1,7 +1,7 @@
 import Foundation
 import JavaScriptCore
 
-/// The shared part of a Board lesson. Codex and Qwen only differ in how a
+/// The shared part of a Board lesson. The teachers only differ in how a
 /// message is sent; the facts and the picture are checked the same way.
 enum Board {
     /// A question about the document, and the form of its answer.
@@ -90,14 +90,30 @@ enum Board {
         throw Problem("Inky couldn't build a verified board for this document\(detail). Try again, or \(giveUp).")
     }
 
+    /// What a board is compared with, or nil when there is nothing to read. Then
+    /// `gentle` says that only a contradiction counts, because the teacher knew more
+    /// than these words.
+    private static func evidence(_ input:Object) -> (pages:[String],gentle:Bool)? {
+        var pages = input["original"] as? [String] ?? input["pages"] as? [String] ?? []
+        let selected = (input["highlight"] as? Object)?["from"] as? String == "selection"
+        if Highlight.isSnip(input) {
+            // Words the computer read in a picture can be wrong. They prove nothing against it.
+            if selected {return nil}
+            if let own = (input["highlight"] as? Object)?["own"] as? Int, pages.indices.contains(own) {pages[own] = ""}
+            if pages.allSatisfy({$0.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty}) {return nil}
+        }
+        return (pages,LessonPlan.isOpening(input) || selected || input["image"] is String)
+    }
+
     /// Reads every claim of a finished board again, next to the original document.
     /// The teacher words what is wrong or missing again, and only better words are
     /// kept. What is still wrong after two rounds comes off the board. The lesson
     /// is never lost: without an answer in time it plays as it is, unchecked.
     private static func confirm(_ board:Object, _ input:Object, checker:Checker, ask:(String?,Int,String?) throws -> String, compile:(Object) -> Object?) -> Object {
-        guard ProcessInfo.processInfo.environment["SKETCHLING_FACTS"] != "off", let unit = board["unit"] as? Object, let request = board["boardRequest"] as? Object else {return board}
+        guard ProcessInfo.processInfo.environment["SKETCHLING_FACTS"] != "off", let unit = board["unit"] as? Object, let request = board["boardRequest"] as? Object, let evidence = evidence(input) else {return board}
         var best = board, result:Object = [:], log = board["sentBack"] as? [Object] ?? []
-        let began = Date(), limit = 90.0
+        // Next to the small panel the reader waits for the drawing.
+        let began = Date(), limit = input["small"] as? Bool ?? false ? 30.0 : 90
         func list(_ key:String) -> [Object] {result[key] as? [Object] ?? []}
         // The new board, or nil when it would lose the drawing or make it less clear.
         // Clear drawings matter less than wrong statements, but more than open ones.
@@ -127,8 +143,8 @@ enum Board {
         }
         do {
             let rules = try String(contentsOf:Bundle.main.resourceURL!.appendingPathComponent("fact-check.md"),encoding:.utf8)
-            let facts = try Engine(facts:["pages":input["original"] ?? input["pages"] ?? [],"question":LessonPlan.question(input),
-                "goal":(input["section"] as? Object)?["goal"] ?? "","background":OnlineLookup.words(input),"opening":LessonPlan.isOpening(input),"together":checker.together])
+            let facts = try Engine(facts:["pages":evidence.pages,"question":LessonPlan.question(input),
+                "goal":(input["section"] as? Object)?["goal"] ?? "","background":OnlineLookup.words(input) + "\n" + PictureSearch.words(input),"gentle":evidence.gentle,"together":checker.together])
             defer {facts.close()}
             // The engine asks until it has a result.
             func settle(_ message:Object) throws -> Object {

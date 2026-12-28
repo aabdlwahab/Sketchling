@@ -28,8 +28,10 @@ pub struct Source {
     pub goal: String,
     /// Outside references the teacher was given. They can support, never contradict.
     pub background: String,
-    /// The first topic compares the idea with everyday things.
-    pub opening: bool,
+    /// Only what the document contradicts is reported, not what is missing in it.
+    /// The first topic compares the idea with everyday things, and a teacher that
+    /// saw a picture or only some words knows more than there is to read here.
+    pub gentle: bool,
     /// How many questions may be asked at the same time.
     pub together: usize,
 }
@@ -84,6 +86,8 @@ pub struct Facts {
     found: HashMap<String, Finding>,
     /// The board as its teacher wrote it.
     board: Value,
+    /// What the lesson made up as an example, in words.
+    example: String,
     /// New wording for some claims: what they said, what they say, and the words.
     trial: Option<Vec<(Claim, Claim, String)>>,
     /// One round of new words is enough for what is only missing.
@@ -107,7 +111,7 @@ impl Facts {
             }
         }
         let usual = passages.iter().map(|p| p.size).sum::<f64>() / passages.len().max(1) as f64;
-        Facts { source, pages, passages, spread, usual, claims: vec![], asked: vec![], found: HashMap::new(), board: Value::Null, trial: None, retried: false }
+        Facts { source, pages, passages, spread, usual, claims: vec![], asked: vec![], found: HashMap::new(), board: Value::Null, example: String::new(), trial: None, retried: false }
     }
 
     /// The document's own words for a quote, or nothing when it is not in there.
@@ -232,7 +236,8 @@ impl Facts {
         self.claims = claims(unit);
         self.trial = None;
         self.found.retain(|_, f| *f != Finding::Missed);
-        self.quick(self.claims.clone(), &made_up(unit))
+        self.example = made_up(unit);
+        self.quick(self.claims.clone())
     }
     /// Questions about new wording for some claims of a board.
     pub fn retry(&mut self, changes: &Value) -> Vec<Value> {
@@ -246,9 +251,9 @@ impl Facts {
         let new = tried.iter().map(|t| t.1.clone()).collect();
         self.trial = Some(tried);
         self.retried = true;
-        self.quick(new, "")
+        self.quick(new)
     }
-    fn quick(&mut self, claims: Vec<Claim>, made_up: &str) -> Vec<Value> {
+    fn quick(&mut self, claims: Vec<Claim>) -> Vec<Value> {
         self.asked.clear();
         let open: Vec<Claim> = claims.into_iter().filter(|c| !self.found.contains_key(&c.text)).collect();
         if open.is_empty() || self.passages.is_empty() {
@@ -260,7 +265,7 @@ impl Facts {
         let mut out = Vec::new();
         for group in open.chunks(each) {
             let look: Vec<(&str, &str)> = group.iter().map(|c| (c.text.as_str(), "")).collect();
-            let text = format!("{}{made_up}Statements to check:\n{}", self.passages(&look, room, None), listed(group));
+            let text = format!("{}{}Statements to check:\n{}", self.passages(&look, room, None), self.example, listed(group));
             // Comparing first catches more than judging right after a quote.
             let one = object(json!({"quote":text_form(200),"shows":text_form(220),"verdict":verdict()}));
             let fields: serde_json::Map<String, Value> = group.iter().map(|c| (c.id.clone(), one.clone())).collect();
@@ -289,8 +294,8 @@ impl Facts {
                     let doubted = match one["verdict"].as_str() {
                         Some("contradicted") => true,
                         // Nothing missing is reported for the first topic, so it need not wait.
-                        Some("supported") => (real.is_none() || reserved(&word(&one["shows"]))) && spoken(&c) && !self.source.opening,
-                        Some("not_found") => spoken(&c) && !self.source.opening,
+                        Some("supported") => (real.is_none() || reserved(&word(&one["shows"]))) && spoken(&c) && !self.source.gentle,
+                        Some("not_found") => spoken(&c) && !self.source.gentle,
                         _ => false,
                     };
                     if doubted {
@@ -314,7 +319,7 @@ impl Facts {
                     if let Some(doubt) = wrong {
                         out.push(self.clash(c, doubt));
                     } else {
-                        let open = silent.or(bare).filter(|_| spoken(&c) && !self.source.opening);
+                        let open = silent.or(bare).filter(|_| spoken(&c) && !self.source.gentle);
                         self.found.insert(c.text, open.map_or(Finding::Fine, |p| Finding::Open { part: word(&p["part"]), shows: word(&p["shows"]) }));
                     }
                 },
@@ -323,7 +328,7 @@ impl Facts {
                     let finding = match reply.as_ref().and_then(|r| r["clash"].as_str()) {
                         Some("yes") if page <= self.source.pages.len() => Finding::Wrong { part, page, quote },
                         None => Finding::Missed,
-                        _ if spoken(&c) && !self.source.opening => Finding::Open { part, shows },
+                        _ if spoken(&c) && !self.source.gentle => Finding::Open { part, shows },
                         _ => Finding::Fine,
                     };
                     self.found.insert(c.text, finding);
@@ -341,7 +346,7 @@ impl Facts {
         let part = object(json!({"part":text_form(160),"shows":text_form(300),"quote":text_form(220),"verdict":verdict()}));
         let look: Vec<(&str, &str)> = doubts.iter().map(|d| (d.0.text.as_str(), d.1.as_str())).collect();
         let group: Vec<Claim> = doubts.iter().map(|d| d.0.clone()).collect();
-        let text = format!("{}Take a closer look, part by part:\n{}", self.passages(&look, ROOM * doubts.len().clamp(3, 6) / 4, None), listed(&group));
+        let text = format!("{}{}Take a closer look, part by part:\n{}", self.passages(&look, ROOM * doubts.len().clamp(3, 6) / 4, None), self.example, listed(&group));
         let fields: serde_json::Map<String, Value> = group.iter().map(|c| (c.id.clone(), json!({"type":"array","minItems":1,"maxItems":4,"items":part}))).collect();
         self.asked.push(Asked::Closer(doubts.iter().map(|d| (d.0.clone(), d.2.clone())).collect()));
         question(text, fields.into())
@@ -350,8 +355,8 @@ impl Facts {
         let [part, quote, shows] = &doubt;
         let wanted = fold(quote).0;
         let near = self.passages.iter().position(|p| fold(&p.text).0.contains(&wanted));
-        let text = format!("{}Statement: {}\nThe part in doubt: {part}\nQuote: {quote}\n\nSomeone says the document proves that part of the statement wrong: \"{shows}\" They may be mistaken. Suppose the passages are true. Say in `why` what the statement and the passages claim, then answer `clash`: `yes` when that part is certainly false, `no` when both can be true or when they are about different things.",
-            self.passages(&[(quote, shows), (part, "")], ROOM / 3, near), c.text);
+        let text = format!("{}{}Statement: {}\nThe part in doubt: {part}\nQuote: {quote}\n\nSomeone says the document proves that part of the statement wrong: \"{shows}\" They may be mistaken. Suppose the passages are true. Say in `why` what the statement and the passages claim, then answer `clash`: `yes` when that part is certainly false, `no` when both can be true or when they are about different things.",
+            self.passages(&[(quote, shows), (part, "")], ROOM / 3, near), self.example, c.text);
         self.asked.push(Asked::Clash(c, doubt));
         question(text, json!({"why":text_form(400),"clash":{"type":"string","enum":["yes","no"]}}))
     }
@@ -613,9 +618,16 @@ fn reserved(shows: &str) -> bool {
 /// Amounts the teacher chose. What follows from them is not in the document.
 fn made_up(unit: &Value) -> String {
     let some: Vec<String> = unit["drawing"]["subject"].as_array().into_iter().flatten()
-        .filter(|n| n["origin"] == "example")
+        .filter(|n| n["origin"] == "example" && n["count"] != true)
         .map(|n| format!("{} = {} {}", n["label"].as_str().unwrap_or(""), shown(n["initial"].as_f64().unwrap_or(0.)), n["unit"].as_str().unwrap_or("")).trim().to_owned()).collect();
-    if some.is_empty() { String::new() } else { format!("Numbers the lesson made up as an example: {}.\n\n", some.join(", ")) }
+    let mut text = if some.is_empty() { String::new() } else { format!("Numbers the lesson made up as an example: {}.\n\n", some.join(", ")) };
+    for view in unit["drawing"]["views"].as_array().into_iter().flatten().filter(|v| v["kind"] == "worked@1") {
+        let rows = |v: &Value| v.as_array().into_iter().flatten().map(|row| row.as_array().into_iter().flatten().filter_map(Value::as_f64).map(shown).collect::<Vec<_>>().join(" ")).collect::<Vec<_>>().join(" / ");
+        let values: Vec<String> = [rows(&view["values"]), rows(&view["with"])].into_iter().filter(|v| !v.is_empty()).collect();
+        text += &format!("The board also plays out one small example of {} with the values {}. The app worked out every step and result of it correctly. Statements about this example are `general`. How the method itself works is still to be checked.\n\n",
+            view["method"].as_str().unwrap_or("").replace('_', " "), values.join(" and "));
+    }
+    text
 }
 
 /// Everything a compiled board says or shows that the document can confirm.
@@ -1051,9 +1063,9 @@ mod tests {
     #[test]
     fn an_objection_is_looked_at_even_when_the_claim_passed() {
         let row = "Quarry Landing | Plover | 410 | 9,900 | 97%";
-        let look = |shows: &str, opening: bool| {
+        let look = |shows: &str, gentle: bool| {
             let mut facts = facts(&[FERRY]);
-            facts.source.opening = opening;
+            facts.source.gentle = gentle;
             let (unit, board) = said(&["Quarry Landing carries the most people."], "");
             facts.start(&unit, board);
             facts.answer(&[json!(json!({"step_1":{"quote":row,"shows":shows,"verdict":"supported"}}).to_string())]).len()
@@ -1077,12 +1089,26 @@ mod tests {
     }
 
     #[test]
+    fn the_small_example_of_a_simulation_is_named_as_one() {
+        let request = json!({"title":"Scan","answer":"A small filter slides over a picture.","views":[{"kind":"simulation","id":"scan","method":"convolution","values":[[1,2,0],[0,3,3],[2,1,0]],"with":[[1,0],[0,1]],"labels":[]}],
+            "steps":[{"say":"The filter starts in the corner.","do":[{"on":"filter","op":"draw","what":"scan"}]},{"say":"It moves one place on."},{"say":"Then it is done."}]});
+        let unit = compile(request.clone(), Some(&Context::default()), true).unwrap();
+        let mut facts = facts(&["A small filter slides over a picture."]);
+        let first = facts.start(&json!(unit), request);
+        let text = first[0]["text"].as_str().unwrap();
+        assert!(text.contains("one small example of convolution with the values 1 2 0 / 0 3 3 / 2 1 0 and 1 0 / 0 1."));
+        assert!(!text.contains("Step = 0"));
+        let closer = facts.answer(&vec![json!("{\"step_1\":{\"quote\":\"\",\"shows\":\"\",\"verdict\":\"not_found\"}}"); first.len()]);
+        assert!(closer[0]["text"].as_str().unwrap().contains("one small example of convolution"));
+    }
+
+    #[test]
     fn everyday_comparisons_and_outside_references_are_left_alone() {
         let teacher = |claim: &str| match claim {
             "A harbour is like a bus station." => ("not_found", "", "no"),
             _ => ("contradicted", "Ferries were first built from oak and iron.", "yes"),
         };
-        let mut facts = Facts::new(Source { pages: vec![FERRY.into()], background: "Ferries were first built from oak and iron.".into(), opening: true, together: 3, ..Default::default() });
+        let mut facts = Facts::new(Source { pages: vec![FERRY.into()], background: "Ferries were first built from oak and iron.".into(), gentle: true, together: 3, ..Default::default() });
         let (unit, board) = said(&["A harbour is like a bus station.", "The first ferries were steel."], "");
         let questions = facts.start(&unit, board);
         let (result, _) = play(&mut facts, questions, teacher);
