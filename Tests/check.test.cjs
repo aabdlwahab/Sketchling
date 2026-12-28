@@ -214,3 +214,14 @@ test('the Mac app reaches the same verdict without a window',()=>{
   assert.deepEqual(verdict(bad),inspect(bad));
   assert.ok(verdict(bad).length);
 });
+
+test('the desktop app checks one drawing after the other without waiting',async t=>{
+  const page=join(__dirname,'../Desktop/app/ui/drawing-check.js');
+  if(!require('node:fs').existsSync(page))return t.skip('Desktop/app is not built');
+  const look=require('../Desktop/host/check.js'),began=Date.now();
+  const unit=compile({things:[thing('a'),thing('b')],links:[link('a','b')],steps:[step('Look here.',{on:'here',op:'send',what:'a_b'})]});
+  const all=await Promise.all([unit,{},unit].map(look));
+  assert.ok(all[1][0].startsWith('the drawing cannot be opened'));
+  assert.deepEqual(all[0],all[2]);
+  assert.ok(Date.now()-began<5000,'a check got no answer');
+});

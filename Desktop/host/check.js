@@ -11,14 +11,15 @@ if(!isMainThread){
 }else{
   let worker,last=Promise.resolve()
   const look=unit=>new Promise(done=>{
-    worker??=new Worker(__filename)
-    worker.unref()
-    const end=notes=>{clearTimeout(timer);worker?.removeAllListeners();done(notes)}
+    const mine=worker??=new Worker(__filename)
+    mine.unref()
+    // Only its own listeners. Without the ones of Node the worker falls silent.
+    const end=notes=>{clearTimeout(timer);mine.off('message',end).off('error',broken);done(notes)}
+    const broken=e=>{console.error('Sketchling drawing check:',e.message);worker=null;end([])}
     // A drawing that never ends is worth a lesson without this check.
-    const timer=setTimeout(()=>{const slow=worker;worker=null;slow.terminate();end([])},20000)
-    worker.once('message',end)
-    worker.once('error',e=>{console.error('Sketchling drawing check:',e.message);worker=null;end([])})
-    worker.postMessage(unit)
+    const timer=setTimeout(()=>{worker=null;mine.terminate();end([])},20000)
+    mine.on('message',end).on('error',broken)
+    mine.postMessage(unit)
   })
   // One at a time, so that every answer belongs to its question.
   module.exports=unit=>last=last.then(()=>look(unit))
