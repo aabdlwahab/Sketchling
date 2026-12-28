@@ -32,9 +32,20 @@ def result(words='', **more): send({'type': 'result', 'subtype': 'success', 'is_
 def filled(value): result(json.dumps(value), structured_output=value)
 
 arguments = sys.argv[1:]
-if arguments == ['auth', 'status']:
-    signed = not os.path.exists(os.path.join(WORK, 'signed-out'))
-    print(json.dumps({'loggedIn': True, 'authMethod': 'claude.ai', 'email': 'reader@example.org', 'subscriptionType': 'pro'} if signed else {'loggedIn': False, 'authMethod': 'none'}))
+if arguments[:1] == ['auth']:
+    # The first account is signed in unless a test says otherwise. Every other one has a folder.
+    home = os.environ.get('CLAUDE_CONFIG_DIR')
+    mark = os.path.join(home, 'signed-in') if home else os.path.join(WORK, 'signed-out')
+    if arguments[1] == 'login':
+        time.sleep(float(os.environ.get('SKETCHLING_FAKE_WAIT', 1)))
+        if home: open(mark, 'w').close()
+        elif os.path.exists(mark): os.remove(mark)
+        sys.exit(0)
+    if arguments[1] == 'logout':
+        note('signed out the first account') if not home else os.remove(mark)
+        sys.exit(0)
+    signed = os.path.exists(mark) == bool(home)
+    print(json.dumps({'loggedIn': True, 'authMethod': 'claude.ai', 'email': 'second@example.org' if home else 'reader@example.org', 'subscriptionType': 'max' if home else 'pro'} if signed else {'loggedIn': False, 'authMethod': 'none'}))
     sys.exit(0 if signed else 1)
 
 given = {}

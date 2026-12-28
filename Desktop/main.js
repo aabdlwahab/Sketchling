@@ -1,5 +1,5 @@
 // Sketchling for macOS, Windows and Linux: its windows, menus and files.
-const {app,BaseWindow,BrowserWindow,Menu,WebContentsView,dialog,ipcMain,protocol,screen,session,systemPreferences}=require('electron')
+const {app,BaseWindow,BrowserWindow,Menu,WebContentsView,dialog,ipcMain,nativeTheme,protocol,screen,session,systemPreferences}=require('electron')
 const {mkdtempSync,readFileSync,rmSync,writeFileSync}=require('node:fs')
 const {extname,join,normalize,sep}=require('node:path')
 const {tmpdir}=require('node:os')
@@ -37,9 +37,11 @@ const pages=new Set()
 const surfaceOf=contents=>[...pages].find(s=>s.page===contents)
 const windows=()=>[...pages].filter(s=>s.window&&!s.window.isDestroyed())
 
+// The first page is the sign-in. Tests start in the app unless they ask for it.
+const starts=()=>!services.accounts.list.length&&(!testing||!!process.env.SKETCHLING_TEST_START)
 const rights=panel=>({preload:join(__dirname,'preload.js'),sandbox:true,contextIsolation:true,nodeIntegration:false,spellcheck:false,
   backgroundThrottling:false, // A background window must not pause a voice call or a lesson.
-  additionalArguments:[...(panel?['--inky-panel']:[]),...(services.hasQwen||!app.isPackaged||testing?[]:['--without-qwen'])]})
+  additionalArguments:[...(panel?['--inky-panel']:starts()?['--sign-in']:[]),...(services.hasQwen||!app.isPackaged||testing?[]:['--without-qwen'])]})
 function frame(bounds){
   const area=screen.getPrimaryDisplay().workArea
   return {
@@ -70,7 +72,7 @@ function closed(it){
   anywhere.stays().then(stays=>{leaving=!stays;leave()})
 }
 function makeWindow({bounds}={}){
-  const window=new BrowserWindow({...frame(bounds),webPreferences:rights(false)}),it=surface(window.webContents,{window})
+  const window=new BrowserWindow({...frame(bounds),...(starts()?{backgroundColor:nativeTheme.shouldUseDarkColors?'#1b1b1d':'#ffffff'}:{}),webPreferences:rights(false)}),it=surface(window.webContents,{window})
   window.on('closed',()=>closed(it))
   return it
 }
@@ -204,7 +206,7 @@ app.whenReady().then(()=>{
   try{services=new Services(new Store(home,{testing,former:mac&&!process.env.SKETCHLING_HOME?'app.sketchling.mac':null}),{testing,server})}
   catch(e){dialog.showErrorBox('Sketchling could not open its folder',`${home}\n${e.message}`);app.exit(1);return}
   menus()
-  if(testing)return runTest()
+  if(testing){nativeTheme.themeSource=process.env.SKETCHLING_TEST_THEME||'system';return runTest()}
   anywhere=new Anywhere({makePage,adopt,show})
   anywhere.start()
   if(process.argv.includes('--hidden')||mac&&app.getLoginItemSettings().wasOpenedAtLogin){if(mac)app.dock.hide()}else show()

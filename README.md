@@ -97,15 +97,18 @@ Your lessons stay on your computer.
 
 ## Pick a teacher
 
-Inky thinks with a model you already have. The document goes to the one you pick.
+Inky thinks with a model you already have. The app opens with a sign-in, and the document goes to the teacher you pick. In the settings you can add more accounts of Claude and Codex, and switch between them.
 
 | Teacher | What it uses |
 | --- | --- |
 | Codex | The ChatGPT app on a Mac or the Codex CLI, signed in with your own account |
 | Claude | [Claude Code](https://code.claude.com/docs/en/setup) on this computer, signed in with your own account. Lessons count toward your Claude plan's limits |
+| Your own model | Ollama, LM Studio or another server, at the address you type. How good the lessons are depends on the model |
 | Qwen 4 | Your own server, at the address in `local.env`. English only for now |
 
-For the voice, choose Codex, [ElevenLabs](https://elevenlabs.io) with your own key (kept encrypted on this computer), or a local voice program in `~/.local/share/phonon`. The last two speak only English for now.
+Tilly reads aloud. She comes with the app and speaks on your computer, without a network. You can also choose the Codex voice, or [ElevenLabs](https://elevenlabs.io) with your own key (kept encrypted on this computer). Tilly and ElevenLabs speak only English for now, so lessons in other languages are read by the Codex voice when you use Codex.
+
+The first Mac app in `Sources` has no sign-in page and no Tilly inside. It uses the voice program in `~/.local/share/phonon`.
 
 Sketchling runs your Claude Code as it is, without tools, in an empty folder, and never sees your sign-in. It never switches to Claude by itself. Looking things up online is off until you turn it on.
 
@@ -147,6 +150,7 @@ open Sketchling.app
 | [Drawing](Drawing/README.md) | The drawing library: artwork, renderer, player, sounds and examples |
 | Engine | The Rust engine that compiles and checks boards and chapters |
 | [Desktop](Desktop/README.md) | The app for Mac, Windows and Linux |
+| Voice | Tilly, the voice that comes with the app |
 | Sources | The first Mac app, and the readers that Desktop uses on a Mac: window, storage, teachers, voices, imports and lookup |
 | UI | The page inside the window, and the instructions each teacher gets |
 | Identity | Inky, the icons and the characters that were considered |
@@ -174,7 +178,7 @@ for name in drawing assets reading walkthrough lookup snip facts; do bash Tests/
 
 `bash Tests/picture.sh` checks picture search against a stand-in for Google that fails when anything but the small picture is sent. It needs no key and no network.
 
-`bash Tests/claude.sh` checks the Claude teacher with a stand-in for Claude Code. It uses none of your plan.
+`bash Tests/claude.sh` checks the Claude teacher with a stand-in for Claude Code. It uses none of your plan. `bash Tests/start.sh` does the same for the start page, the accounts and your own models.
 
 `board-window`, `panel-window`, `snip-drag` and `Tests/evaluate-boards.cjs` call the real teachers. The [drawing guide](Drawing/README.md#build-and-check) has the rest.
 

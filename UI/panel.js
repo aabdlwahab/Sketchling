@@ -76,7 +76,7 @@ async function explainHighlight(found){
  if(!ready())await connect()
  if(!folded)return
  if(!ready())return foldedProblem('Choose a teacher in Sketchling first.')
- $('tabSent').textContent='Sent to '+(model===QWEN?'Qwen 4 on your server':isClaude(model)?'Claude':'Codex')
+ $('tabSent').textContent='Sent to '+(model===QWEN?'Qwen 4 on your server':hostOf(model)||(isClaude(model)?'Claude':'Codex'))
  if(found.image){$('tabSnip').hidden=false;$('tabSnip').src=found.image}
  if(found.highlight.snip){
   const {question=plainSnip,...snip}=found
@@ -121,7 +121,7 @@ async function unfold(){
  for(const id of ['tab','tabNote','tabSnip','tabFoot','tabActions'])$(id).hidden=true
  app.classList.add('opening');app.classList.remove('folded')
  chart.querySelector('.library-player')?.classList.remove('folded')
- if(doc)work.hidden=false;else home()
+ if(doc)work.hidden=false;else{home();if(window.sketchlingHost&&!accounts.length)signin.open()}
  menus()
  await tellPanel('expand')
  app.classList.remove('opening')

@@ -23,7 +23,10 @@ const QWEN='Qwen 4',english=i=>languages[i][2].startsWith('en')
 const CLAUDE=['Claude Opus 5.6','Claude Sonnet 5.6','Claude Haiku 5.5'],isClaude=name=>CLAUDE.includes(name)
 const claudeUnavailable='Claude Code is unavailable. Check your sign-in or choose another model in Sketchling.'
 let claude={installed:false,ready:false}
-const ready=()=>!!model&&(model===QWEN||(isClaude(model)?claude.ready:!!account.signedIn))
+// A model on a server of the reader's own is called "model · address", see Desktop/host/own.js.
+const isOwn=name=>name.includes(' · '),hostOf=name=>isOwn(name)?name.slice(name.lastIndexOf(' · ')+3):''
+const ownModels=server=>server.models.map(m=>m+' · '+server.detail),isThere=name=>accounts.some(a=>a.kind==='server'&&a.detail===hostOf(name))
+const ready=()=>!!model&&(model===QWEN||(isOwn(model)?isThere(model):isClaude(model)?claude.ready:!!account.signedIn))
 // Who reads aloud: 0 Codex, 1 ElevenLabs, 2 a voice cloned on this computer.
 let narrator=0,eleven={ready:false,voice:''},cloned={voices:[],chosen:''}
 function reader(language){
@@ -37,12 +40,14 @@ const codexModel=()=>{const own=account.models||[];return own.includes('gpt-6-lu
 let listed=false
 function listModels(){
  listed=true
- models=[...(account.models||[]),...(claude.ready?CLAUDE:[]),...(window.sketchlingHost?.qwen===false?[]:[QWEN])]
+ models=[...(account.models||[]),...(claude.ready?CLAUDE:[]),...accounts.filter(a=>a.kind==='server').flatMap(ownModels),...(window.sketchlingHost?.qwen===false?[]:[QWEN])]
  // A snip uses the saved model immediately. Keep Claude selected if its sign-in lapses.
- if(!isClaude(model)&&!models.includes(model))model=codexModel()
+ // A model of one's own never turns into one of a company by itself.
+ if(isOwn(model)?!isThere(model):!isClaude(model)&&!models.includes(model))model=isOwn(model)?'':codexModel()
 }
 const checkClaude=()=>native('claudeStatus').then(status=>{claude=status;if(listed)listModels();menus()}).catch(()=>{})
 function useClaude(){
+ if(window.sketchlingHost)return signin.from('claude')
  if(!claude.ready)return profile()
  model=CLAUDE[0];remember();menus()
 }
@@ -66,8 +71,9 @@ function menus(){
  homeNote()
  $('question').dir=direction()
  $('question').placeholder=tr('اسأل إنكي…','اسأل إنكي…','Ask Inky…')
- $('account').textContent=account.signedIn?(account.email||'Me').slice(0,2).toUpperCase():claude.ready?'C':'…'
+ $('account').textContent=isOwn(model)?model.slice(0,2).toUpperCase():account.signedIn?(account.email||'Me').slice(0,2).toUpperCase():claude.ready?'C':'…'
  $('start').disabled=loading
+ signin.draw()
 }
 function homeNote(){
  if(loading||!$('connect'))return
@@ -75,7 +81,7 @@ function homeNote(){
   if(isClaude(model))$('connect').textContent=claudeUnavailable
   return
  }
- $('connect').textContent='Explain sends your document to '+(model===QWEN?'your Qwen 4 server':isClaude(model)?'Claude':'Codex')+(narrator===1&&reader(lang)?' and the narration to ElevenLabs':'')+(narrator===2&&reader(lang)?'. The voice is made, and lessons are saved, on this computer.':'. Lessons are saved on this computer.')
+ $('connect').textContent='Explain sends your document to '+(model===QWEN?'your Qwen 4 server':hostOf(model)||(isClaude(model)?'Claude':'Codex'))+(narrator===1&&reader(lang)?' and the narration to ElevenLabs':'')+(narrator===2&&reader(lang)?'. The voice is made, and lessons are saved, on this computer.':'. Lessons are saved on this computer.')
 }
 async function connect(login=false){
  loading=true;menus();$('connect').textContent=login?'Finish signing in through your browser…':'Checking your accounts…'
@@ -85,29 +91,33 @@ async function connect(login=false){
   $('connect').textContent='Connect ChatGPT or Claude to start.'
  }catch(e){account={};$('connect').textContent=err(e)}
  finally{listModels();loading=false;menus()}
- if(!ready()&&!isClaude(model))for(const [label,go] of [['Sign in with ChatGPT',()=>connect(true)],['Use Claude',useClaude]]){
+ if(!ready()&&!isClaude(model))for(const [label,go] of [['Sign in with ChatGPT',()=>window.sketchlingHost?signin.from('codex'):connect(true)],['Use Claude',useClaude]]){
   const b=document.createElement('button');b.textContent=label;b.onclick=go;$('connect').append(b)
  }
 }
 function profile(){
+ if(window.sketchlingHost)return signin.settings()
  panel('Your accounts','<strong>ChatGPT</strong><p>'+safe(account.signedIn?(account.email||'Connected')+' · '+account.plan:'Sign in with your ChatGPT account to use Codex.')+'</p><p class="sub">Sketchling uses the local Codex sign-in. Your document is sent to the teacher you pick. Your sources and lesson history are saved on this computer.</p><button class="primary" id="login">'+(account.signedIn?'Reconnect':'Sign in with ChatGPT')+'</button>')
  $('login').onclick=()=>{closePanel();connect(!account.signedIn)}
  $('panel').append(claudeSettings())
 }
 $('account').onclick=profile
-$('model').onclick=()=>models.length?popup('model','Available models',[...models.map(m=>m===QWEN?QWEN+' · English':m),...(claude.ready?[]:['Add Claude…'])],models.indexOf(model),i=>{if(!models[i])return profile();model=models[i];if(model===QWEN)toEnglish('Qwen 4');remember()}):profile()
+$('model').onclick=()=>models.length?popup('model','Available models',[...models.map(m=>m===QWEN?QWEN+' · English':m),...(window.sketchlingHost?['Add an account…']:claude.ready?[]:['Add Claude…'])],models.indexOf(model),i=>{if(!models[i])return profile();model=models[i];if(model===QWEN)toEnglish('Qwen 4');remember()}):profile()
 $('dialect').onclick=()=>popup('dialect','Language & dialect',languages.map(l=>l[0]),lang,i=>{
  const was=model
  if(!english(i)&&model===QWEN){if(!codexModel())return notice('Qwen 4 is English only for now. Pick a ChatGPT or Claude model to use '+languages[i][1]+'.',5200);model=codexModel()}
  lang=i;endCall();remember()
  if(was!==model)notice('Qwen 4 is English only for now, so the model is now '+model+'.',5200)
  else if(doc)notice('New answers will use '+languages[i][1]+'.')})
-$('narrator').onclick=()=>popup('narrator','Narration voice',['Codex voice','ElevenLabs · English',...cloned.voices.map(v=>v+' · cloned, on this computer · English'),...(eleven.ready?['ElevenLabs settings…']:[])],reader(lang)?narrator===1?1:2+cloned.voices.indexOf(cloned.chosen):0,i=>{
+$('narrator').onclick=()=>popup('narrator','Narration voice',['Codex voice','ElevenLabs · English',...cloned.voices.map(v=>v+(window.sketchlingHost?'':' · cloned')+', on this computer · English'),...(eleven.ready?['ElevenLabs settings…']:[])],reader(lang)?narrator===1?1:2+cloned.voices.indexOf(cloned.chosen):0,i=>{
  const voice=cloned.voices[i-2]
  if(i===1&&!eleven.ready||i>1&&!voice)return elevenPanel()
- narrator=Math.min(i,2);if(voice){cloned.chosen=voice;native('localWarm').catch(()=>{})}
- keepNarrator();if(i)toEnglish(voice||'ElevenLabs')
+ chooseNarrator(Math.min(i,2),voice)
 })
+function chooseNarrator(who,voice){
+ narrator=who;if(voice){cloned.chosen=voice;native('localWarm').catch(()=>{})}
+ keepNarrator();if(who)toEnglish(voice||'ElevenLabs')
+}
 $('depth').onclick=()=>popup('depth','Explanation depth',levels,depth,i=>{depth=i;remember();if(doc)notice('Depth changed for your next question.')})
 $('mode').onclick=()=>popup('mode','Teaching mode',['Board · live unified canvas','Chapters · multi-scene player'],teachingMode==='board'?0:1,i=>{
  teachingMode=i===0?'board':'chapters'
@@ -115,16 +125,21 @@ $('mode').onclick=()=>popup('mode','Teaching mode',['Board · live unified canva
  if(doc)notice('Next explanation will use '+(teachingMode==='board'?'Board':'Chapters')+' mode.')
 })
 function keepNarrator(){native('narrator',{value:narrator,voice:narrator===2?cloned.chosen:''}).catch(()=>{})}
+// Keeps the key only if it works, and plays the sentence it was tried with.
+async function saveEleven(key,voice){
+ const reply=await native('elevenSave',{key,voice,british:lang===3})
+ eleven=await native('elevenStatus');narrator=1;keepNarrator()
+ new Audio(URL.createObjectURL(audioBlob(reply.audio))).play().catch(()=>{})
+ toEnglish('ElevenLabs');menus()
+}
 function elevenPanel(){
  panel('ElevenLabs voice','<p>Paste an API key from elevenlabs.io. It is kept encrypted on this computer.</p><input class="field" id="elevenKey" type="password" autocomplete="off" spellcheck="false" aria-label="ElevenLabs API key" placeholder="'+(eleven.ready?'Key saved · paste a new one to replace it':'API key')+'"><input class="field" id="elevenVoice" type="text" autocomplete="off" spellcheck="false" aria-label="Voice ID" placeholder="Voice ID (optional)"><p class="sub">Sketchling sends the narration text to ElevenLabs and uses your credits, about 1,000 to 1,500 characters for a Quick lesson. Replays use the saved recording. Saving plays a short sample.</p><p class="warn" id="elevenError" hidden></p><button class="primary" id="elevenSave">Save and test</button>'+(eleven.ready?' <button id="elevenRemove">Remove key</button>':''))
  $('elevenVoice').value=eleven.voice;$('elevenKey').focus()
  $('elevenSave').onclick=async()=>{
   const button=$('elevenSave');button.disabled=true;button.textContent='Testing…';$('elevenError').hidden=true
   try{
-   const reply=await native('elevenSave',{key:$('elevenKey').value,voice:$('elevenVoice').value,british:lang===3})
-   eleven=await native('elevenStatus');narrator=1;keepNarrator()
-   new Audio(URL.createObjectURL(audioBlob(reply.audio))).play().catch(()=>{})
-   closePanel();notice('ElevenLabs is ready.');toEnglish('ElevenLabs');menus()
+   await saveEleven($('elevenKey').value,$('elevenVoice').value)
+   closePanel();notice('ElevenLabs is ready.')
   }catch(e){if(button.isConnected){button.disabled=false;button.textContent='Save and test';$('elevenError').textContent=err(e);$('elevenError').hidden=false}}
  }
  if($('elevenRemove'))$('elevenRemove').onclick=async()=>{await native('elevenRemove');eleven.ready=false;narrator=0;keepNarrator();closePanel();menus();notice('The ElevenLabs key was removed from this computer.')}
@@ -151,7 +166,7 @@ function errorPanel(message){
  $('back').onclick=closePanel
 }
 async function importFile(file){
- if(!file||loading)return
+ if(!file||loading||!signin.leave())return
  home();const job=++reading
  panel('Opening document','<div class="busy">'+art('listen')+safe(file.name)+'</div>')
  onPanelClose=()=>{reading++;native('stop',{job:'read'}).catch(()=>{})}
@@ -196,7 +211,7 @@ async function library(){
    row.innerHTML='<button class="line">'+ic('book')+'<span class="short" dir="auto">'+safe(item.name)+'</span><span class="flex"></span><small>'+new Date(item.date).toLocaleDateString()+'</small></button><button class="bare" aria-label="Delete lesson" title="Delete lesson">'+ic('close')+'</button>'
    row.firstChild.onclick=async()=>{try{
     const session=await native('load',{id:item.id})
-    endCall();closePanel();doc=session;lang=doc.lang;
+    endCall();closePanel();signin.close();doc=session;lang=doc.lang;
     if(doc.turns[0]?.exampleId)exampleDocs.set(doc.turns[0].exampleId,doc)
     depth=doc.depth;if(models.includes(doc.model)||isClaude(doc.model))model=doc.model
     if(model===QWEN&&!english(lang))model=codexModel()
@@ -576,6 +591,7 @@ window.nativeEvent=e=>{
  if(e.sketch){receiveSketch(e);return}
  if(loading)return
  if(e.command==='library')library()
+ else if(!signin.leave())return
  else if(e.command==='open'){home();$('choose').click()}
  else if(e.command==='new')home()
 }
@@ -584,16 +600,26 @@ $('veil').addEventListener('pointerdown',e=>{if(e.target===$('veil')&&$('cancel'
 // The language, model and depth stay as they were last chosen.
 function remember(){native('settings',{lang,model,depth}).catch(()=>{})}
 const claudeKnown=checkClaude()
+const people=window.sketchlingHost?native('accounts').then(list=>{accounts=list}).catch(()=>{}):null
 const settings=native('settings').then(async saved=>{
+ await people
  if(languages[saved.lang])lang=saved.lang
+ else if(window.sketchlingHost?.start)lang=systemLanguage()
  if(levels[saved.depth])depth=saved.depth
  if(saved.model&&!model&&(saved.model!==QWEN||english(lang)))model=saved.model
  menus()
  // Nobody else has to wait until Claude Code has answered.
  if(isClaude(model))await claudeKnown
 }).catch(()=>{})
+// Somebody new starts in the language of their computer, or in English.
+function systemLanguage(){
+ const wanted=navigator.language.toLowerCase(),find=match=>languages.findIndex(l=>match(l[2].toLowerCase())),at=[find(l=>l===wanted),find(l=>l.split('-')[0]===wanted.split('-')[0])].find(i=>i>=0)
+ return at??2
+}
 menus();prepare()
-if(folded)foldUp();else connect()
+if(folded)foldUp();else if(window.sketchlingHost?.start)signin.open();else connect()
+// A model server can have other models today.
+if(window.sketchlingHost)people.then(()=>{if(accounts.some(a=>a.kind==='server'))return native('accounts',{fresh:true}).then(list=>{accounts=list;if(listed)listModels();menus()})}).catch(()=>{})
 native('mode').then(m=>{if(m==='board'||m==='chapters'){teachingMode=m;menus()}}).catch(()=>{})
 native('elevenStatus').then(s=>{eleven=s;if(s.ready&&s.chosen)narrator=1;menus()}).catch(()=>{})
 pictureStatus()

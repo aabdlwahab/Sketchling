@@ -24,6 +24,7 @@ for(const before of ['','gpt-6-luna']){model=before;await connect();check(model=
 model=QWEN;$('dialect').click();[...$('menu').querySelectorAll('button')][0].click()
 check(model===QWEN&&$('toast').textContent.includes('Pick a ChatGPT or Claude model'),'Language: '+model+$('toast').textContent)
 model='';await connect();[...$('connect').querySelectorAll('button')].find(b=>b.textContent==='Use Claude').click()
+await until(()=>ready()&&(!window.sketchlingHost||!signin.shown()))
 check(model===OPUS&&ready()&&$('connect').textContent.startsWith('Explain sends your document to Claude.'),'Start page: '+$('connect').textContent)
 await connect();check(model===OPUS,'Forgot the choice')
 
@@ -70,6 +71,6 @@ for(const [teacher,language] of [[HAIKU,0],[SONNET,2]]){
 }
 
 $('model').click();check($('menu').textContent.includes('Claude Sonnet 5.6')&&!$('menu').textContent.includes('Add Claude'),'Menu: '+$('menu').textContent);hideMenu()
-profile();check($('panel').textContent.includes('reader@example.org · Pro plan'),'Settings: '+$('panel').textContent)
+profile();await until(()=>$('panel').textContent.includes('reader@'));check($('panel').textContent.includes('reader@example.org · Pro plan'),'Settings: '+$('panel').textContent)
 await new Promise(r=>setTimeout(r,300))
 return 'claude ok: board, chapters, snip, outline, limit, cancel'

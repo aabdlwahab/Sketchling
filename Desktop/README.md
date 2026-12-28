@@ -2,6 +2,16 @@
 
 An Electron app around the pages in [UI](../UI) and the lesson engine in [Engine](../Engine). The engine is compiled to WebAssembly once and runs the same way on every system. Electron brings the same browser everywhere, which matters for Codex narration and voice calls: they use WebRTC, and the web view that Linux itself offers does not have it.
 
+## The start page
+
+Until somebody teaches, the app opens with a sign-in. [start.js](../UI/start.js) is the page and the settings, [chase.js](../UI/chase.js) is what Inky does behind it, and [accounts.js](host/accounts.js) keeps the list.
+
+- **Claude** opens Claude Code in a terminal, where you sign in to it. **Codex** opens your browser. Sketchling only asks these programs who is signed in, and never sees the sign-in.
+- The first account of each is the one the program already uses. Every further one has a folder of its own under `Accounts`, next to the lessons. Removing it signs it out and deletes that folder. Removing the first one leaves the program signed in.
+- **Your own model** needs the address of Ollama, LM Studio or a server that speaks like OpenAI's chat completions.
+
+Tilly, the voice, comes with the app. [Voice](../Voice) is her program, in WebAssembly, and [voice.json](voice.json) lists the models it reads. The build fetches these 85 MB once, checks them and keeps them in `~/.cache/sketchling-voice-files`. [NOTICE.txt](../Voice/NOTICE.txt) says whose work they are.
+
 ## Run and package
 
 ```sh
@@ -49,4 +59,4 @@ SKETCHLING_APP=/usr/bin/sketchling bash ../Tests/desktop.sh   # in an installed 
 
 On every push, [GitHub](../.github/workflows/windows.yml) builds the Windows package, installs it on a real Windows computer and runs the window tests there. Then [windows.py](../Tests/windows.py) highlights and snips in Notepad with real keys and a real mouse. The teachers are stand-ins, so it needs no account and no key. The pictures it takes are kept with each run for two weeks. On your own Windows computer, `python Tests/windows.py <Sketchling.exe> <folder>` does the same and takes over the screen for about a minute.
 
-`board-window` calls the real Qwen 4 and needs its address. The other tests need no teacher, no network and no permission. `SKETCHLING_APP=$PWD/run.sh bash ../Tests/panel.sh` and `snip-drag.sh` use a real highlight and a real snip on a Mac, with an unlocked screen.
+`board-window` calls the real Qwen 4 and needs its address. `start` signs in to stand-ins and lets the real Tilly speak. It does not run on Windows. The other tests need no teacher, no network and no permission. `SKETCHLING_APP=$PWD/run.sh bash ../Tests/panel.sh` and `snip-drag.sh` use a real highlight and a real snip on a Mac, with an unlocked screen.
