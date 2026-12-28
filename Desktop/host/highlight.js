@@ -11,9 +11,9 @@ const instructions=input=>isSnip(input)?snipped:highlighted
 // picture is. `unsure` when it is a thing of which the name would help, or
 // when the reader's own question about it stayed open.
 function reply(text){
-  const line=/\[\s*kind:[^\]]*\]?\s*$/i.exec(text)
+  const line=/[*`]*\[\s*kind:[^\]]*\]?[\s.*`]*$/i.exec(text)
   if(!line)return {answer:text}
-  const note=line[0].toLowerCase(),named=!/name:\s*["']?(unknown|none|n\/a|)["']?\s*\]?\s*$/.test(note)
+  const note=line[0].toLowerCase(),named=!/name:\s*["']?(unknown|none|n\/a|)["']?\s*\]?[\s.*`]*$/.test(note)
   const thing=/kind:\s*(artwork|photo|object|place|person|logo)/.test(note)
   const open=note.includes('answered:')?/answered:\s*["']?no\b/.test(note):!named
   return {answer:text.slice(0,line.index).trim(),unsure:thing&&open}

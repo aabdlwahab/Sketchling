@@ -33,7 +33,7 @@ check(place?.page==211&&words(long,place)==ask,"300 pages in \(Int(Date().timeIn
 
 // What the teacher says the picture is.
 func note(_ line:String) -> (String,Bool?) {let r=Highlight.reply("It is old.\n\n"+line);return (r["answer"] as! String,r["unsure"] as? Bool)}
-for (line,unsure) in [("[kind: object; name: unknown]",true),("[kind: Photo; name: Unknown]",true),("[kind: object; name: Antikythera mechanism]",false),("[kind: chart; name: unknown]",false),("[kind: artwork; name: ]",true),("[kind: place; name: \"unknown\"",true),("[kind: photo; name: Unknown Pleasures]",false),("[kind: photo; answered: no]",true),("[kind: Photo; answered: Yes]",false),("[kind: chart; answered: no]",false),("[kind: place; name: unknown; answered: yes]",false)] {
+for (line,unsure) in [("[kind: object; name: unknown]",true),("[kind: photo; name: unknown].",true),("**[kind: diagram; answered: A].**",false),("[kind: Photo; name: Unknown]",true),("[kind: object; name: Antikythera mechanism]",false),("[kind: chart; name: unknown]",false),("[kind: artwork; name: ]",true),("[kind: place; name: \"unknown\"",true),("[kind: photo; name: Unknown Pleasures]",false),("[kind: photo; answered: no]",true),("[kind: Photo; answered: Yes]",false),("[kind: chart; answered: no]",false),("[kind: place; name: unknown; answered: yes]",false)] {
     check(note(line)==("It is old.",unsure),line)
 }
 check(Highlight.reply("Plain words [see page 3].")["answer"] as? String=="Plain words [see page 3].","other brackets stay")

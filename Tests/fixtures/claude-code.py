@@ -84,4 +84,4 @@ for turn, line in enumerate(sys.stdin):
         if 'TRY facts' in first: board['steps'][2]['say'] = 'Signing out deleted the cookie, so nothing opens.'
         if 'TRY fix' in first and turn == 0: board['source']['quote'] = 'Words that are nowhere in the document.'
         filled(board)
-    else: result('Signing out deletes the record, so the cookie opens nothing.\n[kind: photo; name: unknown]')
+    else: result('Signing out deletes the record, so the cookie opens nothing.\n[kind: photo; name: unknown].')

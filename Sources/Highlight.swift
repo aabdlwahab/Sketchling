@@ -17,8 +17,8 @@ enum Highlight {
     /// picture is. `unsure` when it is a thing of which the name would help, or
     /// when the reader's own question about it stayed open.
     static func reply(_ text:String) -> Object {
-        guard let line=text.range(of:"\\[\\s*kind:[^\\]]*\\]?\\s*$",options:[.regularExpression,.caseInsensitive]) else {return ["answer":text]}
-        let note=text[line].lowercased(),named=note.range(of:"name:\\s*[\"']?(unknown|none|n/a|)[\"']?\\s*\\]?\\s*$",options:.regularExpression)==nil
+        guard let line=text.range(of:"[*`]*\\[\\s*kind:[^\\]]*\\]?[\\s.*`]*$",options:[.regularExpression,.caseInsensitive]) else {return ["answer":text]}
+        let note=text[line].lowercased(),named=note.range(of:"name:\\s*[\"']?(unknown|none|n/a|)[\"']?\\s*\\]?[\\s.*`]*$",options:.regularExpression)==nil
         let thing=note.range(of:"kind:\\s*(artwork|photo|object|place|person|logo)",options:.regularExpression) != nil
         let open=note.contains("answered:") ? note.range(of:"answered:\\s*[\"']?no\\b",options:.regularExpression) != nil:!named
         return ["answer":text[..<line.lowerBound].trimmingCharacters(in:.whitespacesAndNewlines),"unsure":thing && open]
