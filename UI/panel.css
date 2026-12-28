@@ -15,14 +15,16 @@ html:has(.folded),body:has(.folded),main:has(.folded){height:auto;background:#ff
 #tabSnip{display:block;flex:none;max-width:calc(100% - 32px);max-height:96px;margin:2px auto 8px 16px;border:1px solid #d3d6e6;border-radius:8px;background:white}
 .bubble .snip{display:block;max-width:100%;max-height:150px;margin:0 0 7px;border-radius:7px;background:white}
 .folded .work{display:flex;flex-direction:column;height:auto;min-height:0}
-.folded .paper{background:none;flex:none;height:auto;overflow:visible}
+/* The words give way to the drawing first. Only then does what is left scroll,
+   so the buttons under it always keep their place. */
+.folded .paper{background:none;flex:0 1 auto;min-height:0;height:auto;overflow:hidden auto}
 .folded #viewport,.folded #drawing{position:static;display:block;padding:0;overflow:visible}
 .folded #drawing:has(.library-player){padding:0 10px}
 .folded .library-player{border:0;padding:0;background:none;border-radius:0;--drawing-height:330px}
 /* The words are there first, so the drawing comes in under them. */
 .folded .chat{display:contents}
 .folded .paper{order:2}.folded .respond{order:3;flex:none}
-.folded #history{order:1;flex:0 1 auto;min-height:74px;max-height:252px;padding:2px 16px 8px;cursor:auto;user-select:text;-webkit-user-select:text}
+.folded #history{order:1;flex:0 1000000 auto;min-height:74px;max-height:252px;padding:2px 16px 8px;cursor:auto;user-select:text;-webkit-user-select:text}
 .folded #history .bubble:first-child:not(.asked){display:none}
 .folded .bubble.asked .snip{display:none}
 .folded #history .bubble{margin:12px 0 10px auto;font-size:13.5px;padding:8px 12px}
