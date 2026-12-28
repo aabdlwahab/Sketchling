@@ -63,7 +63,7 @@ It works on the part you'd rather skip, too. This is a loss from a real paper. O
 
 <img src="docs/readme/snip-paper.webp" alt="A box is drawn around a formula in a PDF, and the question is what this loss does, in plain words. Inky explains it with a drawing. Asked for the exit chances in four steps, it shows bars: most of it on the last step with a small β, the same for every step with a big β." width="100%">
 
-<sub>Real answers from Qwen 4, picked from several tries and played faster than they came. The first paper is made up. The second is [Scaling Latent Reasoning via Looped Language Models](https://arxiv.org/abs/2510.25741) by Rui-Jie Zhu et al., shown under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so is this clip of it.</sub>
+<sub>Real answers from Qwen 4, played faster than they came. The first paper is made up. The second is [Scaling Latent Reasoning via Looped Language Models](https://arxiv.org/abs/2510.25741) by Rui-Jie Zhu et al., shown under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so is this clip of it.</sub>
 
 ## The drawings are worked out, not guessed
 
