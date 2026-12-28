@@ -78,5 +78,9 @@ check(activeDrawing.state().values.A===36&&activeDrawing.snapshot().includes('ft
 choose('area')
 activeDrawing.seek(8000)
 await new Promise(r=>setTimeout(r,200))
+// A voice that breaks off halfway must not be kept as the recording of the lesson.
+const spoken=[{say:'one two three four five'},{say:'six seven eight nine ten'}],heard=n=>[...Array(n)].map((_,i)=>[i*200,Math.floor(i/5),i%5])
+check(boardTrackFromEvents(spoken,heard(10))?.words.length===10&&boardTrackFromEvents(spoken,heard(9)),'A whole narration was not kept')
+check(!boardTrackFromEvents(spoken,heard(5)),'Half a narration was kept')
 return {passed:true,saved:(await native('list')).length,stageHeight:item('stage').clientHeight,
         overflow:chart.scrollHeight-chart.clientHeight,controlsVisible:item('play').getBoundingClientRect().bottom<innerHeight}

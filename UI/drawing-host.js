@@ -80,6 +80,9 @@ function boardTrackFromEvents(script,events){
  const flat=[]
  ;(script||[]).forEach((s,si)=>String(s?.say||'').trim().split(/\s+/).filter(Boolean).forEach((w,wi)=>flat.push([si,wi,w])))
  if(!flat.length||!events?.length)return null
+ // A voice that broke off is not a recording of the lesson.
+ const [,step,word]=events.at(-1)
+ if(flat.findIndex(([si,wi])=>si===step&&wi===word)<flat.length*.9-1)return null
  const map=new Map()
  for(const [ms,si,wi] of events)map.set(si+':'+wi,ms)
  let last=-1
