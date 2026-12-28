@@ -2341,7 +2341,7 @@ const SketchlingMap=(()=>{
       [0,30,60,90].map(d=>{const t=(a+d)*Math.PI/180;return spot(cx+r*Math.cos(t),cy+r*Math.sin(t),z)}));
     const poly=(points,fill,stroke='none',sw=1,more='')=>`<path d="M${points.map(p=>p.map(round).join(' ')).join('L')}Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" ${more}/>`;
     const text2=(list,[x,y],size,gap,color,weight)=>list.map((s,i)=>label(round(x),round(y+i*gap),s,round(size*10)/10,color,weight)).join('');
-    let floor='',wires='',cards='',over='',pencil='';
+    let floor='',wires='',cards='',over='',moving='',pencil='';
     const sketch=(id,markup)=>{
       const p=b.draw[id];
       if(p===undefined||p>=1)return markup;
@@ -2364,7 +2364,7 @@ const SketchlingMap=(()=>{
       const inner=sketch(id,`<path d="M${line.map(p=>p.map(round).join(' ')).join('L')}" ${stroke}${gone?' stroke-dasharray="5 5"':''}/><path d="M${head[0]}L${end.map(round).join(' ')}L${head[1]}" ${stroke}/>`);
       const title=(link.label?link.label+' · ':'')+plan.nodes[link.from].label+' → '+plan.nodes[link.to].label;
       wires+=`<g opacity="${gone?.45:1}">${part(view,id,'link',title,inner,link.label||id)}</g>`;
-      let top='';
+      let top='',sent='';
       if(r.name&&!(b.draw[id]<1)){
         const [cx,cy]=spot(r.name.cx,r.name.cy),w=r.name.w*words,h=r.name.h*words,size=r.name.size*words;
         top+=rect(round(cx-w/2),round(cy-h/2),round(w),round(h),8,'#fffef6')+
@@ -2372,16 +2372,18 @@ const SketchlingMap=(()=>{
       }
       for(const s of sends){
         const at=along(r.line,s.back?1-s.progress:s.progress),[x,y]=spot(...at),up=Math.max(15,spot(...at,13)[1]),tone=s.back?'coral':'blue';
-        top+=`<ellipse cx="${round(x)}" cy="${round(y)}" rx="9" ry="5" fill="#191b40" opacity=".16"/>`+
+        sent+=`<ellipse cx="${round(x)}" cy="${round(y)}" rx="9" ry="5" fill="#191b40" opacity=".16"/>`+
           solid.draw([{k:'box',p:[0,0,0],s:[14,14,14],c:tone}],solid.lens(cam.yaw+TURN,cam.pitch,words,x,up));
         if(s.text){
           // Beside the packet on a way down, where above it would cover a name.
           const w=text.width(s.text,11.5*words)+16,down=Math.abs(line.at(-1)[1]-line[0][1])>Math.abs(line.at(-1)[0]-line[0][0]);
           const cx=Math.max(w/2+3,Math.min(W-w/2-3,down?x-w/2-15:x)),cy=down?up-4:up>50?up-28:y+20;
-          top+=rect(round(cx-w/2),round(cy-10*words),round(w),round(20*words),10,s.back?coral:blue)+label(round(cx),round(cy+4*words),s.text,round(11.5*words),'#fff',720);
+          sent+=rect(round(cx-w/2),round(cy-10*words),round(w),round(20*words),10,s.back?coral:blue)+label(round(cx),round(cy+4*words),s.text,round(11.5*words),'#fff',720);
         }
       }
-      if(top)over+=`<g opacity="${gone?.45:1}" pointer-events="none">${top}</g>`;
+      // What is on its way passes over every name, also those of later links.
+      const above=markup=>markup&&`<g opacity="${gone?.45:1}" pointer-events="none">${markup}</g>`;
+      over+=above(top);moving+=above(sent);
     }
     const near=id=>eye.depth(ground([g.at[id].cx,g.at[id].cy]));
     for(const id of view.things.filter(id=>!b.hidden[id]).sort((p,q)=>near(p)-near(q))){
@@ -2407,12 +2409,12 @@ const SketchlingMap=(()=>{
       const title=t.label+(note?' · '+note:'')+(gone?' (removed)':'');
       cards+=`<g opacity="${gone?.62:1}">${part(view,id,'thing',title,sketch(id,inner),note||t.label)}</g>`;
     }
-    const body=`<defs><clipPath id="floor-${view.id}"><rect width="${W}" height="${round(H)}"/></clipPath></defs><g data-spatial="${view.id}" clip-path="url(#floor-${view.id})"><rect width="${W}" height="${round(H)}" fill="#fffef6"/>${floor}${wires}${cards}${over}${pencil}</g>`;
+    const body=`<defs><clipPath id="floor-${view.id}"><rect width="${W}" height="${round(H)}"/></clipPath></defs><g data-spatial="${view.id}" clip-path="url(#floor-${view.id})"><rect width="${W}" height="${round(H)}" fill="#fffef6"/>${floor}${wires}${cards}${over}${moving}${pencil}</g>`;
     return {h:H*wide,body:wide===1?body:`<g transform="scale(${wide})">${body}</g>`,issues:g.issues,space:{id:view.id,model:'map',...cam}};
   }
   function paintFlat(view,{plan,state,part,label,rect,compact}){
     const g=layout(view,plan,compact),W=g.W,b=state.board,zoom=640/W;
-    let back='',wires='',cards='',over='',pencil='';
+    let back='',wires='',cards='',over='',moving='',pencil='';
     // A drawing cue is traced on the finished markup of a card or an arrow.
     const sketch=(id,markup)=>{
       const p=b.draw[id];
@@ -2432,7 +2434,7 @@ const SketchlingMap=(()=>{
       const inner=sketch(id,`<path d="${r.d}" ${stroke}${gone?' stroke-dasharray="5 5"':''}/><path d="${r.head}" ${stroke}/>`);
       const title=(link.label?link.label+' · ':'')+plan.nodes[link.from].label+' → '+plan.nodes[link.to].label;
       wires+=`<g opacity="${gone?.45:1}">${part(view,id,'link',title,inner,link.label||id)}</g>`;
-      let top='';
+      let top='',sent='';
       if(r.name&&!(b.draw[id]<1)){
         const {cx,cy,w,h,size,lines:words}=r.name;
         top+=rect(round(cx-w/2),round(cy-h/2),round(w),round(h),8,'#fffef6')+
@@ -2440,13 +2442,15 @@ const SketchlingMap=(()=>{
       }
       for(const s of sends){
         const [x,y]=along(r.line,s.back?1-s.progress:s.progress).map(round),c=s.back?coral:blue;
-        top+=`<circle cx="${x}" cy="${y}" r="10" fill="${c}28"/><circle cx="${x}" cy="${y}" r="5.5" fill="${c}" stroke="#fff" stroke-width="2"/>`;
+        sent+=`<circle cx="${x}" cy="${y}" r="10" fill="${c}28"/><circle cx="${x}" cy="${y}" r="5.5" fill="${c}" stroke="#fff" stroke-width="2"/>`;
         if(s.text){
           const w=text.width(s.text,11.5)+16,cx=Math.max(w/2+3,Math.min(W-w/2-3,x)),cy=y>34?y-19:y+19;
-          top+=rect(round(cx-w/2),round(cy-10),round(w),20,10,c)+label(round(cx),round(cy+4),s.text,11.5,'#fff',720);
+          sent+=rect(round(cx-w/2),round(cy-10),round(w),20,10,c)+label(round(cx),round(cy+4),s.text,11.5,'#fff',720);
         }
       }
-      if(top)over+=`<g opacity="${gone?.45:1}" pointer-events="none">${top}</g>`;
+      // What is on its way passes over every name, also those of later links.
+      const above=markup=>markup&&`<g opacity="${gone?.45:1}" pointer-events="none">${markup}</g>`;
+      over+=above(top);moving+=above(sent);
     }
     for(const id of view.things){
       if(b.hidden[id])continue;
@@ -2472,7 +2476,7 @@ const SketchlingMap=(()=>{
       const title=t.label+(note?' · '+note:'')+(gone?' (removed)':'');
       cards+=`<g opacity="${gone?.62:1}">${part(view,id,'thing',title,sketch(id,inner),note||t.label)}</g>`;
     }
-    const body=back+wires+cards+over+pencil;
+    const body=back+wires+cards+over+moving+pencil;
     return {h:g.h*zoom,body:zoom===1?body:`<g transform="scale(${zoom})">${body}</g>`,issues:g.issues};
   }
   return {layout,paint,icons:[...new Set([...Object.keys(ICON_PATHS),...objects.names])]};

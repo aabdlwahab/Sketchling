@@ -259,6 +259,11 @@ test('board@1 process lesson renders map, traveling packet, remove, table, and s
   assert.ok(midState.board.sends[0].progress>0&&midState.board.sends[0].progress<1);
   const midFrame=views.render(plan,midState);
   assert.match(views.snapshot(midFrame),/cookie/);
+  // The message is above the names of all links, also of those drawn later.
+  for(const camera of [undefined,{id:'map',flat:true}]){
+    const drawn=views.snapshot(views.render(plan,midState,{camera}));
+    assert.ok(drawn.includes('>lookup<')&&drawn.lastIndexOf('>cookie<')>drawn.lastIndexOf('>lookup<'));
+  }
   const endState=drawing.stateAt(plan,plan.ms);
   assert.equal(endState.board.removed.store,true);
   assert.equal(endState.board.marks['tbl.2'],'bad');
