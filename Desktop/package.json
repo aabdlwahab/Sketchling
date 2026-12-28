@@ -1,0 +1,133 @@
+{
+  "name": "sketchling",
+  "productName": "Sketchling",
+  "version": "0.2.0",
+  "description": "Inky draws out and explains your documents.",
+  "author": "Sketchling",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "app": "node build.mjs",
+    "start": "node build.mjs && electron .",
+    "pack": "node build.mjs && electron-builder --dir",
+    "dist": "node build.mjs --public && electron-builder --mac --win --linux"
+  },
+  "devDependencies": {
+    "@tesseract.js-data/ara": "^1.0.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "pdfjs-dist": "^6.5.438",
+    "tesseract.js": "^7.0.0"
+  },
+  "dependencies": {
+    "word-extractor": "^1.0.4"
+  },
+  "homepage": "https://github.com/aabdlwahab/Sketchling",
+  "license": "UNLICENSED",
+  "build": {
+    "appId": "app.sketchling",
+    "productName": "Sketchling",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "bridge.js",
+      "host/**",
+      "reader/preload.js",
+      "snip/preload.js",
+      "mac/*.png",
+      "app/**",
+      "!app/sketchling-mac",
+      "!node_modules/**/{test,tests,__tests__,__data__,examples,docs}/**",
+      "!app/*.exe"
+    ],
+    "npmRebuild": false,
+    "toolsets": {
+      "appimage": "1.0.3"
+    },
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "electronLanguages": [
+      "en",
+      "en-US",
+      "ar"
+    ],
+    "mac": {
+      "appId": "app.sketchling.mac",
+      "category": "public.app-category.education",
+      "icon": "../Identity/Inky/Sketchling.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "minimumSystemVersion": "14.0",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Speak with Inky through Codex. Audio is sent only during a voice call.",
+        "NSLocalNetworkUsageDescription": "Sketchling connects to your Qwen 4 server when you choose that model."
+      },
+      "extraResources": [
+        {
+          "from": "app/sketchling-mac",
+          "to": "sketchling-mac"
+        }
+      ]
+    },
+    "win": {
+      "icon": "../Identity/Inky/icon-1024.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "extraResources": [
+        {
+          "from": "app/sketchling-windows.exe",
+          "to": "sketchling-windows.exe"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "syncDesktopName": true,
+      "icon": "../Identity/Inky/icon-1024.png",
+      "category": "Education",
+      "synopsis": "Inky draws out and explains your documents",
+      "maintainer": "Sketchling",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "executableName": "sketchling"
+    },
+    "publish": null
+  },
+  "desktopName": "sketchling.desktop"
+}
