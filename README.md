@@ -20,16 +20,16 @@ You don't have to open Sketchling first. Highlight a sentence in any app and pre
 | | Mac | Windows | Linux |
 | --- | --- | --- | --- |
 | Explain the highlight | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>E</kbd> | <kbd>Win</kbd> <kbd>Alt</kbd> <kbd>E</kbd> | <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>E</kbd> |
-| Snip a chart or a picture | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>S</kbd> | <kbd>Win</kbd> <kbd>Alt</kbd> <kbd>S</kbd> | <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>S</kbd> |
+| Snip a part of the screen | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>S</kbd> | <kbd>Win</kbd> <kbd>Alt</kbd> <kbd>S</kbd> | <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>S</kbd> |
 
 <details>
 <summary>More about snips, permissions and what is sent</summary>
 
 <br>
 
-For a chart, a picture or a piece of an app, draw a box around it, or click a window to take all of it. Then press Enter for an explanation, or write a question first. On a Mac, Inky also reads the page or file that the highlight or snip is part of. On Windows and Linux it gets only the highlighted words or the picture.
+To snip a whole window, click it instead of drawing a box. On a Mac, Inky also reads the page or file that the highlight or snip is part of. On Windows and Linux it gets only the highlighted words or the picture.
 
-Ask more in the panel, or click it to open the full lesson. Closing the window leaves Inky in the menu bar or the tray.
+Click the panel to open the full lesson. Closing the window leaves Inky in the menu bar or the tray.
 
 - On a Mac, macOS asks you the first time to allow Sketchling under Accessibility, and for snips under Screen & System Audio Recording. Inky reads and looks only when you press a shortcut, and never records sound. While you write a question about a snip, Inky already reads on this computer, but sends nothing before you press Enter. macOS asks again now and then whether snips are still allowed.
 - The page, and the picture you snipped, go to the teacher you picked, and the panel says which. Nothing is saved until you open it in the app.
@@ -52,6 +52,18 @@ Inky then asks whether to look for it on the web. You can also ask for a search 
 - Draw the box right along the picture's edges. A box that cuts into a lesser known picture often finds nothing.
 
 </details>
+
+## Snip it, and ask
+
+You can't highlight a diagram or a formula. Draw a box around it and type your question, or just press Enter. When the answer raises the next question, ask that in the panel.
+
+<img src="docs/readme/snip-attention.webp" alt="A box is drawn around an attention diagram in a paper, and the question is what happens there to the words 'the cat sat'. Inky answers and draws the steps. Asked how much each word looks at the others, it builds the weights up as blocks." width="100%">
+
+It works on the part you'd rather skip, too. This is a loss from a real paper. On a Mac, Inky reads all 54 pages of the file. It says what the loss is for, and then draws what a small and a big β do to it.
+
+<img src="docs/readme/snip-paper.webp" alt="A box is drawn around a formula in a PDF, and the question is what this loss does, in plain words. Inky explains it with a drawing. Asked for the exit chances in four steps, it shows bars: most of it on the last step with a small β, the same for every step with a big β." width="100%">
+
+<sub>Real answers from Qwen 4, picked from several tries and played faster than they came. The first paper is made up. The second is [Scaling Latent Reasoning via Looped Language Models](https://arxiv.org/abs/2510.25741) by Rui-Jie Zhu et al., shown under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and so is this clip of it.</sub>
 
 ## The drawings are worked out, not guessed
 
