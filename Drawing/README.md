@@ -127,7 +127,7 @@ Use `{"op":"draw","what":"server","on":"server"}` to have Inky sketch one card, 
 
 `check.js` plays a compiled lesson with the shipped renderer and returns sentences that a teacher can act on, such as an object that is pointed at before it appears, a change that moves nothing, a gap, an overlap or cut text. An empty list means the lesson is clear.
 
-- The Mac app runs it before showing a Board lesson. Codex or Qwen gets one round to fix what it lists. A lesson with correct facts is never lost to this step.
+- The app runs it before showing a Board lesson. The teacher gets one round to fix what it lists. A lesson with correct facts is never lost to this step.
 - **Edit request** shows the first problem as a notice.
 - From a terminal: `Sketchling.app/Contents/MacOS/Sketchling --check-drawing < unit.json`.
 
@@ -145,7 +145,7 @@ The check finds geometry, timing and number problems. It cannot tell whether a d
 
 ### Check it against the document
 
-Before a Board lesson is shown, the teacher reads each claim again next to the original document. This covers topics, short lessons and follow-ups, with Codex and Qwen. Chapters are not covered.
+Before a Board lesson is shown, the teacher reads each claim again next to the original document. This covers topics, short lessons, highlights and follow-ups, with every teacher and in both apps. Chapters are not covered.
 
 1. `Engine/src/board/facts.rs` splits the compiled board into claims: every spoken sentence, every sentence of the answer, table rows, labels and calculated numbers. It finds passages of the whole document for them, not only the part the teacher was given.
 2. The teacher judges the claims with `UI/fact-check.md`. A verdict needs a quote, and the engine looks the quote up in the document. A doubted claim gets a closer look, part by part. So does a claim that passed while the teacher noted an objection to it. Before a part counts as wrong, one more question asks whether the quote really rules it out.
@@ -156,6 +156,9 @@ Before a Board lesson is shown, the teacher reads each claim again next to the o
 - Table rows, labels and numbers are only reported when the document contradicts them.
 - The result is saved in `unit.facts`. The app shows unconfirmed parts under the answer. Lessons without it open as before.
 - If the teacher does not answer, or after 90 seconds, the lesson plays as it is and the app says that it was not checked.
+- A teacher that saw a picture or was given only the highlighted words knows more than there is to read. Then only a contradiction counts, and the words the computer read in a snipped picture count for nothing. A snip without a document around it is not checked.
+- The small numbers of a simulation are an example that the app works out itself. The teacher is told so and does not look for them in the document.
+- The check stops after 90 seconds, or 30 for the small panel. What is left then counts as not checked.
 - `SKETCHLING_FACTS=off` turns the check off, to compare.
 
 It is the same teacher reading more carefully, so it can still miss a mistake. `source local.env; node Tests/evaluate-facts.cjs --live 3` counts what it catches and what it flags by mistake in three invented documents. Run it after changing the instructions.

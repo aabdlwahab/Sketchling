@@ -41,6 +41,8 @@ check((await ask('Draw it',{model:HAIKU,small:true,told:said.answer,...snip})).u
 
 // Trouble on the way.
 const fixed=await ask('TRY fix');check(fixed.unit&&fixed.sentBack.length===1,'Not corrected: '+JSON.stringify(fixed.sentBack))
+const facts=await ask('TRY facts')
+check(facts.unit.script[2].say==='Signing out deleted the record, and the cookie stayed.'&&!facts.unit.facts.missed&&!facts.unit.facts.wrong.length&&facts.unit.facts.claims>3,'Fact check: '+JSON.stringify([facts.unit.facts,facts.sentBack,facts.unit.script]))
 check((await ask('TRY again')).unit,'A form that was not filled in')
 const limit=await fails(ask('TRY limit'));check(/limit is used up until .*\d/.test(limit),'Limit: '+limit)
 check((await fails(ask('TRY error')))==='Claude: API Error: something broke','Error')

@@ -28,6 +28,8 @@ class Engine{
   check(board,lenient=false){return this.submit({board,lenient})}
   static lesson(level){return new Engine(['session',level])}
   static board(context){const engine=new Engine(['board']);engine.submit(context);return engine}
+  // Compares boards with the original document, see Engine/src/board/facts.rs.
+  static facts(source){const engine=new Engine(['facts']);engine.submit(source);return engine}
   static drawing(request){
     const reply=new Engine(['drawing']).submit(request)
     if(!reply.ok)throw new Problem(reply.error||'The drawing could not be compiled.')

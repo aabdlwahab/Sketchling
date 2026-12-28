@@ -14,6 +14,17 @@ def chapter(number):
     whole = {'chapter': number, 'summary': f'Question {number}', 'scenes': [flow, picture, compare]}
     return whole | ({'outline': ['The cookie', 'Signing out']} if number == 1 else {})
 
+def checked(form, words):
+    """Answers the fact check. Only one sentence of the lesson is wrong."""
+    if 'clash' in form: return {'why': 'The record is deleted, not the cookie.', 'clash': 'yes'}
+    def one(name, kind):
+        if kind == 'string': return 'Signing out deleted the record, and the cookie stayed.'
+        wrong = 'deleted the cookie' in words.split(f'[{name}] ')[1].split('\n')[0]
+        found = {'part': 'Signing out deletes the cookie.', 'shows': 'It deletes the record.', 'verdict': 'contradicted' if wrong else 'supported',
+                 'quote': 'Signing out deletes the record on the server.' if wrong else 'The server keeps a session record.'}
+        return [found] if kind == 'array' else found
+    return {name: one(name, field['type']) for name, field in form.items()}
+
 def note(problem):
     with open(os.path.join(WORK, 'problems'), 'a') as log: log.write(problem + '\n')
 def send(message): print(json.dumps(message), flush=True)
@@ -67,8 +78,10 @@ for turn, line in enumerate(sys.stdin):
             filled({'chapter': part})
         else: filled({'answer': 'The record is gone, so the cookie is useless.'})
     elif 'topics' in form: filled({'title': 'Sessions', 'opening': {'question': 'Why does a ticket stop working?', 'visual': 'A guard tears up a ticket.'}, 'topics': [{'question': 'How does it work?', 'goal': 'The record.'}]})
+    elif form and 'steps' not in form: filled(checked(form, words))
     elif form:
         board = copy.deepcopy(BOARD)
+        if 'TRY facts' in first: board['steps'][2]['say'] = 'Signing out deleted the cookie, so nothing opens.'
         if 'TRY fix' in first and turn == 0: board['source']['quote'] = 'Words that are nowhere in the document.'
         filled(board)
     else: result('Signing out deletes the record, so the cookie opens nothing.\n[kind: photo; name: unknown]')

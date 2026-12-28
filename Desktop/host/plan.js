@@ -124,6 +124,8 @@ Give a short descriptive title for the entire lesson. Each topic needs a complet
   }
 }
 
+// The question that a turn answers: the topic's own, or the reader's.
+const asked=input=>str(input.section?.outline?.[input.section.index]??input.question)
 const isOpening=input=>input.section?.index===0&&input.section.intro===true
 function opening(question,goal,board){
   const visual=board?`Animate the suggested demonstration itself on ONE small picture, mechanism or map. Use 2 to 4 short everyday labels. Name the familiar objects in the picture. First show the starting state. Then visibly animate the action that matters with send on a link or set on a visible input. Repeat the motion if the idea involves repetition. On a map you can send back along the same link using back:true. Finish by showing the changed outcome. The viewer should see the mechanism even with the sound off. A highlight alone is not motion. Avoid tables, plots and formulas. Use 5 to 7 short spoken steps.`:`Use show_steps for exactly one chapter, chapter 1, with an outline of one item. Use 3 connected scenes with 6 to 9 short steps total. Start with a flow with move steps or a sequence with moving messages, then a concrete illustration. In the last scene switch to a different diagram kind showing the real mechanism from the document. Name it in the narration and explain how its parts correspond to what just moved. Finish with one written takeaway.`
@@ -172,4 +174,4 @@ Develop the reasoning in ${length} in total. Give a cause or an intuition, expla
 In tables, trace each result to its row, column, metric and configuration. Use a single clearly labeled comparison and explain it. If the extracted columns are ambiguous, teach the reported trend from the surrounding prose and omit the exact scores. Distinguish the authors' interpretations from direct measurements. Check that your conclusions, numbers and any claims about maxima agree with each other.
 ${index+1===outline.length?"Connect this result to the central question and conclude.":"Finish with the insight the next topic builds on."}`
 }
-module.exports={LessonPlan,isOpening,simpleStart,chapterNote,hasMotion,openingNote,topic}
+module.exports={LessonPlan,asked,isOpening,simpleStart,chapterNote,hasMotion,openingNote,topic}

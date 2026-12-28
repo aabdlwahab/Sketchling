@@ -148,9 +148,18 @@ class Codex{
     const id=await this.thread({developerInstructions:plan?plan.instructions:this.read('board-teacher.md')})
     const form=plan?plan.schema:highlight.form(Engine.boardForm(level),input)
     const first=items(plan?plan.prompt:prompts.board(input,input.language,level),input)
-    const ask=async turn=>(await this.turn(id,turn,input.model,{form})).at(-1)||''
-    if(plan)return plan.read(await ask(first))
-    return author(input,level,'switch to Chapters mode',fix=>ask(fix?items(fix):first))
+    const ask=async(id,turn,form)=>(await this.turn(id,turn,input.model,{form})).at(-1)||''
+    if(plan)return plan.read(await ask(id,first,form))
+    // The checker is a separate conversation, so it does not defend its own lesson.
+    const answer=async(rules,questions)=>{
+      const replies=[]
+      try{
+        const checker=await this.thread({developerInstructions:rules})
+        for(const q of questions)replies.push(await ask(checker,items(q.text),q.form).catch(()=>null))
+      }catch{}
+      return replies
+    }
+    return author(input,level,'switch to Chapters mode',{together:1,answer},(fix,_,other)=>ask(id,fix?items(fix):first,other||form))
   }
   // A few sentences about the highlighted words. The drawing comes after.
   async explain(input){

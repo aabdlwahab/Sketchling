@@ -12,5 +12,5 @@ run() {
   rm -f "$log"; return $code
 }
 export -f run
-[ $# -gt 0 ] || set -- drawing-window effects-window assets-window board-window reading-window spatial-window worked-window walkthrough-window lookup-window claude picture panel-open
+[ $# -gt 0 ] || set -- drawing-window effects-window assets-window board-window reading-window spatial-window worked-window walkthrough-window lookup-window facts-window claude picture panel-open
 printf '%s\n' "$@" | xargs -P 4 -I{} bash -c 'run {}'

@@ -37,12 +37,12 @@ function until(date){
 }
 
 class Claude{
-  constructor({read}){this.read=read}
+  constructor({read}){this.read=read;this.helpers=new Set()}
   static handles(input){return Object.hasOwn(models,str(input.model))}
   static status(){return status()}
-  cancel(reason){this.stopped??=reason||'Cancelled.';this.talk?.cancel(reason)}
-  finish(){this.talk?.finish();if(this.papers)rmSync(this.papers,{recursive:true,force:true,maxRetries:3})}
-  start(input,instructions,form){
+  cancel(reason){this.stopped??=reason||'Cancelled.';this.talk?.cancel(reason);for(const h of this.helpers)h.cancel(reason)}
+  finish(){this.talk?.finish();for(const h of this.helpers)h.finish();if(this.papers)rmSync(this.papers,{recursive:true,force:true,maxRetries:3})}
+  start(input,instructions,form,seconds=900){
     const found=program()
     if(!found)throw new Problem('Install Claude Code and sign in to it, then try again.')
     if(this.stopped)throw new Problem(this.stopped)
@@ -55,7 +55,7 @@ class Claude{
     }
     this.talk=new Conversation(found,['-p','--input-format','stream-json','--output-format','stream-json','--verbose','--model',models[input.model],'--effort','low',
       '--tools','','--strict-mcp-config','--safe-mode','--disable-slash-commands','--no-session-persistence',...told,...(form?['--json-schema',form]:[])],
-      {cwd:folder(),env:{...process.env,CLAUDE_CODE_MAX_RETRIES:'3'},seconds:900, // The reader is waiting.
+      {cwd:folder(),env:{...process.env,CLAUDE_CODE_MAX_RETRIES:'3'},seconds, // The reader is waiting.
         late:'Claude did not respond in time. Please try again.',silent:'Claude Code stopped before it answered. Open it once in a terminal to check that it works.'})
   }
   // Sends one message and waits for the answer: the filled form, or else the words.
@@ -80,6 +80,18 @@ class Claude{
       return {words:words.trim(),form:isObject(message.structured_output)?message.structured_output:null}
     }
   }
+  // One question with a form of its own. A conversation keeps the form it was
+  // started with, so this takes a new one.
+  async once(model,instructions,{text,form}){
+    if(this.stopped)throw new Problem(this.stopped)
+    const helper=new Claude({read:this.read})
+    this.helpers.add(helper)
+    try{
+      helper.start({model},instructions,form,75)
+      const reply=await helper.say(text)
+      return reply.form?JSON.stringify(reply.form):reply.words
+    }finally{this.helpers.delete(helper);helper.finish()}
+  }
   static check(input){if(!input.language||!input.depth)throw new Problem('Choose the model and teaching language first.')}
 
   // A few sentences about the highlighted words. The drawing comes after.
@@ -100,8 +112,20 @@ class Claude{
       return plan.read(await written(plan.prompt,input))
     }
     const level=prompts.level(input,'deep')
-    this.start(input,this.read('board-teacher.md'),highlight.form(Engine.boardForm(level),input))
-    return author(input,level,'pick another model',fix=>fix?written(fix):written(prompts.board(input,input.language,level),input))
+    const instructions=this.read('board-teacher.md')
+    this.start(input,instructions,highlight.form(Engine.boardForm(level),input))
+    // All questions of a round in one go, because they count toward the reader's plan.
+    const answer=async(rules,questions)=>{
+      const replies=[]
+      for(const q of questions)replies.push(await this.once(input.model,rules,q).catch(()=>null))
+      return replies
+    }
+    const first=prompts.board(input,input.language,level)
+    let lesson=''
+    return author(input,level,'pick another model',{together:1,answer},async(fix,_,form)=>{
+      if(fix&&form)return this.once(input.model,instructions,{text:`${first}\nYour lesson:\n${lesson}\n\n${fix}`,form})
+      return lesson=fix?await written(fix):await written(first,input)
+    })
   }
   // One Chapters lesson turn. Every reply is one chapter for show_steps or the
   // closing words. The engine checks a chapter, and the page gets it at once.

@@ -2,11 +2,13 @@
 // is sent; the facts and the picture are checked the same way.
 const {Problem,str,extractJSON}=require('./problem.js')
 const Engine=require('./engine.js'),look=require('./check.js')
+const confirm=require('./facts.js')
 const {boardContext}=require('./prompts.js'),{isOpening,openingNote,hasMotion}=require('./plan.js')
 const message=(title,problems)=>title+'\n'+problems.map(p=>'- '+p).join('\n')+'\nFix every listed problem and return the complete corrected JSON object.'
 
-// `ask` gets null for the first message, or a list of things to fix.
-module.exports=async function author(input,level,giveUp,ask){
+// `ask` gets null for the first message, or a list of things to fix. Its form is
+// null for a whole board. `checker` answers the questions of the fact check.
+module.exports=async function author(input,level,giveUp,checker,ask){
   const engine=Engine.board(boardContext(input,level))
   // Why each earlier try was sent back, for the teacher comparison.
   const sentBack=[],keep=process.env.SKETCHLING_KEEP_REPLIES!==undefined
@@ -17,7 +19,7 @@ module.exports=async function author(input,level,giveUp,ask){
   let best=null
   for(let attempt=0;attempt<3;attempt++){
     let reply
-    try{reply=await ask(fix,attempt)}catch(e){if(!best)throw e;break}
+    try{reply=await ask(fix,attempt,null)}catch(e){if(!best)throw e;break}
     const request=extractJSON(reply)
     if(request){
       const checked=engine.check(request,attempt===2)
@@ -50,7 +52,13 @@ module.exports=async function author(input,level,giveUp,ask){
     fix=message('The board checker found these problems:',problems)
   }
   // Also counts a second look that did not turn out better.
-  if(best)return {...best.board,sentBack}
+  if(best)return confirm({...best.board,sentBack},input,checker,ask,request=>{
+    for(const lenient of [false,true]){
+      const checked=engine.check(request,lenient)
+      if(checked.ok&&checked.unit)return checked.unit
+    }
+    return null
+  })
   if(keep)process.stderr.write(JSON.stringify(sentBack)+'\n')
   throw new Problem(`Inky couldn't build a verified board for this document${problems[0]?` (${problems[0]})`:''}. Try again, or ${giveUp}.`)
 }

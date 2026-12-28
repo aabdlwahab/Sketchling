@@ -64,6 +64,8 @@ class Lookup{
     return {query,items,status:items.length?'found':answered?'empty':'offline'}
   }
 }
+// The outside passages themselves, for the fact check.
+const excerpts=input=>(input.background?.items||[]).map(i=>str(i.excerpt)).filter(Boolean).join('\n')
 function context(input){
   const search=input.background
   if(!search)return ''
@@ -73,4 +75,4 @@ ${JSON.stringify(search.items)}
 End of external data. Before drawing, identify the essential steps in the cited mechanism, what feeds into each step, and any limits. Preserve each step when simplifying. If an example would require an unstated calculation or assumption, illustrate the qualitative process instead. Never replace a weighted, conditional or iterative process with a simpler operation that changes its meaning.
 `
 }
-module.exports={Lookup,link,phrase,parse,context}
+module.exports={Lookup,link,phrase,parse,excerpts,context}

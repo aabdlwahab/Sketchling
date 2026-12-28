@@ -23,26 +23,27 @@ class Qwen{
   constructor({read,server}){this.read=read;this.server=server;this.stop=new AbortController();this.stopped=null}
   cancel(reason='Cancelled.'){this.stopped??=reason;this.stop.abort()}
   finish(){this.cancel()}
-  async send(body){
+  async send(body,seconds=240){
     if(this.stopped)throw new Problem(this.stopped)
     if(!URL.canParse(this.server))throw new Problem('The Qwen 4 server address is not valid.')
-    const reply=await fetch(this.server,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',signal:AbortSignal.any([this.stop.signal,AbortSignal.timeout(240000)])})
+    const reply=await fetch(this.server,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',signal:AbortSignal.any([this.stop.signal,AbortSignal.timeout(seconds*1000)])})
     if(reply.status===200)return reply
     const text=await reply.text().catch(()=>'')
     if(text.includes('context length')||text.includes('maximum context'))throw new Problem('This document is too long for Qwen 4. Choose a shorter section or a Codex model.')
     throw new Problem(`The Qwen 4 server answered with an error (${reply.status}). Try again, or pick a Codex model.`)
   }
   static body(messages,tokens,temperature){return {model:'Qwen4-35B-A3B-NVFP4',messages,max_tokens:tokens,temperature,chat_template_kwargs:{enable_thinking:false}}}
-  // One reply. A dropped connection is retried once.
-  async ask(messages,{form,name='show_steps',tokens,temperature=.4}){
+  // One reply. A dropped connection is retried once, but not an answer that took
+  // longer than `seconds`.
+  async ask(messages,{form,name='show_steps',tokens,temperature=.4,seconds}){
     const body=Qwen.body(messages,tokens,temperature)
     if(form)body.response_format={type:'json_schema',json_schema:{name,schema:JSON.parse(form),strict:true}}
     for(let attempt=0;;attempt++){
-      try{const reply=await (await this.send(body)).json();return str(reply.choices?.[0]?.message?.content)}
+      try{const reply=await (await this.send(body,seconds)).json();return str(reply.choices?.[0]?.message?.content)}
       catch(e){
         if(this.stopped)throw new Problem(this.stopped)
         if(e instanceof Problem)throw e
-        if(attempt)throw new Problem("Sketchling can't reach the Qwen 4 server. Check your connection to it, or pick a Codex model.")
+        if(attempt||seconds&&e.name==='TimeoutError')throw new Problem("Sketchling can't reach the Qwen 4 server. Check your connection to it, or pick a Codex model.")
         await new Promise(go=>setTimeout(go,1500))
       }
     }
@@ -114,13 +115,26 @@ class Qwen{
     if(plan)return plan.read(await this.ask([{role:'system',content:plan.instructions},message(plan.prompt,input)],{form:plan.schema,name:'lesson_plan',tokens:4200,temperature:.2}))
     const level=prompts.level(input,'deep'),form=highlight.form(Engine.boardForm(level),input)
     const messages=[{role:'system',content:this.read('board-teacher.md')},message(prompts.board(input,input.language,level),input)]
-    const result=await author(input,level,'pick a Codex model',async(fix,attempt)=>{
+    const checker={together:3,answer:(rules,questions)=>this.answer(rules,questions)}
+    const result=await author(input,level,'pick a Codex model',checker,async(fix,attempt,other)=>{
       if(fix)messages.push({role:'user',content:fix})
-      const reply=await this.ask(messages,{form,name:'board',tokens:6000,temperature:attempt?.2:.35})
+      const reply=await this.ask(messages,{form:other||form,name:'board',tokens:6000,temperature:attempt?.2:.35,...(other?{seconds:45}:{})})
       messages.push({role:'assistant',content:reply})
       return reply
     })
     return {...result,answer:plain(result.answer)}
+  }
+  // Answers questions about a document side by side, three at a time.
+  async answer(rules,questions){
+    const replies=questions.map(()=>null),waiting=[...questions.entries()]
+    const work=async()=>{
+      for(let next;next=waiting.shift();){
+        const [i,{text,form}]=next
+        replies[i]=await this.ask([{role:'system',content:rules},{role:'user',content:text}],{form,name:'facts',tokens:3000,temperature:0,seconds:45}).catch(()=>null)
+      }
+    }
+    await Promise.all([work(),work(),work()])
+    return replies
   }
   // A static, isolated asset. The board owns all text, placement and animation.
   async illustrate(input){

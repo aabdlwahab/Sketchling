@@ -45,7 +45,7 @@ jobs:
           "SKETCHLING_APP=$app" >> $env:GITHUB_ENV
           python Tests/windows.py screen
       - name: Test its windows
-        run: Tests/desktop.sh drawing-window effects-window assets-window reading-window spatial-window worked-window walkthrough-window lookup-window claude picture panel-open
+        run: Tests/desktop.sh drawing-window effects-window assets-window reading-window spatial-window worked-window walkthrough-window lookup-window facts-window claude picture panel-open
       - name: Highlight and snip in Notepad
         if: ${{ !cancelled() && env.SKETCHLING_APP }}
         run: python Tests/windows.py "$SKETCHLING_APP" pictures
