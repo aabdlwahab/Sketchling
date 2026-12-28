@@ -64,6 +64,8 @@ Inky then asks whether to look for it on the web. You can also ask for a search 
 
 For a board, the language model doesn't draw. It names the things in the lesson and says what happens to them. The engine draws them, checks the numbers, and sends back whatever is wrong. So the filter above really multiplies those numbers, and the piston is always where the crank puts it.
 
+Before a board plays, the teacher reads every claim again next to your document. It rewrites what is wrong, and Inky tells you what it could not find there.
+
 All four are in the app under **Explore 3D**. The [drawing guide](Drawing/README.md) shows how to make your own.
 
 <img src="docs/readme/arabic.webp" alt="A lesson in Egyptian Arabic about how a refrigerator keeps food cold" width="353" align="right">
@@ -149,7 +151,7 @@ open Sketchling.app
 ```sh
 cargo test --offline --manifest-path Engine/Cargo.toml
 node --test Tests/*.test.cjs
-for name in drawing assets reading walkthrough lookup snip; do bash Tests/test.sh $name-window; done
+for name in drawing assets reading walkthrough lookup snip facts; do bash Tests/test.sh $name-window; done
 ```
 
 `bash Tests/desktop.sh` runs the window tests in the app from **Desktop**.

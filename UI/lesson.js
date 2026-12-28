@@ -342,6 +342,16 @@ function questionBubble(question,first){
  if(doc.image){const seen=document.createElement('img');seen.className='snip';seen.alt='The part you snipped';seen.src=doc.image;q.prepend(seen)}
  return q
 }
+// What the check against the document left open. Lessons made before it say nothing.
+function factNotes(facts){
+ if(!facts)return []
+ const some=parts=>parts.slice(0,2).map(p=>'“'+p.trim().replace(/[.。]$/,'')+'”').join(' and ')+(parts.length>2?', and '+(parts.length-2)+' more':'')
+ const notes=[]
+ if(facts.wrong?.length)notes.push('Your document says otherwise about '+some(facts.wrong.map(w=>w.part))+'. See page '+facts.wrong[0].page+'.')
+ if(facts.open?.length)notes.push('Inky could not find '+some(facts.open)+' in your document.')
+ if(facts.missed)notes.push(facts.missed<facts.claims?'Some of this was not checked against your document.':'This was not checked against your document.')
+ return notes
+}
 function talk(){
  const current=doc.turns[shown]
  if(folded)showInky($('tab').querySelector('.face'),live?(live.told?'draw':'listen'):'aha')
@@ -378,6 +388,10 @@ function talk(){
    const note=document.createElement('small');note.className='sample-language'
    note.textContent='Inky could not confirm '+(turn.unit.unchecked.length>1?'these numbers: ':'this number: ')+turn.unit.unchecked.join(', ')+'. Check with your document.'
    el.querySelector('.links').append(note)
+  }
+  for(const text of factNotes(turn.unit?.facts)){
+   const note=document.createElement('small');note.className='sample-language';note.dir='auto'
+   note.textContent=text;el.querySelector('.links').append(note)
   }
   addReferences(el,turn.background)
   addFound(el,turn.picture)

@@ -4,8 +4,17 @@ import JavaScriptCore
 /// The shared part of a Board lesson. Codex and Qwen only differ in how a
 /// message is sent; the facts and the picture are checked the same way.
 enum Board {
-    /// `ask` gets nil for the first message, or a list of things to fix.
-    static func author(_ input:Object, level:String, giveUp:String, ask:(String?,Int) throws -> String) throws -> Object {
+    /// A question about the document, and the form of its answer.
+    typealias Question = (text:String,form:String)
+    /// Answers the questions of the fact check, `together` at a time. A question
+    /// that could not be answered gives nil.
+    struct Checker {
+        let together:Int
+        let answer:(_ rules:String, _ questions:[Question]) -> [String?]
+    }
+    /// `ask` gets nil for the first message, or a list of things to fix. Its form
+    /// is nil for a whole board.
+    static func author(_ input:Object, level:String, giveUp:String, checker:Checker, ask:(String?,Int,String?) throws -> String) throws -> Object {
         let engine = try Engine(boardContext:Codex.boardContext(input,level:level))
         defer {engine.close()}
         var problems:[String] = [], fix:String?
@@ -23,7 +32,7 @@ enum Board {
         var best:(board:Object,notes:[String],animated:Bool)?
         attempts: for attempt in 0...2 {
             let reply:String
-            do {reply = try ask(fix,attempt)}
+            do {reply = try ask(fix,attempt,nil)}
             catch {
                 if best == nil {throw error}
                 break
@@ -69,11 +78,92 @@ enum Board {
         if var best {
             // Also counts a second look that did not turn out better.
             best.board["sentBack"] = sentBack
-            return best.board
+            return confirm(best.board,input,checker:checker,ask:ask) {request in
+                for lenient in [false,true] {
+                    if let checked = try? engine.checkBoard(request,lenient:lenient), checked["ok"] as? Bool == true, let unit = checked["unit"] as? Object {return unit}
+                }
+                return nil
+            }
         }
         if keep, let lines = try? json(sentBack) {FileHandle.standardError.write(lines)}
         let detail = problems.first.map {" (\($0))"} ?? ""
         throw Problem("Inky couldn't build a verified board for this document\(detail). Try again, or \(giveUp).")
+    }
+
+    /// Reads every claim of a finished board again, next to the original document.
+    /// The teacher words what is wrong or missing again, and only better words are
+    /// kept. What is still wrong after two rounds comes off the board. The lesson
+    /// is never lost: without an answer in time it plays as it is, unchecked.
+    private static func confirm(_ board:Object, _ input:Object, checker:Checker, ask:(String?,Int,String?) throws -> String, compile:(Object) -> Object?) -> Object {
+        guard ProcessInfo.processInfo.environment["SKETCHLING_FACTS"] != "off", let unit = board["unit"] as? Object, let request = board["boardRequest"] as? Object else {return board}
+        var best = board, result:Object = [:], log = board["sentBack"] as? [Object] ?? []
+        let began = Date(), limit = 90.0
+        func list(_ key:String) -> [Object] {result[key] as? [Object] ?? []}
+        // The new board, or nil when it would lose the drawing or make it less clear.
+        // Clear drawings matter less than wrong statements, but more than open ones.
+        func checked(_ request:Object) -> Object? {
+            guard let unit = compile(request), unit["drawing"] != nil || (best["unit"] as? Object)?["drawing"] == nil else {return nil}
+            let notes = look(at:unit) + (LessonPlan.isOpening(input) ? [LessonPlan.openingNote(unit)].compactMap {$0} : [])
+            if notes.contains(where:{$0.hasPrefix("the drawing cannot be opened")}) || list("wrong").isEmpty && notes.count > (best["drawingNotes"] as? [String] ?? []).count {return nil}
+            return ["unit":unit,"boardRequest":request,"answer":unit["answer"] ?? "","drawingNotes":notes]
+        }
+        // One new sentence that does not fit the board must not cost the others.
+        func fitting(_ new:Object) -> Object? {
+            if let all = checked(new) {return all}
+            guard var board = best["boardRequest"] as? Object, let steps = board["steps"] as? [Any], let other = new["steps"] as? [Any], steps.count == other.count else {return nil}
+            var found:Object?
+            func use(_ change:(inout Object) -> Void) {
+                var one = board
+                change(&one)
+                if !NSDictionary(dictionary:one).isEqual(to:board), let works = checked(one) {(found,board) = (works,one)}
+            }
+            for i in steps.indices {use {
+                var all = $0["steps"] as? [Any] ?? []
+                all[i] = other[i]
+                $0["steps"] = all
+            }}
+            for key in ["answer","views"] {use {$0[key] = new[key]}}
+            return found
+        }
+        do {
+            let rules = try String(contentsOf:Bundle.main.resourceURL!.appendingPathComponent("fact-check.md"),encoding:.utf8)
+            let facts = try Engine(facts:["pages":input["original"] ?? input["pages"] ?? [],"question":LessonPlan.question(input),
+                "goal":(input["section"] as? Object)?["goal"] ?? "","background":OnlineLookup.words(input),"opening":LessonPlan.isOpening(input),"together":checker.together])
+            defer {facts.close()}
+            // The engine asks until it has a result.
+            func settle(_ message:Object) throws -> Object {
+                var reply = try facts.submit(message)
+                while let questions = reply["questions"] as? [Object] {
+                    let asked:[Question] = questions.map {($0["text"] as? String ?? "",$0["form"] as? String ?? "{}")}
+                    let late = Date().timeIntervalSince(began) > limit
+                    reply = try facts.submit(["answers":late ? [] : checker.answer(rules,asked).map {$0 as Any? ?? NSNull()}])
+                }
+                return reply["result"] as? Object ?? [:]
+            }
+            result = try settle(["unit":unit,"board":request])
+            for round in 0...2 {
+                let wrong = list("wrong")
+                if wrong.isEmpty && (round > 0 || list("open").isEmpty) {break}
+                let next:Object
+                if round < 2 {
+                    guard let fix = result["fix"] as? Object, let text = fix["text"] as? String, Date().timeIntervalSince(began) < limit else {continue}
+                    log.append(["about":"document","problems":(wrong + list("open")).map {"\($0["text"] ?? "") | \($0["part"] ?? "") | \($0["quote"] ?? "not found")"}])
+                    guard let reply = try? ask(text,round + 1,fix["form"] as? String), let changes = Codex.extractJSONObject(reply) else {continue}
+                    next = try settle(["changes":changes])
+                    if next["kept"] as? Int == 0 {continue}
+                } else {
+                    next = try settle(["drop":true])
+                }
+                guard let request = next["board"] as? Object, let better = fitting(request) else {continue}
+                best.merge(better) {$1}
+                result = try settle(["unit":better["unit"] ?? [:],"board":better["boardRequest"] ?? [:]])
+            }
+        } catch {NSLog("Sketchling fact check: %@",error.localizedDescription)}
+        var shown = best["unit"] as? Object ?? unit
+        shown["facts"] = ["claims":result["claims"] ?? 0,"missed":result["missed"] ?? 1,"open":list("open").map {$0["part"] ?? ""},
+            "wrong":list("wrong").map {["part":$0["part"] ?? "","quote":$0["quote"] ?? "","page":$0["page"] ?? 1]}]
+        best.merge(["unit":shown,"sentBack":log,"checkSeconds":Date().timeIntervalSince(began).rounded()]) {$1}
+        return best
     }
 
     private static func message(_ title:String, _ problems:[String]) -> String {

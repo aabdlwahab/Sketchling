@@ -294,6 +294,19 @@ impl Expr {
             }
         }
     }
+    /// The tree again from what `json` wrote.
+    pub fn read(value: &Value) -> Option<Expr> {
+        Some(match value {
+            Value::Number(n) => Expr::Number(n.as_f64()?),
+            Value::String(name) => Expr::Name(name.clone()),
+            Value::Array(list) => {
+                let name = list.first()?.as_str()?;
+                let name = FUNCTIONS.iter().map(|f| f.0).chain(["add", "sub", "mul", "div", "pow", "neg"]).find(|f| *f == name)?;
+                Expr::Call(name, list[1..].iter().map(Expr::read).collect::<Option<_>>()?)
+            }
+            _ => return None,
+        })
+    }
 }
 
 #[cfg(test)]

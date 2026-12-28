@@ -50,6 +50,8 @@ final class Claude: Teacher, @unchecked Sendable {
     private var stopped:String?
     private var pending = Data()
     private var timeout:DispatchWorkItem?
+    /// Short conversations next to this one, each for one question.
+    private var helpers:[Claude] = []
     /// When the plan's limit opens again, once Claude Code said it is reached.
     private var opens:Date?
 
@@ -57,6 +59,7 @@ final class Claude: Teacher, @unchecked Sendable {
         lock.withLock {
             if stopped == nil {stopped = reason}
             if process.isRunning {process.terminate()}
+            helpers.forEach {$0.cancel(reason)}
         }
     }
     func finish() {
@@ -65,7 +68,7 @@ final class Claude: Teacher, @unchecked Sendable {
         try? stdin.fileHandleForWriting.close()
         try? stdout.fileHandleForReading.close()
     }
-    private func start(_ input:Object,_ instructions:String, form:String? = nil) throws {
+    private func start(_ input:Object,_ instructions:String, form:String? = nil, seconds:Double = 900) throws {
         guard let model = Self.models[input["model"] as? String ?? ""] else {throw Problem("Choose the model and teaching language first.")}
         guard let program = Self.executable() else {throw Problem("Install Claude Code and sign in to it, then try again.")}
         process.executableURL = program
@@ -84,7 +87,7 @@ final class Claude: Teacher, @unchecked Sendable {
         }
         let timer = DispatchWorkItem {[weak self] in self?.cancel("Claude did not respond in time. Please try again.")}
         timeout = timer
-        DispatchQueue.global().asyncAfter(deadline:.now()+900,execute:timer)
+        DispatchQueue.global().asyncAfter(deadline:.now()+seconds,execute:timer)
     }
     private func read() throws -> Object {
         while true {
@@ -128,6 +131,23 @@ final class Claude: Teacher, @unchecked Sendable {
         }
     }
 
+    /// One question with a form of its own. A conversation keeps the form it was
+    /// started with, so this takes a new one.
+    private func once(_ input:Object,_ instructions:String,_ question:Board.Question) throws -> String {
+        let helper = Claude()
+        try lock.withLock {
+            if let stopped {throw Problem(stopped)}
+            helpers.append(helper)
+        }
+        defer {
+            lock.withLock {helpers.removeAll {$0 === helper}}
+            helper.finish()
+        }
+        try helper.start(["model":input["model"] ?? ""],instructions,form:question.form,seconds:75)
+        let reply = try helper.say(question.text)
+        return try reply.form.map {String(decoding:try json($0),as:UTF8.self)} ?? reply.words
+    }
+
     // MARK: Teaching
 
     private static func instructions(_ name:String) throws -> String {
@@ -159,9 +179,16 @@ final class Claude: Teacher, @unchecked Sendable {
             return try plan.read(written(plan.prompt,input))
         }
         let level = input["section"] != nil ? "deep" : input["followUp"] as? Bool ?? false ? "follow-up" : depth
-        try start(input,Self.instructions("board-teacher.md"),form:Highlight.form(try Engine.boardForm(level,pictures:true),input))
-        return try Board.author(input,level:level,giveUp:"pick another model") {fix,_ in
-            try fix.map {try written($0)} ?? written(Codex.boardPrompt(input,language:language,level:level),input)
+        let instructions = try Self.instructions("board-teacher.md")
+        try start(input,instructions,form:Highlight.form(try Engine.boardForm(level,pictures:true),input))
+        // All questions of a round in one go, because they count toward the reader's plan.
+        let checker = Board.Checker(together:1) {rules,questions in questions.map {try? self.once(input,rules,$0)}}
+        let first = try Codex.boardPrompt(input,language:language,level:level)
+        var lesson = ""
+        return try Board.author(input,level:level,giveUp:"pick another model",checker:checker) {fix,_,form in
+            if let fix, let form {return try once(input,instructions,(first + "\nYour lesson:\n" + lesson + "\n\n" + fix,form))}
+            if let fix {lesson = try written(fix)} else {lesson = try written(first,input)}
+            return lesson
         }
     }
 

@@ -108,6 +108,12 @@ final class OnlineLookup: NSObject, Job, URLSessionTaskDelegate, @unchecked Send
         }
     }
 
+    /// The outside passages themselves, for the fact check.
+    static func words(_ input:Object) -> String {
+        let items=(input["background"] as? Object)?["items"] as? [Object] ?? []
+        return items.compactMap {$0["excerpt"] as? String}.joined(separator:"\n")
+    }
+
     static func context(_ input:Object) -> String {
         guard let search=input["background"] as? Object else {return ""}
         guard let items=search["items"] as? [Object],!items.isEmpty,let data=try? json(items) else {

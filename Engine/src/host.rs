@@ -10,6 +10,11 @@
 //! - `board` takes what the lesson is about on the first line ({"pages":…}) and
 //!   gives no answer to it, then one {"board":…,"lenient":false} per line, and
 //!   answers {"ok":true,"unit":…} or {"ok":false,"problems":[…]}.
+//! - `facts` takes the original document on the first line ({"pages":…}) and gives
+//!   no answer to it. Then {"unit":…,"board":…} checks a board, {"changes":…} tries
+//!   new wording and {"drop":true} takes what is wrong off it. While it answers
+//!   {"questions":[…]}, the teacher's replies go back as {"answers":[…]}. It ends
+//!   with a {"result":…}.
 //! - `drawing` compiles one JSON request per line, each on its own.
 use anyhow::{Result, bail};
 use serde_json::{Value, json};
@@ -40,6 +45,7 @@ fn parse_depth(depth: &str) -> Result<Option<lesson::Depth>> {
 pub enum Session {
     Drawing,
     Board(Option<board::Context>),
+    Facts(Option<Box<board::facts::Facts>>),
     Lesson(Box<lesson::Lesson>),
 }
 
@@ -48,9 +54,10 @@ impl Session {
         Ok(match args.first().copied().unwrap_or_default() {
             "drawing" => Self::Drawing,
             "board" => Self::Board(None),
+            "facts" => Self::Facts(None),
             "session" => Self::Lesson(Box::new(lesson::Lesson::new(parse_depth(args.get(1).copied().unwrap_or("detailed"))?))),
             _ => bail!(
-                "usage: sketchling-engine drawing | board | board-form <depth> [pictures] | board-depth <depth> | tools | depth <depth> | session <quick|detailed|deep|follow-up>"
+                "usage: sketchling-engine drawing | board | facts | board-form <depth> [pictures] | board-depth <depth> | tools | depth <depth> | session <quick|detailed|deep|follow-up>"
             ),
         })
     }
@@ -83,6 +90,31 @@ impl Session {
                     Err(problems) => json!({"ok":false,"problems":problems}),
                 }
             }
+            // What a board claims, next to the passages of its document.
+            Self::Facts(facts) => {
+                let Some(facts) = facts else {
+                    *facts = Some(Box::new(board::facts::Facts::new(serde_json::from_slice(line)?)));
+                    return Ok(None);
+                };
+                let mut request: Value = serde_json::from_slice(line)?;
+                let questions = if let Some(replies) = request["answers"].as_array() {
+                    facts.answer(replies)
+                } else if request["changes"].is_object() {
+                    facts.retry(&request["changes"])
+                } else if request["unit"].is_object() {
+                    let board = request["board"].take();
+                    facts.start(&request["unit"], board)
+                } else {
+                    vec![]
+                };
+                if request["drop"] == true {
+                    json!({"ok":true,"result":facts.without_wrong()})
+                } else if questions.is_empty() {
+                    json!({"ok":true,"result":facts.result()})
+                } else {
+                    json!({"ok":true,"questions":questions})
+                }
+            }
             Self::Lesson(lesson) => {
                 if line.trim_ascii().is_empty() {
                     return Ok(None);
@@ -107,6 +139,17 @@ mod tests {
         let reply = session.line(b"{").unwrap().unwrap();
         assert!(reply["ok"] == false && reply["problems"][0].as_str().unwrap().contains("not complete JSON"));
         assert!(Session::open(&["nothing"]).is_err() && Session::open(&["session", "huge"]).is_err());
+    }
+    #[test]
+    fn a_facts_session_asks_until_it_has_a_result() {
+        let mut session = Session::open(&["facts"]).unwrap();
+        assert!(session.line(br#"{"pages":["Fog stopped 121 ferries."],"together":1}"#).unwrap().is_none());
+        let unit = br#"{"unit":{"script":[{"say":"Fog stopped 121 ferries."}],"answer":""},"board":{"steps":[{"say":"Fog stopped 121 ferries."}]}}"#;
+        let asked = session.line(unit).unwrap().unwrap();
+        assert!(asked["questions"][0]["text"].as_str().unwrap().contains("[step_1] Fog stopped"));
+        let answers = json!({"answers":[json!({"step_1":{"quote":"Fog stopped 121 ferries.","shows":"","verdict":"supported"}}).to_string()]});
+        let result = session.line(answers.to_string().as_bytes()).unwrap().unwrap()["result"].take();
+        assert_eq!((&result["claims"], &result["missed"], &result["wrong"]), (&json!(1), &json!(0), &json!([])));
     }
     #[test]
     fn texts_are_printed_and_sessions_are_not() {
