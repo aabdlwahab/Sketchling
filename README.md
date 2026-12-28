@@ -1,20 +1,103 @@
-# Sketchling
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/logo-dark.svg">
+  <img src="docs/readme/logo.svg" alt="Inky, a small drop of ink, runs in with a pencil and the letters of Sketchling jump up behind it" width="600">
+</picture>
 
-An app for Mac, Windows and Linux that explains a document the way a patient teacher would. Paste text or add a file, and Inky talks you through it while drawing on a board that changes with every sentence. Ask a question at any point and the lesson carries on from there.
+**Give Inky something hard to read. It draws the idea on a board and talks you through it, one sentence at a time.**
 
-<img src="Identity/Inky/Sketchling-Inky.png" alt="Sketchling and Inky, its ink drop mascot" width="420">
+Paste text or add a file, on a Mac, Windows or Linux. Stop whenever you like: ask a question, turn the drawing around, or move a number and see what changes.
 
-- **Board** keeps one evolving drawing per question. **Chapters** gives each question its own set of scenes.
-- Use **Effects** beside the playback controls to mute or adjust drawing sounds. Board and Chapters share the same setting, starting at 22%. Inky follows the system’s setting for less motion.
-- Long documents are read in sections, planned as a series of topics and opened with one simple animated idea.
-- Lessons come in several languages and dialects, at three depths, and stay on this computer.
-- For a board, the language model only names objects and what changes. The engine draws them, checks the numbers and sends back what is wrong.
+<img src="docs/readme/lesson.webp" alt="A lesson in Sketchling: two blocks of rock slide back until their red layers line up, while Inky explains. Then a mouse turns the blocks around." width="100%">
 
-There are two apps here with the same pages, engine and lessons. **Desktop** runs on all three systems. The first app, in **Sources**, runs only on a Mac.
+## Highlight it, and Inky explains it
 
-## Build
+You don't have to open Sketchling first. Highlight a sentence in any app and press the shortcut. The words come first, then the drawing.
 
-For the app that runs everywhere you need Node.js 22.13 or later, Rust with the target `wasm32-unknown-unknown`, and Python 3. On a Mac you also need the Xcode command-line tools.
+<img src="docs/readme/anywhere.webp" alt="A sentence about DNS is highlighted on a web page. After the shortcut, a small panel explains it and draws how a browser, a DNS server and a web server talk to each other." width="100%">
+
+<sub>A real answer from Qwen 4, played faster than it came.</sub>
+
+| | Mac | Windows | Linux |
+| --- | --- | --- | --- |
+| Explain the highlight | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>E</kbd> | <kbd>Win</kbd> <kbd>Alt</kbd> <kbd>E</kbd> | <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>E</kbd> |
+| Snip a chart or a picture | <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>S</kbd> | <kbd>Win</kbd> <kbd>Alt</kbd> <kbd>S</kbd> | <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>S</kbd> |
+
+<details>
+<summary>More about snips, permissions and what is sent</summary>
+
+<br>
+
+For a chart, a picture or a piece of an app, draw a box around it, or click a window to take all of it. Then press Enter for an explanation, or write a question first. On a Mac, Inky also reads the page or file that the highlight or snip is part of. On Windows and Linux it gets only the highlighted words or the picture.
+
+Ask more in the panel, or click it to open the full lesson. Closing the window leaves Inky in the menu bar or the tray.
+
+- On a Mac, macOS asks you the first time to allow Sketchling under Accessibility, and for snips under Screen & System Audio Recording. Inky reads and looks only when you press a shortcut, and never records sound. While you write a question about a snip, Inky already reads on this computer, but sends nothing before you press Enter. macOS asks again now and then whether snips are still allowed.
+- The page, and the picture you snipped, go to the teacher you picked, and the panel says which. Nothing is saved until you open it in the app.
+- When the page or file could not be read, the panel says what Inky did read: the window's words, or only your highlight or snip.
+
+macOS ties these permissions to the app's signature. For the first Mac app, run `./make-certificate.sh` once and later builds keep them.
+
+</details>
+
+<details>
+<summary>When Inky does not know what is in a picture</summary>
+
+<br>
+
+Inky then asks whether to look for it on the web. You can also ask for a search yourself. Inky says what the picture is and shows the pages it is on.
+
+- It needs your own [Google Cloud Vision](https://cloud.google.com/vision/docs/detecting-web) key. Paste it under **Online references**. It is kept encrypted on this computer.
+- Inky asks before every search. Only a small copy of the picture goes to Google, never the page, its name or your question.
+- Google's first 1,000 searches a month are free. Inky counts the ones it makes on this computer, and after 1,000 it shows the price before you agree to more.
+- Draw the box right along the picture's edges. A box that cuts into a lesser known picture often finds nothing.
+
+</details>
+
+## The drawings are worked out, not guessed
+
+<p>
+<img src="docs/readme/cube.webp" alt="A cut through a cube turns from a triangle into a hexagon" width="49%">
+<img src="docs/readme/crank.webp" alt="A turning crank pushes a piston up and down" width="49%">
+<img src="docs/readme/convolution.webp" alt="A small filter moves over a grid of numbers and fills in the result" width="49%">
+<img src="docs/readme/route.webp" alt="The shortest way through four places is found step by step" width="49%">
+</p>
+
+For a board, the language model doesn't draw. It names the things in the lesson and says what happens to them. The engine draws them, checks the numbers, and sends back whatever is wrong. So the filter above really multiplies those numbers, and the piston is always where the crank puts it.
+
+All four are in the app under **Explore 3D**. The [drawing guide](Drawing/README.md) shows how to make your own.
+
+<img src="docs/readme/arabic.webp" alt="A lesson in Egyptian Arabic about how a refrigerator keeps food cold" width="353" align="right">
+
+## In your language, بالمصري كمان
+
+Lessons come in 15 languages and dialects. Five of them are Arabic, from Egyptian to Moroccan. This one asks how a refrigerator keeps food cold.
+
+- **Pick how deep it goes.** Quick, Detailed or Deep dive.
+- **Bring something long.** Inky reads it in sections, plans the topics and opens each with one simple animated idea.
+- **One drawing, or several.** **Board** answers a question with one drawing that keeps changing. **Chapters** gives it a set of scenes.
+- **Quiet, if you like.** **Effects** beside the playback controls turns the drawing sounds up, down or off, and Inky moves less when your system asks for less motion.
+
+Your lessons stay on your computer.
+
+<br clear="all">
+
+## Pick a teacher
+
+Inky thinks with a model you already have. The document goes to the one you pick.
+
+| Teacher | What it uses |
+| --- | --- |
+| Codex | The ChatGPT app on a Mac or the Codex CLI, signed in with your own account |
+| Claude | [Claude Code](https://code.claude.com/docs/en/setup) on this computer, signed in with your own account. Lessons count toward your Claude plan's limits |
+| Qwen 4 | Your own server, at the address in `local.env`. English only for now |
+
+For the voice, choose Codex, [ElevenLabs](https://elevenlabs.io) with your own key (kept encrypted on this computer), or a local voice program in `~/.local/share/phonon`. The last two speak only English for now.
+
+Sketchling runs your Claude Code as it is, without tools, in an empty folder, and never sees your sign-in. It never switches to Claude by itself. Looking things up online is off until you turn it on.
+
+## Get it running
+
+There is no download yet, so you build it. You need Node.js 22.13 or later, Rust with the target `wasm32-unknown-unknown`, and Python 3. On a Mac you also need the Xcode command-line tools.
 
 ```sh
 cp local.env.example local.env            # optional, holds your Qwen 4 server address
@@ -25,7 +108,12 @@ npm start
 
 [Desktop](Desktop/README.md) explains how to make the packages, and what differs between the systems.
 
-For the first Mac app you need macOS 14 or later, the Xcode command-line tools, Rust and Python 3.
+<details>
+<summary>The first Mac app</summary>
+
+<br>
+
+**Desktop** runs on all three systems. The first app, in **Sources**, has the same pages, engine and lessons, and runs only on a Mac. You need macOS 14 or later, the Xcode command-line tools, Rust and Python 3.
 
 ```sh
 cargo fetch --manifest-path Engine/Cargo.toml   # once, the build itself is offline
@@ -33,46 +121,12 @@ cargo fetch --manifest-path Engine/Cargo.toml   # once, the build itself is offl
 open Sketchling.app
 ```
 
-## Explain anything you highlight or snip
+</details>
 
-| | Mac | Windows | Linux |
-| --- | --- | --- | --- |
-| Explain the highlight | ⌃⌥E | Win+Alt+E | Ctrl+Alt+E |
-| Snip and explain | ⌃⌥S | Win+Alt+S | Ctrl+Alt+S |
+<details>
+<summary>Where things are</summary>
 
-Highlight text in any app and press the first shortcut. Inky explains the highlight in a small panel: words first, then a drawing. For a chart, a picture or a piece of an app, press the second one and draw a box around it, or click a window to take all of it. Then press Enter for an explanation, or write a question first. On a Mac, Inky also reads the page or file that the highlight or snip is part of. On Windows and Linux it gets only the highlighted words or the picture.
-
-Ask more in the panel, or click it to open the full lesson. Closing the window leaves Inky in the menu bar or the tray.
-
-- On a Mac, macOS asks you the first time to allow Sketchling under Accessibility, and for snips under Screen & System Audio Recording. Inky reads and looks only when you press a shortcut, and never records sound. While you write a question about a snip, Inky already reads on this computer, but sends nothing before you press Enter. macOS asks again now and then whether snips are still allowed.
-- The page, and the picture you snipped, go to the teacher you picked, and the panel says which. Nothing is saved until you open it in the app.
-- When the page or file could not be read, the panel says what Inky did read: the window's words, or only your highlight or snip.
-
-### Look for a picture on the web
-
-When Inky does not know what a snipped photo, artwork or object is, it asks whether to look for it on the web. You can also ask for a search yourself. Inky then says what the picture is and shows the pages it is on.
-
-- It needs your own [Google Cloud Vision](https://cloud.google.com/vision/docs/detecting-web) key. Paste it under **Online references**. It is kept encrypted on this computer.
-- Inky asks before every search. Only a small copy of the picture goes to Google, never the page, its name or your question.
-- Google's first 1,000 searches a month are free. Inky counts the ones it makes on this computer, and after 1,000 it shows the price before you agree to more.
-- Draw the box right along the picture's edges. A box that cuts into a lesser known picture often finds nothing.
-
-macOS ties the permissions for highlights and snips to the app's signature. For the first Mac app, run `./make-certificate.sh` once and later builds keep them.
-
-## Teachers and voices
-
-| | What it uses |
-| --- | --- |
-| Codex | The ChatGPT app on a Mac or the Codex CLI, signed in with your own account |
-| Claude | [Claude Code](https://code.claude.com/docs/en/setup) on this computer, signed in with your own account. Lessons count toward your Claude plan's limits |
-| Qwen 4 | Your own server, at the address in `local.env` |
-| Voice | Codex voice, ElevenLabs with your own key (kept encrypted on this computer), or a local voice program in `~/.local/share/phonon` |
-
-Sketchling runs your Claude Code as it is, without tools, in an empty folder, and never sees your sign-in. It never switches to Claude by itself.
-
-The document goes to the teacher you pick. Looking things up online is off until you turn it on, and a picture is searched for only after you say yes.
-
-## Where things are
+<br>
 
 | Folder | Contents |
 | --- | --- |
@@ -85,7 +139,12 @@ The document goes to the teacher you pick. Looking things up online is off until
 | Tests | Node tests, tests that run inside a hidden app window, and teacher comparisons |
 | [docs](docs/sketchling-svg-framework-plan.md) | The plan, the engineering reference, the evaluation and offline demos |
 
-## Test
+</details>
+
+<details>
+<summary>Tests</summary>
+
+<br>
 
 ```sh
 cargo test --offline --manifest-path Engine/Cargo.toml
@@ -105,4 +164,6 @@ for name in drawing assets reading walkthrough lookup snip; do bash Tests/test.s
 
 `board-window`, `panel-window`, `snip-drag` and `Tests/evaluate-boards.cjs` call the real teachers. The [drawing guide](Drawing/README.md#build-and-check) has the rest.
 
-The object artwork from [Twemoji](https://github.com/jdecked/twemoji) is used under CC BY 4.0, see the [notice](Drawing/assets/NOTICE.txt). Font licences are in [fonts.txt](UI/fonts.txt).
+</details>
+
+<sub>The object artwork from [Twemoji](https://github.com/jdecked/twemoji) is used under CC BY 4.0, see the [notice](Drawing/assets/NOTICE.txt). Font licences are in [fonts.txt](UI/fonts.txt).</sub>
